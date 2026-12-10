@@ -198,9 +198,12 @@ export default function ProjectorWallPage() {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
               {ev?.name || t('بوابة العرض اللحظي بالقاعة', 'Live Hall Display')}
             </h1>
-            <p className="text-xs text-slate-400 mt-1 tabular">
-              {ev?.event_date} • {ev?.venue}
-            </p>
+            {ev?.event_date && (
+              <p className="text-xs text-slate-400 mt-1 tabular">
+                {ev.event_date}
+                {ev.venue ? ` • ${ev.venue}` : ''}
+              </p>
+            )}
           </div>
         </div>
 
