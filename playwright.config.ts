@@ -5,6 +5,8 @@ const baseURL = process.env.BASE_URL || 'http://127.0.0.1:3000';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  timeout: process.env.BASE_URL ? 60_000 : 30_000,
+  workers: process.env.BASE_URL ? 2 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
