@@ -29,10 +29,16 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       ? Array.from(new Set(body.phones.map((p: unknown) => normalizePhone(String(p))).filter((p: string) => p.length >= 7)))
       : undefined;
 
-    const updates: Record<string, unknown> = {};
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (typeof body.full_name === 'string' && body.full_name.trim()) updates.full_name = body.full_name.trim();
     if (typeof body.category === 'string' && body.category.trim()) updates.category = body.category.trim();
     if (body.major !== undefined) updates.major = body.major ? String(body.major).trim() : null;
+    if (body.notes !== undefined) updates.notes = body.notes ? String(body.notes).trim() : null;
+    if (typeof body.source === 'string' && body.source.trim()) updates.source = body.source.trim();
+    if (body.nps_score !== undefined) {
+      const n = Number(body.nps_score);
+      updates.nps_score = Number.isFinite(n) && n >= 1 && n <= 10 ? Math.round(n) : null;
+    }
     if (Array.isArray(body.tags)) updates.tags = body.tags.map(String);
     if (emails) {
       updates.emails = emails;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { getAdminSessionFromRequest } from '@/lib/session';
+import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
 
 export async function PATCH(req: NextRequest) {
@@ -24,13 +25,16 @@ export async function PATCH(req: NextRequest) {
       categories,
       signatory_name,
       signatory_title,
+      status,
+      allow_public_registration,
+      email_routing_strategy,
+      email_subject_template,
+      email_body_template,
+      whatsapp_template,
     } = body;
 
     const sb = getAdminSupabase();
-    let evQuery = sb.from('events').select('id, organization_id').eq('organization_id', admin.organizationId).limit(1);
-    if (eventId) evQuery = evQuery.eq('id', String(eventId));
-    const { data: events } = await evQuery;
-    const ev = events?.[0];
+    const ev = await resolveOrgEvent(sb, admin.organizationId, eventId ? String(eventId) : null);
     if (!ev) return NextResponse.json({ error: 'EVENT_NOT_FOUND' }, { status: 404 });
 
     const updates: Record<string, unknown> = {};
@@ -49,17 +53,33 @@ export async function PATCH(req: NextRequest) {
     }
     if (typeof signatory_name === 'string') updates.signatory_name = signatory_name.trim();
     if (typeof signatory_title === 'string') updates.signatory_title = signatory_title.trim();
+    if (typeof status === 'string' && ['draft', 'active', 'archived'].includes(status)) {
+      updates.status = status;
+    }
+    if (typeof allow_public_registration === 'boolean') {
+      updates.allow_public_registration = allow_public_registration;
+    }
+    if (
+      typeof email_routing_strategy === 'string' &&
+      ['round_robin', 'least_used', 'priority_failover'].includes(email_routing_strategy)
+    ) {
+      updates.email_routing_strategy = email_routing_strategy;
+    }
+    if (typeof email_subject_template === 'string') updates.email_subject_template = email_subject_template;
+    if (typeof email_body_template === 'string') updates.email_body_template = email_body_template;
+    if (typeof whatsapp_template === 'string') updates.whatsapp_template = whatsapp_template;
 
     const { data: updated, error } = await sb
       .from('events')
       .update(updates)
       .eq('id', ev.id)
-      .select('id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title')
+      .select(
+        'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template'
+      )
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    // Sync unified branding across organization
     if (updates.logo_url !== undefined || updates.accent_color !== undefined) {
       const orgPatch: Record<string, unknown> = {};
       if (updates.logo_url !== undefined) orgPatch.logo_url = updates.logo_url;

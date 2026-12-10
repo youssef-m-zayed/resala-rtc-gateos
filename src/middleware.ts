@@ -32,7 +32,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/api/attendees/') ||
     pathname.startsWith('/api/certificates/') ||
     pathname.startsWith('/api/admin/') ||
-    pathname === '/api/tickets/dispatch';
+    pathname === '/api/tickets/dispatch' ||
+    pathname === '/api/tickets/dispatch-bulk';
 
   if (isAdminApi) {
     if (!adminSession) {
@@ -68,6 +69,7 @@ export const config = {
     '/api/attendees/:path*',
     '/api/certificates/:path*',
     '/api/tickets/dispatch',
+    '/api/tickets/dispatch-bulk',
     '/api/checkin/:path*',
     '/api/gate/:path*',
   ],

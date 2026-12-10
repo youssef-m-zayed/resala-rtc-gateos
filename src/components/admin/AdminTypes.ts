@@ -22,6 +22,12 @@ export interface AdminEvent {
   categories: string[];
   signatory_name: string;
   signatory_title: string;
+  status?: 'draft' | 'active' | 'archived';
+  allow_public_registration?: boolean;
+  email_routing_strategy?: 'round_robin' | 'least_used' | 'priority_failover';
+  email_subject_template?: string | null;
+  email_body_template?: string | null;
+  whatsapp_template?: string | null;
 }
 
 export interface AdminCertificate {
@@ -48,6 +54,10 @@ export interface AdminAttendee {
   tags: string[];
   ticket_sent_at: string | null;
   walk_in: boolean;
+  notes?: string | null;
+  source?: string;
+  nps_score?: number | null;
+  custom_data?: Record<string, unknown>;
   created_at: string;
   qrToken: string;
   checkedIn: boolean;
@@ -73,6 +83,78 @@ export interface AdminAuditLog {
   created_at: string;
 }
 
+export interface AdminEmailSender {
+  id: string;
+  source: 'db' | 'env';
+  label: string;
+  provider: 'smtp_gmail' | 'smtp_custom' | 'resend' | 'brevo' | 'apps_script';
+  fromName: string;
+  fromEmail: string;
+  replyTo?: string | null;
+  dailyLimit: number;
+  sentToday: number;
+  remainingToday: number;
+  priority: number;
+  active: boolean;
+  consecutiveFailures: number;
+  cooldownUntil: string | null;
+  lastError: string | null;
+  lastSuccessAt: string | null;
+  credentialSummary?: string;
+}
+
+export interface AdminEmailCampaign {
+  id: string;
+  event_id: string;
+  title: string;
+  template_type: 'ticket' | 'certificate' | 'announcement';
+  audience_filter: string;
+  routing_strategy: string;
+  total_targeted: number;
+  sent_count: number;
+  failed_count: number;
+  skipped_count: number;
+  status: 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+  created_by: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminEmailLog {
+  id: string;
+  campaign_id: string | null;
+  attendee_id: string | null;
+  sender_id: string | null;
+  recipient_email: string;
+  subject: string;
+  template_type: string;
+  provider: string;
+  status: 'queued' | 'sent' | 'failed' | 'skipped';
+  error_detail: string | null;
+  attempts: number;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface AdminTeamMember {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: 'super_admin' | 'event_admin' | 'gate_staff' | 'cert_officer';
+  created_at: string;
+}
+
+export interface AdminApiKey {
+  id: string;
+  name: string;
+  key_prefix: string;
+  scopes: string[];
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
 export interface AdminStats {
   totalRegistered: number;
   ticketsSent: number;
@@ -82,13 +164,29 @@ export interface AdminStats {
   volunteerOptInCount: number;
   categoryBreakdown: Record<string, { registered: number; checkedIn: number }>;
   hourlyBreakdown: Record<string, number>;
+  gateBreakdown?: Record<string, number>;
+  sourceBreakdown?: Record<string, number>;
+  emailStats?: {
+    activeSenders: number;
+    poolDailyCapacity: number;
+    poolSentToday: number;
+    poolRemainingToday: number;
+    recentSent: number;
+    recentFailed: number;
+  };
 }
 
 export interface AdminOverviewData {
   organization: AdminOrganization | null;
+  events: AdminEvent[];
   event: AdminEvent | null;
   attendees: AdminAttendee[];
   webhooks: AdminWebhook[];
   auditLogs: AdminAuditLog[];
+  emailSenders: AdminEmailSender[];
+  campaigns: AdminEmailCampaign[];
+  emailLogs: AdminEmailLog[];
+  teamMembers: AdminTeamMember[];
+  apiKeys: AdminApiKey[];
   stats: AdminStats | null;
 }

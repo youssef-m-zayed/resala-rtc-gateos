@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
-import { signTicket } from '@/lib/crypto';
-import { sendEmailWithFallback } from '@/lib/email-router';
-import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { getAdminSessionFromRequest } from '@/lib/session';
+import { resolveOrgEvent } from '@/lib/admin-helpers';
+import { dispatchEmailForTarget, type DispatchTemplateType } from '@/lib/dispatch-service';
 import { logAudit } from '@/lib/realtime';
+import { dispatchBranchWebhook } from '@/lib/webhooks';
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,78 +14,122 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, eventName, eventDate, venue, ticketCode, fullName, email, category, track } = body;
+    const {
+      eventId,
+      attendeeId,
+      ticketCode,
+      email,
+      fullName,
+      category,
+      type = 'ticket',
+      customSubject,
+      customBody,
+      preferredSenderId,
+    } = body;
 
-    if (!email || !ticketCode) {
+    if (!email || (!ticketCode && !attendeeId)) {
       return NextResponse.json({ error: 'MISSING_EMAIL_OR_TICKET' }, { status: 400 });
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb.from('events').select('id, organization_id, name, event_date, venue, hmac_secret').limit(1);
-    if (eventId) evQuery = evQuery.eq('id', String(eventId));
-    const { data: events, error: evErr } = await evQuery;
-    const ev = events?.[0];
-
-    if (evErr || !ev) {
+    const ev = await resolveOrgEvent(sb, admin.organizationId, eventId ? String(eventId) : null);
+    if (!ev) {
       return NextResponse.json({ error: 'EVENT_NOT_FOUND' }, { status: 404 });
     }
 
-    const resolvedName = eventName || ev.name;
-    const resolvedDate = eventDate || ev.event_date;
-    const resolvedVenue = venue || ev.venue;
-    const displayCategory = category || track || 'عام';
+    const { data: org } = await sb
+      .from('organizations')
+      .select('name')
+      .eq('id', admin.organizationId)
+      .maybeSingle();
 
-    const qrPayload = signTicket(ev.hmac_secret, ev.id, String(ticketCode));
-    const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(qrPayload)}`;
+    let attQuery = sb
+      .from('attendees')
+      .select('id, ticket_code, full_name, category, primary_email, emails')
+      .eq('event_id', ev.id)
+      .limit(1);
+    attQuery = attendeeId
+      ? attQuery.eq('id', String(attendeeId))
+      : attQuery.eq('ticket_code', String(ticketCode));
+    const { data: attRows } = await attQuery;
+    const attendee = attRows?.[0] || {
+      id: '',
+      ticket_code: String(ticketCode),
+      full_name: String(fullName || 'ضيفنا الكريم'),
+      category: String(category || 'عام'),
+    };
 
-    const emailResult = await sendEmailWithFallback({
-      to: String(email),
-      subject: `تذكرتك الرسمية: ${resolvedName} — جمعية رسالة نشاط RTC فرع المهندسين`,
-      html: `
-        <div dir="rtl" style="font-family:Cairo,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e4e4e7;border-radius:14px;overflow:hidden;">
-          <div style="background:#0B1120;color:#fff;padding:24px;text-align:center;">
-            <div style="color:#FBBF24;font-size:12px;font-weight:700;">جمعية رسالة للأعمال الخيرية — نشاط RTC فرع المهندسين</div>
-            <h2 style="margin:8px 0 0;">${resolvedName}</h2>
-          </div>
-          <div style="padding:24px;text-align:center;color:#09090B;">
-            <h3>أهلاً ${fullName || 'ضيفنا الكريم'}</h3>
-            <p>تم تأكيد تسجيلك بنجاح في فئة <b>${displayCategory}</b>. اعرض هذا الكود المشفّر على بوابة الدخول:</p>
-            <img src="${qrImgUrl}" alt="QR Ticket" style="border:6px solid #0B1120;border-radius:12px;margin:12px 0;" />
-            <p style="font-family:monospace;font-weight:700;color:#059669;">${ticketCode} • ${qrPayload.split('|')[3]}</p>
-            <p style="font-size:13px;color:#52525B;">${resolvedDate} — ${resolvedVenue}</p>
-          </div>
-        </div>
-      `,
+    if (!attendee.id) {
+      return NextResponse.json({ error: 'ATTENDEE_NOT_FOUND' }, { status: 404 });
+    }
+
+    let cert = null;
+    if (type === 'certificate') {
+      const { data: certRow } = await sb
+        .from('certificates')
+        .select('serial_number, sha256_hash, status')
+        .eq('event_id', ev.id)
+        .eq('attendee_id', attendee.id)
+        .maybeSingle();
+      if (!certRow || certRow.status !== 'valid') {
+        return NextResponse.json({ error: 'VALID_CERTIFICATE_NOT_FOUND' }, { status: 404 });
+      }
+      cert = certRow;
+    }
+
+    const result = await dispatchEmailForTarget({
+      orgName: org?.name,
+      event: ev,
+      attendee,
+      recipientEmail: String(email).trim().toLowerCase(),
+      type: type as DispatchTemplateType,
+      subjectTemplate: customSubject ? String(customSubject) : undefined,
+      bodyTemplate: customBody ? String(customBody) : undefined,
+      certificate: cert,
+      origin: req.nextUrl.origin,
+      preferredSenderId: preferredSenderId ? String(preferredSenderId) : undefined,
     });
 
-    if (!emailResult.ok) {
+    if (!result.ok) {
       return NextResponse.json(
-        { error: emailResult.error || 'DISPATCH_FAILED', provider: emailResult.provider },
+        {
+          error: result.error || 'DISPATCH_FAILED',
+          provider: result.provider,
+          attempts: result.attempts,
+        },
         { status: 502 }
       );
     }
-
-    await sb
-      .from('attendees')
-      .update({ ticket_sent_at: new Date().toISOString() })
-      .eq('event_id', ev.id)
-      .eq('ticket_code', String(ticketCode));
 
     await logAudit({
       organizationId: ev.organization_id,
       eventId: ev.id,
       actorRole: admin.role,
       action: 'ticket.dispatched',
-      detail: `Ticket ${ticketCode} dispatched to ${email} via ${emailResult.provider}`,
+      detail: `${type} email dispatched for ${attendee.ticket_code} to ${email} via ${result.senderLabel || result.provider}`,
     });
 
     await dispatchBranchWebhook(
       'ticket.dispatched',
-      { eventId: ev.id, ticketCode, email, provider: emailResult.provider },
+      {
+        eventId: ev.id,
+        ticketCode: attendee.ticket_code,
+        email,
+        type,
+        provider: result.provider,
+        senderLabel: result.senderLabel,
+      },
       ev.organization_id
     );
 
-    return NextResponse.json({ ok: true, provider: emailResult.provider, ticketCode });
+    return NextResponse.json({
+      ok: true,
+      provider: result.provider,
+      senderLabel: result.senderLabel,
+      messageId: result.messageId,
+      ticketCode: attendee.ticket_code,
+      attempts: result.attempts,
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'DISPATCH_FAILED' },

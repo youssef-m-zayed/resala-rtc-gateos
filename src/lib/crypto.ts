@@ -42,3 +42,55 @@ export function computeCertificateDigest(secret: string, serialNumber: string, f
     .slice(0, 24)
     .toUpperCase();
 }
+
+function getVaultKey(): Buffer {
+  const secret =
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    'dev-only-insecure-vault-fallback';
+  return crypto.createHash('sha256').update(secret).digest();
+}
+
+/**
+ * Encrypt sensitive provider credentials at rest using AES-256-GCM.
+ */
+export function encryptSecret(plaintext: string): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getVaultKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `encv1:${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+export function decryptSecret(payload: string): string {
+  if (!payload) return '';
+  if (!payload.startsWith('encv1:')) return payload;
+  const parts = payload.split(':');
+  if (parts.length !== 4) throw new Error('Malformed encrypted credential payload');
+  const [, ivHex, tagHex, dataHex] = parts;
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    getVaultKey(),
+    Buffer.from(ivHex, 'hex')
+  );
+  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(dataHex, 'hex')),
+    decipher.final(),
+  ]);
+  return decrypted.toString('utf8');
+}
+
+export function hashApiKey(rawKey: string): string {
+  return crypto.createHash('sha256').update(rawKey.trim()).digest('hex');
+}
+
+export function generateApiKey(): { rawKey: string; prefix: string; hash: string } {
+  const random = crypto.randomBytes(24).toString('hex');
+  const rawKey = `rtc_live_${random}`;
+  return {
+    rawKey,
+    prefix: rawKey.slice(0, 16),
+    hash: hashApiKey(rawKey),
+  };
+}

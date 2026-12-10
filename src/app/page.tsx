@@ -22,6 +22,17 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
               <Link
+                href="/register"
+                className="p-5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 transition space-y-1.5"
+              >
+                <Ticket className="w-5 h-5 text-emerald-400" />
+                <div className="font-extrabold text-base">سجّل الآن (/register)</div>
+                <div className="text-xs text-slate-400">
+                  تسجيل ذاتي فوري + إصدار تذكرة QR Boarding Pass + إيميل تلقائي
+                </div>
+              </Link>
+
+              <Link
                 href="/claim"
                 className="p-5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 transition space-y-1.5"
               >

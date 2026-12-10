@@ -43,6 +43,7 @@ export default function ClaimTicketPage() {
   const { t } = usePreferences();
   const [eventMeta, setEventMeta] = useState<PublicEventMeta | null>(null);
   const [metaLoading, setMetaLoading] = useState(true);
+  const [eventSlug, setEventSlug] = useState('');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ClaimResult | null>(null);
@@ -50,7 +51,13 @@ export default function ClaimTicketPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    fetch('/api/public/event')
+    const evParam =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('event') || ''
+        : '';
+    setEventSlug(evParam);
+    const qs = evParam ? `?event=${encodeURIComponent(evParam)}` : '';
+    fetch(`/api/public/event${qs}`)
       .then((r) => r.json())
       .then((d) => {
         if (d.event) setEventMeta(d.event);
@@ -85,7 +92,7 @@ export default function ClaimTicketPage() {
       const res = await fetch('/api/tickets/claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ eventId: eventMeta?.id || undefined, eventSlug: eventSlug || undefined, query }),
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || t('لم نجد تسجيلاً مطابقاً', 'No matching registration found'));

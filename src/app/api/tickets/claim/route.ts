@@ -3,11 +3,8 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { signTicket } from '@/lib/crypto';
 import { normalizeEmail, normalizePhone, toAsciiDigits } from '@/lib/phone';
 import { checkRateLimit, getClientIp } from '@/lib/session';
+import { resolvePublicEvent } from '@/lib/admin-helpers';
 
-/**
- * Zero-Cost 800+ Self-Serve Ticket Claim Endpoint
- * Rate-limited + strictly returns only non-PII Boarding Pass metadata for the single matched ticket.
- */
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
@@ -19,7 +16,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { eventId, query } = await req.json();
+    const { eventId, eventSlug, query } = await req.json();
     const raw = toAsciiDigits(String(query || '').trim());
     if (raw.length < 5) {
       return NextResponse.json(
@@ -29,13 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb
-      .from('events')
-      .select('id, name, event_date, event_time, venue, accent_color, logo_url, hmac_secret')
-      .limit(1);
-    if (eventId) evQuery = evQuery.eq('id', String(eventId));
-    const { data: events } = await evQuery;
-    const ev = events?.[0];
+    const ev = await resolvePublicEvent(sb, eventId || eventSlug || null);
     if (!ev) return NextResponse.json({ error: 'الفعالية غير موجودة' }, { status: 404 });
 
     const isEmail = raw.includes('@');
@@ -84,6 +75,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       event: {
         id: ev.id,
+        slug: ev.slug,
         name: ev.name,
         date: ev.event_date,
         time: ev.event_time,

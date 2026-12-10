@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { logAudit } from '@/lib/realtime';
+import { resolvePublicEvent } from '@/lib/admin-helpers';
 import {
   GATE_COOKIE,
   checkRateLimit,
@@ -23,20 +24,32 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
   const sb = getAdminSupabase();
-  let evQuery = sb
-    .from('events')
-    .select('id, organization_id, name, event_date, event_time, venue, capacity, accent_color, logo_url, categories')
-    .limit(1);
-  if (session.type === 'gate' && session.eventId) {
-    evQuery = evQuery.eq('id', session.eventId);
-  }
-  const { data: events } = await evQuery;
-  const ev = events?.[0] || null;
+  const eventRef =
+    req.nextUrl.searchParams.get('event') ||
+    req.nextUrl.searchParams.get('eventId') ||
+    (session.type === 'gate' ? session.eventId : null);
+
+  const ev = await resolvePublicEvent(sb, eventRef);
+  const safeEvent = ev
+    ? {
+        id: ev.id,
+        organization_id: ev.organization_id,
+        name: ev.name,
+        event_date: ev.event_date,
+        event_time: ev.event_time,
+        venue: ev.venue,
+        capacity: ev.capacity,
+        accent_color: ev.accent_color,
+        logo_url: ev.logo_url,
+        categories: ev.categories,
+      }
+    : null;
+
   return NextResponse.json({
     authenticated: true,
     role: session.role,
     gateName: session.type === 'gate' ? session.gateName : 'Admin Gate',
-    event: ev,
+    event: safeEvent,
   });
 }
 
@@ -53,7 +66,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const pin = String(body.pin || '').trim();
-    const eventId = String(body.eventId || '').trim();
+    const eventRef = String(body.eventId || body.eventSlug || '').trim();
     const gateName = String(body.gateName || 'البوابة الرئيسية').trim();
 
     if (!pin) {
@@ -61,15 +74,8 @@ export async function POST(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb
-      .from('events')
-      .select('id, organization_id, name, event_date, event_time, venue, capacity, accent_color, logo_url, categories, kiosk_pin')
-      .limit(1);
-    if (eventId) evQuery = evQuery.eq('id', eventId);
-
-    const { data: events, error } = await evQuery;
-    const ev = events?.[0];
-    if (error || !ev) {
+    const ev = await resolvePublicEvent(sb, eventRef || null);
+    if (!ev) {
       return NextResponse.json({ error: 'EVENT_NOT_FOUND' }, { status: 404 });
     }
 
@@ -83,7 +89,7 @@ export async function POST(req: NextRequest) {
       eventId: ev.id,
       organizationId: ev.organization_id,
       gateName,
-      exp: Date.now() + 1000 * 60 * 60 * 18, // 18 hours for full event day
+      exp: Date.now() + 1000 * 60 * 60 * 18,
     });
 
     await logAudit({
@@ -95,8 +101,9 @@ export async function POST(req: NextRequest) {
       metadata: { ip, gateName },
     });
 
-    const { kiosk_pin: _pin, ...safeEvent } = ev;
-    void _pin;
+    const { hmac_secret: _h, kiosk_pin: _p, ...safeEvent } = ev;
+    void _h;
+    void _p;
 
     const res = NextResponse.json({
       ok: true,

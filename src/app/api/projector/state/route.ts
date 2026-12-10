@@ -1,17 +1,14 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
+import { resolvePublicEvent } from '@/lib/admin-helpers';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const eventRef = req.nextUrl.searchParams.get('event') || req.nextUrl.searchParams.get('eventId');
     const sb = getAdminSupabase();
-    const { data: ev } = await sb
-      .from('events')
-      .select('id, name, event_date, event_time, venue, capacity, accent_color, logo_url')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const ev = await resolvePublicEvent(sb, eventRef);
 
     if (!ev) {
       return NextResponse.json({ event: null, totalRegistered: 0, totalCheckedIn: 0, recentArrivals: [] });
@@ -39,7 +36,17 @@ export async function GET() {
     });
 
     return NextResponse.json({
-      event: ev,
+      event: {
+        id: ev.id,
+        slug: ev.slug,
+        name: ev.name,
+        event_date: ev.event_date,
+        event_time: ev.event_time,
+        venue: ev.venue,
+        capacity: ev.capacity,
+        accent_color: ev.accent_color,
+        logo_url: ev.logo_url,
+      },
       totalRegistered: totalRegistered || 0,
       totalCheckedIn: totalCheckedIn || 0,
       recentArrivals,

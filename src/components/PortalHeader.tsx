@@ -12,11 +12,12 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
 
   const links = [
     { href: '/', label: t('الرئيسية', 'Home') },
-    { href: '/claim', label: t('استلام التذكرة', 'Claim Ticket') },
-    { href: '/verify', label: t('توثيق الشهادات', 'Verify Cert') },
-    { href: '/gate', label: t('بوابة الدخول', 'Gate') },
+    { href: '/register', label: t('تسجيل', 'Register') },
+    { href: '/claim', label: t('التذكرة', 'Claim') },
+    { href: '/verify', label: t('الشهادات', 'Verify') },
+    { href: '/gate', label: t('البوابة', 'Gate') },
     { href: '/projector', label: t('البروجكتور', 'Projector') },
-    { href: '/admin', label: t('لوحة الإدارة', 'Admin') },
+    { href: '/admin', label: t('الإدارة', 'Admin') },
   ];
 
   return (

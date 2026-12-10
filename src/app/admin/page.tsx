@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
@@ -11,11 +11,14 @@ import {
   LogOut,
   MonitorPlay,
   Moon,
+  Plus,
   RefreshCw,
+  Search,
   Settings2,
   Sun,
   Ticket,
   Users,
+  X,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import { DashboardTab } from '@/components/admin/DashboardTab';
@@ -32,43 +35,69 @@ export default function AdminConsolePage() {
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
 
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
+  const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [realtimeLive, setRealtimeLive] = useState(false);
   const [dbHealthOk, setDbHealthOk] = useState<boolean | null>(null);
 
-  const loadOverview = useCallback(async () => {
-    try {
-      const [overviewRes, healthRes] = await Promise.all([
-        fetch('/api/admin/overview', { cache: 'no-store' }),
-        fetch('/api/health', { cache: 'no-store' }),
-      ]);
+  // Cross-Tab Helpers
+  const [bulkPreselectIds, setBulkPreselectIds] = useState<string[]>([]);
+  const [initialBulkFilter, setInitialBulkFilter] = useState<string | null>(null);
+  const [drawerOpenId, setDrawerOpenId] = useState<string | null>(null);
 
-      if (overviewRes.status === 401 || overviewRes.status === 403) {
-        router.replace('/login?next=/admin');
-        return;
-      }
+  // New Event Modal
+  const [newEventOpen, setNewEventOpen] = useState(false);
+  const [newEvName, setNewEvName] = useState('');
+  const [newEvDate, setNewEvDate] = useState('2026-12-18');
+  const [newEvVenue, setNewEvVenue] = useState('جمعية رسالة للأعمال الخيرية — فرع المهندسين');
+  const [newEvCap, setNewEvCap] = useState('1000');
+  const [creatingEvent, setCreatingEvent] = useState(false);
 
-      if (!overviewRes.ok) {
-        const errJson = await overviewRes.json().catch(() => ({}));
-        setError(errJson.error || 'Failed to load admin overview');
-      } else {
-        const json = (await overviewRes.json()) as AdminOverviewData;
-        setData(json);
-        setError('');
-      }
+  // Command Palette (Ctrl+K)
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
 
-      if (healthRes.ok) {
-        const h = await healthRes.json();
-        setDbHealthOk(h.status === 'ok' && h.db === 'connected');
+  const loadOverview = useCallback(
+    async (eventIdOverride?: string) => {
+      const targetId = eventIdOverride !== undefined ? eventIdOverride : selectedEventId;
+      try {
+        const qs = targetId ? `?eventId=${encodeURIComponent(targetId)}` : '';
+        const [overviewRes, healthRes] = await Promise.all([
+          fetch(`/api/admin/overview${qs}`, { cache: 'no-store' }),
+          fetch('/api/health', { cache: 'no-store' }),
+        ]);
+
+        if (overviewRes.status === 401 || overviewRes.status === 403) {
+          router.replace('/login?next=/admin');
+          return;
+        }
+
+        if (!overviewRes.ok) {
+          const errJson = await overviewRes.json().catch(() => ({}));
+          setError(errJson.error || 'Failed to load admin overview');
+        } else {
+          const json = (await overviewRes.json()) as AdminOverviewData;
+          setData(json);
+          if (!selectedEventId && json.event?.id) {
+            setSelectedEventId(json.event.id);
+          }
+          setError('');
+        }
+
+        if (healthRes.ok) {
+          const h = await healthRes.json();
+          setDbHealthOk(h.status === 'ok' && h.db === 'connected');
+        }
+      } catch {
+        setError(t('تعذر تحميل بيانات لوحة التحكم', 'Failed to fetch admin console data'));
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      setError(t('تعذر تحميل بيانات لوحة التحكم', 'Failed to fetch admin console data'));
-    } finally {
-      setLoading(false);
-    }
-  }, [router, t]);
+    },
+    [router, selectedEventId, t]
+  );
 
   useEffect(() => {
     loadOverview();
@@ -95,6 +124,21 @@ export default function AdminConsolePage() {
     };
   }, [loadOverview]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+        setCmdQuery('');
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+        setNewEventOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   async function handleLogout() {
     await fetch('/api/auth/logout', {
       method: 'POST',
@@ -104,17 +148,69 @@ export default function AdminConsolePage() {
     router.push('/login');
   }
 
+  async function handleCreateEvent(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newEvName.trim()) return;
+    setCreatingEvent(true);
+    try {
+      const res = await fetch('/api/admin/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newEvName,
+          event_date: newEvDate,
+          venue: newEvVenue,
+          capacity: Number(newEvCap) || 1000,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.event?.id) {
+        setSelectedEventId(json.event.id);
+        setNewEventOpen(false);
+        setNewEvName('');
+        await loadOverview(json.event.id);
+      }
+    } finally {
+      setCreatingEvent(false);
+    }
+  }
+
   const ev = data?.event || null;
+  const allEvents = data?.events || [];
   const stats = data?.stats || null;
   const accent = ev?.accent_color || '#BE123C';
   const pct = ev?.capacity && stats ? Math.min(100, Math.round((stats.checkedInCount / ev.capacity) * 100)) : 0;
 
-  const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
+  const pendingTicketsBadge = useMemo(
+    () => (data?.attendees || []).filter((a) => !a.ticket_sent_at).length,
+    [data?.attendees]
+  );
+  const eligibleCertsBadge = useMemo(
+    () => (data?.attendees || []).filter((a) => a.checkedIn && !a.certificate).length,
+    [data?.attendees]
+  );
+
+  const cmdMatches = useMemo(() => {
+    const q = cmdQuery.trim().toLowerCase();
+    return (data?.attendees || [])
+      .filter(
+        (a) =>
+          !q ||
+          a.full_name.toLowerCase().includes(q) ||
+          a.ticket_code.toLowerCase().includes(q) ||
+          (a.certificate?.serial_number || '').toLowerCase().includes(q) ||
+          a.phones.some((p) => p.includes(q)) ||
+          a.emails.some((e) => e.toLowerCase().includes(q))
+      )
+      .slice(0, 8);
+  }, [cmdQuery, data?.attendees]);
+
+  const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { key: 'dashboard', label: t('لوحة القيادة الحية', 'Live Dashboard'), icon: LayoutDashboard },
-    { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM (800+)'), icon: Users },
-    { key: 'tickets', label: t('استوديو التذاكر', 'Ticket Studio'), icon: Ticket },
-    { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award },
-    { key: 'settings', label: t('الربط والإعدادات', 'Integrations & Settings'), icon: Settings2 },
+    { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM (800+)'), icon: Users, badge: stats?.totalRegistered || 0 },
+    { key: 'tickets', label: t('استوديو التذاكر والجماعي', 'Tickets & Bulk Mail'), icon: Ticket, badge: pendingTicketsBadge },
+    { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award, badge: eligibleCertsBadge },
+    { key: 'settings', label: t('الإعدادات ومحرك البريد', 'Settings & Email Pool'), icon: Settings2 },
   ];
 
   return (
@@ -136,8 +232,35 @@ export default function AdminConsolePage() {
             </div>
           </div>
 
+          {/* Multi-Event Switcher */}
+          <div className="px-3.5 pt-3 flex items-center gap-1.5">
+            <select
+              aria-label="Event switcher"
+              value={ev?.id || selectedEventId}
+              onChange={(e) => {
+                setSelectedEventId(e.target.value);
+                loadOverview(e.target.value);
+              }}
+              className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-white/10 border border-white/15 text-xs font-bold text-white truncate"
+            >
+              {allEvents.map((item) => (
+                <option key={item.id} value={item.id} className="text-slate-900">
+                  {item.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setNewEventOpen(true)}
+              title={t('إنشاء فعالية جديدة', 'New Event')}
+              className="h-9 w-9 shrink-0 rounded-lg bg-[#BE123C] hover:bg-[#9F123C] text-white flex items-center justify-center"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+
           {/* Live Gate Pulse Meter */}
-          <div className="mx-3.5 mt-4 p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+          <div className="mx-3.5 mt-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-semibold text-slate-300 flex items-center gap-1.5">
                 <span className={`w-2 h-2 rounded-full ${realtimeLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
@@ -154,7 +277,7 @@ export default function AdminConsolePage() {
             </div>
           </div>
 
-          <nav className="mt-4 px-2.5 space-y-1 flex-1 overflow-y-auto">
+          <nav className="mt-3 px-2.5 space-y-1 flex-1 overflow-y-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.key;
@@ -163,14 +286,19 @@ export default function AdminConsolePage() {
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition text-start ${
-                    active
-                      ? 'bg-white/10 text-white'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition text-start ${
+                    active ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" style={active ? { color: accent } : undefined} />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" style={active ? { color: accent } : undefined} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-white/10 font-mono text-[10px] text-slate-200 tabular shrink-0">
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -179,7 +307,14 @@ export default function AdminConsolePage() {
 
         <div className="p-3 border-t border-white/10 space-y-2">
           <Link
-            href="/projector"
+            href={ev?.slug ? `/register?event=${encodeURIComponent(ev.slug)}` : '/register'}
+            target="_blank"
+            className="w-full h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-emerald-300 flex items-center justify-center gap-2"
+          >
+            <span>{t('بوابة التسجيل الذاتي /register', 'Public /register')}</span>
+          </Link>
+          <Link
+            href={ev?.slug ? `/projector?event=${encodeURIComponent(ev.slug)}` : '/projector'}
             target="_blank"
             className="w-full h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-200 flex items-center justify-center gap-2"
           >
@@ -212,7 +347,19 @@ export default function AdminConsolePage() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={loadOverview}
+              onClick={() => {
+                setCmdOpen(true);
+                setCmdQuery('');
+              }}
+              className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/5"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{t('بحث سريع', 'Search')}</span>
+              <kbd className="hidden lg:inline px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px]">Ctrl+K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => loadOverview()}
               className="h-9 px-3 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -272,13 +419,46 @@ export default function AdminConsolePage() {
           ) : (
             <>
               {activeTab === 'dashboard' && (
-                <DashboardTab event={ev} stats={stats} realtimeLive={realtimeLive} dbHealthOk={dbHealthOk} />
+                <DashboardTab
+                  event={ev}
+                  stats={stats}
+                  campaigns={data?.campaigns || []}
+                  realtimeLive={realtimeLive}
+                  dbHealthOk={dbHealthOk}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                />
               )}
               {activeTab === 'crm' && (
-                <AttendeesCrmTab event={ev} attendees={data?.attendees || []} onRefresh={loadOverview} />
+                <AttendeesCrmTab
+                  event={ev}
+                  attendees={data?.attendees || []}
+                  onRefresh={() => loadOverview()}
+                  externalEditId={drawerOpenId}
+                  onClearExternalEdit={() => setDrawerOpenId(null)}
+                  onBulkDispatchIds={(ids) => {
+                    setBulkPreselectIds(ids);
+                    setInitialBulkFilter('selected_ids');
+                    setActiveTab('tickets');
+                  }}
+                />
               )}
               {activeTab === 'tickets' && (
-                <TicketsStudioTab event={ev} attendees={data?.attendees || []} onRefresh={loadOverview} />
+                <TicketsStudioTab
+                  key={ev ? `tkt-${ev.id}-${preselectKey(bulkPreselectIds, initialBulkFilter)}` : 'tkt-none'}
+                  event={ev}
+                  attendees={data?.attendees || []}
+                  emailSenders={data?.emailSenders || []}
+                  campaigns={data?.campaigns || []}
+                  emailLogs={data?.emailLogs || []}
+                  preselectedIds={bulkPreselectIds}
+                  initialBulkFilter={initialBulkFilter}
+                  onClearPreselect={() => {
+                    setBulkPreselectIds([]);
+                    setInitialBulkFilter(null);
+                  }}
+                  onOpenSettings={() => setActiveTab('settings')}
+                  onRefresh={() => loadOverview()}
+                />
               )}
               {activeTab === 'certificates' && (
                 <CertificatesStudioTab
@@ -286,7 +466,11 @@ export default function AdminConsolePage() {
                   organization={data?.organization || null}
                   event={ev}
                   attendees={data?.attendees || []}
-                  onRefresh={loadOverview}
+                  onRefresh={() => loadOverview()}
+                  onEmailCertificates={() => {
+                    setInitialBulkFilter('checked_in_certs');
+                    setActiveTab('tickets');
+                  }}
                 />
               )}
               {activeTab === 'settings' && (
@@ -296,13 +480,129 @@ export default function AdminConsolePage() {
                   attendees={data?.attendees || []}
                   webhooks={data?.webhooks || []}
                   auditLogs={data?.auditLogs || []}
-                  onRefresh={loadOverview}
+                  emailSenders={data?.emailSenders || []}
+                  teamMembers={data?.teamMembers || []}
+                  apiKeys={data?.apiKeys || []}
+                  onRefresh={() => loadOverview()}
                 />
               )}
             </>
           )}
         </main>
       </div>
+
+      {/* Create New Event Modal */}
+      {newEventOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateEvent}
+            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base">{t('إنشاء فعالية جديدة في الفرع', 'Create New Event')}</h3>
+              <button type="button" onClick={() => setNewEventOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <input
+                required
+                value={newEvName}
+                onChange={(e) => setNewEvName(e.target.value)}
+                placeholder={t('اسم الفعالية الجديدة *', 'New Event Name *')}
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  type="date"
+                  value={newEvDate}
+                  onChange={(e) => setNewEvDate(e.target.value)}
+                  dir="ltr"
+                  className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
+                />
+                <input
+                  type="number"
+                  value={newEvCap}
+                  onChange={(e) => setNewEvCap(e.target.value)}
+                  dir="ltr"
+                  placeholder="Capacity"
+                  className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
+                />
+              </div>
+              <input
+                value={newEvVenue}
+                onChange={(e) => setNewEvVenue(e.target.value)}
+                placeholder={t('المكان', 'Venue')}
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setNewEventOpen(false)} className="h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">
+                {t('إلغاء', 'Cancel')}
+              </button>
+              <button type="submit" disabled={creatingEvent} className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold">
+                {creatingEvent ? '...' : t('إنشاء وتفعيل', 'Create Event')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Command Palette Ctrl+K */}
+      {cmdOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-20 p-4"
+          onClick={() => setCmdOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl"
+          >
+            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-2">
+              <Search className="w-4 h-4 text-slate-400" />
+              <input
+                autoFocus
+                value={cmdQuery}
+                onChange={(e) => setCmdQuery(e.target.value)}
+                placeholder={t('ابحث عن مشارك، كود تذكرة، أو شهادة (ESC للإغلاق)...', 'Search attendee, ticket code, serial (ESC to close)...')}
+                className="flex-1 bg-transparent text-xs outline-none"
+              />
+            </div>
+            <div className="space-y-1 max-h-72 overflow-y-auto text-xs">
+              {cmdMatches.length === 0 ? (
+                <div className="py-6 text-center text-slate-400">{t('لا توجد نتائج مطابقة.', 'No matching records.')}</div>
+              ) : (
+                cmdMatches.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => {
+                      setCmdOpen(false);
+                      setActiveTab('crm');
+                      setDrawerOpenId(a.id);
+                    }}
+                    className="w-full p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-between text-start"
+                  >
+                    <div>
+                      <div className="font-bold">{a.full_name}</div>
+                      <div className="text-[11px] text-slate-400 font-mono" dir="ltr">
+                        {a.phones[0] || a.emails[0] || ''}
+                      </div>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#BE123C] tabular">
+                      {a.ticket_code} {a.certificate ? `• ${a.certificate.serial_number}` : ''}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+function preselectKey(ids: string[], filter: string | null): string {
+  return `${ids.length}-${filter || 'none'}`;
 }

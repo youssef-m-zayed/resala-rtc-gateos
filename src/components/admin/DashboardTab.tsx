@@ -1,19 +1,35 @@
 'use client';
 
-import { Award, CheckCircle2, Clock, Radio, ShieldCheck, Ticket, UserCheck, Users } from 'lucide-react';
+import {
+  Activity,
+  Award,
+  CheckCircle2,
+  Clock,
+  DoorOpen,
+  Mail,
+  Radio,
+  ShieldCheck,
+  Ticket,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
-import type { AdminEvent, AdminStats } from './AdminTypes';
+import type { AdminEmailCampaign, AdminEvent, AdminStats } from './AdminTypes';
 
 export function DashboardTab({
   event,
   stats,
+  campaigns,
   realtimeLive,
   dbHealthOk,
+  onNavigateTab,
 }: {
   event: AdminEvent | null;
   stats: AdminStats | null;
+  campaigns?: AdminEmailCampaign[];
   realtimeLive: boolean;
   dbHealthOk: boolean | null;
+  onNavigateTab?: (tab: 'dashboard' | 'crm' | 'tickets' | 'certificates' | 'settings') => void;
 }) {
   const { t } = usePreferences();
 
@@ -22,6 +38,8 @@ export function DashboardTab({
   const checked = stats?.checkedInCount || 0;
   const certs = stats?.certificatesIssued || 0;
   const accent = event?.accent_color || '#BE123C';
+  const emailStats = stats?.emailStats;
+  const emailPoolReady = (emailStats?.activeSenders || 0) > 0;
 
   const kpis = [
     {
@@ -43,26 +61,67 @@ export function DashboardTab({
       icon: UserCheck,
     },
     {
-      label: t('الشهادات الموثقة', 'Verified Certificates'),
-      value: certs,
-      sub: checked ? `${Math.round((certs / checked) * 100)}% ${t('من الحاضرين', 'of attendees')}` : '0%',
-      icon: Award,
+      label: t('سعة محرك البريد اليومية', 'Daily Email Pool Quota'),
+      value: emailStats?.poolRemainingToday || 0,
+      sub: `${emailStats?.activeSenders || 0} ${t('حساب نشط', 'active')} • ${emailStats?.poolSentToday || 0}/${emailStats?.poolDailyCapacity || 0}`,
+      icon: Mail,
     },
   ];
 
   const categories = Object.entries(stats?.categoryBreakdown || {});
   const hours = Object.entries(stats?.hourlyBreakdown || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const gates = Object.entries(stats?.gateBreakdown || {}).sort((a, b) => b[1] - a[1]);
+  const sources = Object.entries(stats?.sourceBreakdown || {}).sort((a, b) => b[1] - a[1]);
+
+  const sourceLabel = (k: string) => {
+    const map: Record<string, string> = {
+      csv: t('استيراد CSV / Forms', 'CSV Import'),
+      walk_in: t('دخول فوري Walk-in', 'Gate Walk-in'),
+      public_reg: t('التسجيل الذاتي /register', 'Self-Registration'),
+      manual: t('إضافة يدوية', 'Manual Entry'),
+      google_forms: 'Google Forms Webhook',
+      rest_api: 'REST API v1',
+      backup_restore: 'Backup Restore',
+    };
+    return map[k] || k;
+  };
 
   const readiness = [
     { ok: dbHealthOk === true, label: t('اتصال قاعدة البيانات (/api/health)', 'Database Health (/api/health)') },
     { ok: Boolean(event), label: t('إعداد الفعالية النشطة والتاريخ', 'Active Event Configuration') },
     { ok: Boolean(event?.kiosk_pin), label: t('تفعيل رمز البوابة Gate PIN', 'Event Gate PIN Configured') },
+    { ok: emailPoolReady, label: t('تفعيل حساب إرسال بريد واحد على الأقل (Sender Pool)', 'Email Sender Pool Configured') },
     { ok: realtimeLive, label: t('بث Supabase Realtime النشط', 'Supabase Realtime Active') },
     { ok: total > 0, label: t('جاهزية قاعدة بيانات المسجلين', 'Attendee Registry Populated') },
   ];
 
   return (
     <div className="space-y-6">
+      {!emailPoolReady && (
+        <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-amber-900 dark:text-amber-200 space-y-0.5">
+            <div className="font-extrabold">
+              {t('محرك البريد الجماعي بانتظار ربط أول حساب إرسال', 'Email Sender Pool Not Configured Yet')}
+            </div>
+            <div className="opacity-90">
+              {t(
+                'أضف حساب Gmail عادي (App Password) أو Google Apps Script أو Brevo/Resend لتفعيل الإرسال الفردي والجماعي وتدوير الحسابات.',
+                'Add one or more Gmail SMTP (App Password), Apps Script, Brevo, or Resend senders to enable single & bulk dispatch.'
+              )}
+            </div>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('settings')}
+              className="h-9 px-4 rounded-xl bg-[#0B1120] text-white text-xs font-bold shrink-0"
+            >
+              {t('إعداد حسابات الإرسال الآن', 'Configure Sender Pool')}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpis.map((k) => {
@@ -133,7 +192,7 @@ export function DashboardTab({
           </h2>
           {categories.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-400">
-              {t('لا توجد بيانات مسجلين بعد — ارفع ملف CSV للبدء.', 'No attendees yet — import a CSV file to begin.')}
+              {t('لا توجد بيانات مسجلين بعد — ارفع ملف CSV أو فعّل /register.', 'No attendees yet — import CSV or use /register.')}
             </div>
           ) : (
             <div className="space-y-3">
@@ -164,30 +223,112 @@ export function DashboardTab({
         </div>
       </div>
 
-      {/* Peak Hours & Pre-Flight QA */}
+      {/* Gate Telemetry + Registration Sources + Peak Hours + Pre-Flight */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+        <div className="lg:col-span-4 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+            <DoorOpen className="w-4 h-4 text-[#BE123C]" />
+            <span>{t('تحليل الدخول حسب البوابة', 'Gate-by-Gate Traffic')}</span>
+          </div>
+          {gates.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-400">
+              {t('لا توجد مسحات دخول مسجلة حتى الآن.', 'No gate scans recorded yet.')}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {gates.map(([g, cnt]) => {
+                const gp = checked ? Math.round((cnt / checked) * 100) : 0;
+                return (
+                  <div key={g} className="space-y-1">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>{g}</span>
+                      <span className="font-mono tabular">{cnt} ({gp}%)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                      <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(4, gp)}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="text-xs font-extrabold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-sky-500" />
+              <span>{t('مصادر التسجيل', 'Acquisition Sources')}</span>
+            </div>
+            {sources.length === 0 ? (
+              <div className="text-[11px] text-slate-400">—</div>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {sources.map(([src, cnt]) => (
+                  <span
+                    key={src}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/5 text-[11px] font-bold tabular"
+                  >
+                    {sourceLabel(src)}: <span className="font-mono">{cnt}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
             <Clock className="w-4 h-4 text-[#BE123C]" />
-            <span>{t('ساعات الذروة في البوابات', 'Gate Peak Hours')}</span>
+            <span>{t('ساعات الذروة وأحدث الحملات', 'Peak Hours & Campaigns')}</span>
           </div>
           {hours.length === 0 ? (
-            <div className="py-6 text-center text-xs text-slate-400">
+            <div className="py-4 text-center text-xs text-slate-400">
               {t('ستظهر إحصائيات ساعات الذروة فور بدء مسح التذاكر.', 'Peak arrival hours appear once gate scans start.')}
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {hours.map(([hr, count]) => (
-                <div key={hr} className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center">
-                  <div className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular">{hr}</div>
-                  <div className="font-mono text-lg font-extrabold text-slate-900 dark:text-white tabular">{count}</div>
+                <div key={hr} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-center">
+                  <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular">{hr}</div>
+                  <div className="font-mono text-base font-extrabold text-slate-900 dark:text-white tabular">{count}</div>
                 </div>
               ))}
             </div>
           )}
+
+          <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="flex items-center justify-between text-xs font-extrabold">
+              <span className="flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-amber-500" />
+                {t('حملات البريد الجماعية الأخيرة', 'Recent Bulk Campaigns')}
+              </span>
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('tickets')}
+                  className="text-[11px] text-[#BE123C] hover:underline"
+                >
+                  {t('إدارة', 'Open Studio')}
+                </button>
+              )}
+            </div>
+            {(campaigns || []).length === 0 ? (
+              <div className="text-[11px] text-slate-400">{t('لم يتم تشغيل حملات إرسال جماعي بعد.', 'No bulk campaigns run yet.')}</div>
+            ) : (
+              <div className="space-y-1.5">
+                {(campaigns || []).slice(0, 3).map((c) => (
+                  <div key={c.id} className="p-2 rounded-lg bg-slate-50 dark:bg-white/5 text-[11px] flex items-center justify-between gap-2">
+                    <span className="font-bold truncate">{c.title}</span>
+                    <span className="font-mono shrink-0 tabular text-emerald-600 dark:text-emerald-400">
+                      {c.sent_count}/{c.total_targeted} ({c.status})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+        <div className="lg:col-span-4 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>{t('قائمة جاهزية الإيفنت (Pre-Flight QA)', 'Pre-Flight Readiness Checklist')}</span>
@@ -200,12 +341,12 @@ export function DashboardTab({
               >
                 <span className="font-semibold text-slate-800 dark:text-slate-200">{item.label}</span>
                 <span
-                  className={`inline-flex items-center gap-1 font-bold ${
+                  className={`inline-flex items-center gap-1 font-bold shrink-0 ${
                     item.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  {item.ok ? t('جاهز', 'Ready') : t('بانتظار البيانات', 'Pending')}
+                  {item.ok ? t('جاهز', 'Ready') : t('بانتظار الإعداد', 'Pending')}
                 </span>
               </div>
             ))}

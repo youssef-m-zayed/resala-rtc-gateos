@@ -37,7 +37,12 @@ export default function ProjectorWallPage() {
 
   const fetchState = useCallback(async () => {
     try {
-      const res = await fetch('/api/projector/state', { cache: 'no-store' });
+      const evParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('event') || ''
+          : '';
+      const qs = evParam ? `?event=${encodeURIComponent(evParam)}` : '';
+      const res = await fetch(`/api/projector/state${qs}`, { cache: 'no-store' });
       if (res.ok) {
         const json = (await res.json()) as ProjectorState;
         setState(json);

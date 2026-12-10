@@ -1,25 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import JSZip from 'jszip';
-import { Award, CheckCircle2, Download, ExternalLink, RotateCcw, ShieldAlert, XCircle } from 'lucide-react';
+import {
+  Award,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Mail,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import { generateCertificatePngBlob } from '@/lib/canvas-assets';
 import type { AdminAttendee, AdminEvent, AdminOrganization } from './AdminTypes';
+
+const PAGE_SIZE = 50;
 
 export function CertificatesStudioTab({
   organization,
   event,
   attendees,
   onRefresh,
+  onEmailCertificates,
 }: {
   organization: AdminOrganization | null;
   event: AdminEvent | null;
   attendees: AdminAttendee[];
   onRefresh: () => Promise<void>;
+  onEmailCertificates?: () => void;
 }) {
   const { t } = usePreferences();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [signatoryName, setSignatoryName] = useState(event?.signatory_name || 'إدارة نشاط RTC');
   const [signatoryTitle, setSignatoryTitle] = useState(event?.signatory_title || 'جمعية رسالة — فرع المهندسين');
   const [overrideReason, setOverrideReason] = useState('');
@@ -30,6 +46,21 @@ export function CertificatesStudioTab({
 
   const eligibleUnissued = attendees.filter((a) => a.checkedIn && !a.certificate);
   const validCerts = attendees.filter((a) => a.certificate?.status === 'valid');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return attendees;
+    return attendees.filter(
+      (a) =>
+        a.full_name.toLowerCase().includes(q) ||
+        a.ticket_code.toLowerCase().includes(q) ||
+        (a.certificate?.serial_number || '').toLowerCase().includes(q)
+    );
+  }, [attendees, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   async function issueForIds(ids: string[], withOverride = false) {
     if (!event || !ids.length) return;
@@ -125,7 +156,6 @@ export function CertificatesStudioTab({
 
   return (
     <div className="space-y-5">
-      {/* Studio Controls */}
       <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -152,6 +182,17 @@ export function CertificatesStudioTab({
             >
               {t(`إصدار جماعي للمستحقين (${eligibleUnissued.length})`, `Batch Issue Eligible (${eligibleUnissued.length})`)}
             </button>
+            {onEmailCertificates && (
+              <button
+                type="button"
+                disabled={validCerts.length === 0}
+                onClick={onEmailCertificates}
+                className="h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Mail className="w-4 h-4" />
+                <span>{t(`إرسال الشهادات بالإيميل (${validCerts.length})`, `Email Certificates (${validCerts.length})`)}</span>
+              </button>
+            )}
             <button
               type="button"
               disabled={zipBusy || validCerts.length === 0}
@@ -207,8 +248,26 @@ export function CertificatesStudioTab({
         )}
       </div>
 
-      {/* Registry Table */}
+      {/* Search + Registry Table */}
       <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+        <div className="p-3.5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute top-2.5 start-3" />
+            <input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t('ابحث بالاسم أو كود التذكرة أو رقم الشهادة...', 'Search name, ticket code, or serial...')}
+              className="w-full h-9 ps-9 pe-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs"
+            />
+          </div>
+          <div className="text-xs text-slate-500 font-mono tabular">
+            {t('صفحة', 'Page')} {safePage} / {totalPages} ({filtered.length})
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead className="bg-slate-50 dark:bg-white/[0.03] text-slate-500 border-b border-slate-200 dark:border-white/10">
@@ -221,7 +280,7 @@ export function CertificatesStudioTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-              {attendees.slice(0, 200).map((att) => {
+              {paged.map((att) => {
                 const cert = att.certificate;
                 return (
                   <tr key={att.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
@@ -332,6 +391,27 @@ export function CertificatesStudioTab({
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="p-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2 text-xs">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+            >
+              {t('السابق', 'Prev')}
+            </button>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+            >
+              {t('التالي', 'Next')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

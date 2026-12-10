@@ -44,6 +44,13 @@ create table if not exists public.events (
   categories jsonb not null default '["طالب جامعي","خريج / موظف","متطوع","ضيف VIP"]'::jsonb,
   signatory_name text default 'Event Director',
   signatory_title text default 'Organizing Committee',
+  status text not null default 'active' check (status in ('draft','active','archived')),
+  allow_public_registration boolean not null default true,
+  email_routing_strategy text not null default 'round_robin' check (email_routing_strategy in ('round_robin','least_used','priority_failover')),
+  email_subject_template text default 'تذكرتك الرسمية: {{event}} — {{code}}',
+  email_body_template text default 'أهلاً {{name}}، تم تأكيد تسجيلك في {{event}} بتاريخ {{date}} في {{venue}}. اعرض كود الـ QR المرفق عند البوابة أو حمّل بطاقتك من {{claimUrl}}.',
+  whatsapp_template text default 'أهلاً {{name}} 🌟\nتم تأكيد تسجيلك في {{event}} ({{date}}).\nكود التذكرة: {{code}}\nاستلم بطاقة الـ QR من هنا: {{claimUrl}}',
+  custom_fields jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   unique (organization_id, slug)
 );
@@ -64,6 +71,11 @@ create table if not exists public.attendees (
   tags jsonb not null default '[]'::jsonb,
   ticket_sent_at timestamptz,
   walk_in boolean not null default false,
+  notes text,
+  source text not null default 'csv',
+  nps_score integer check (nps_score is null or (nps_score >= 1 and nps_score <= 10)),
+  custom_data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   unique (event_id, ticket_code)
 );
@@ -228,6 +240,165 @@ create policy "Admins can view audit logs" on public.audit_logs
     where m.organization_id = audit_logs.organization_id
       and m.user_id = (select auth.uid())
       and m.role in ('super_admin','event_admin')
+  ));
+
+-- 9. Multi-Account Rotating Email Sender Pool
+create table if not exists public.organization_email_senders (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  label text not null,
+  provider text not null check (provider in ('smtp_gmail','smtp_custom','resend','brevo','apps_script')),
+  from_name text not null default 'GateOS Tickets',
+  from_email text not null,
+  reply_to text,
+  credentials_enc text not null,
+  daily_limit integer not null default 450,
+  sent_today integer not null default 0,
+  quota_reset_date date not null default (current_date),
+  priority integer not null default 10,
+  active boolean not null default true,
+  consecutive_failures integer not null default 0,
+  cooldown_until timestamptz,
+  last_error text,
+  last_success_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_senders_org on public.organization_email_senders (organization_id, active, priority);
+
+-- 10. Bulk Email Campaigns
+create table if not exists public.email_campaigns (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  title text not null,
+  template_type text not null check (template_type in ('ticket','certificate','announcement')),
+  audience_filter text not null default 'pending_tickets',
+  routing_strategy text not null default 'round_robin',
+  subject_template text not null,
+  body_template text not null,
+  total_targeted integer not null default 0,
+  sent_count integer not null default 0,
+  failed_count integer not null default 0,
+  skipped_count integer not null default 0,
+  status text not null default 'queued' check (status in ('queued','running','paused','completed','cancelled','failed')),
+  created_by text,
+  started_at timestamptz,
+  completed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_campaigns_org on public.email_campaigns (organization_id);
+create index if not exists idx_email_campaigns_event on public.email_campaigns (event_id, created_at desc);
+
+-- 11. Email Outbox & Per-Recipient Delivery Logs
+create table if not exists public.email_logs (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid references public.events(id) on delete set null,
+  campaign_id uuid references public.email_campaigns(id) on delete cascade,
+  attendee_id uuid references public.attendees(id) on delete set null,
+  sender_id uuid references public.organization_email_senders(id) on delete set null,
+  recipient_email text not null,
+  subject text not null,
+  template_type text not null default 'ticket',
+  provider text not null default 'none',
+  status text not null default 'queued' check (status in ('queued','sent','failed','skipped')),
+  provider_message_id text,
+  error_detail text,
+  attempts integer not null default 0,
+  sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_email_logs_org on public.email_logs (organization_id);
+create index if not exists idx_email_logs_event on public.email_logs (event_id, created_at desc);
+create index if not exists idx_email_logs_campaign_status on public.email_logs (campaign_id, status);
+create index if not exists idx_email_logs_attendee on public.email_logs (attendee_id);
+create index if not exists idx_email_logs_sender on public.email_logs (sender_id);
+
+-- 12. Branch REST API Keys
+create table if not exists public.api_keys (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  name text not null,
+  key_prefix text not null,
+  key_hash text unique not null,
+  scopes jsonb not null default '["attendees:read","attendees:write","checkins:read","webhooks:ingest"]'::jsonb,
+  last_used_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_api_keys_org on public.api_keys (organization_id);
+
+alter table public.organization_email_senders enable row level security;
+alter table public.email_campaigns enable row level security;
+alter table public.email_logs enable row level security;
+alter table public.api_keys enable row level security;
+
+drop policy if exists "Admins manage email senders" on public.organization_email_senders;
+create policy "Admins manage email senders" on public.organization_email_senders
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = organization_email_senders.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = organization_email_senders.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+drop policy if exists "Admins manage email campaigns" on public.email_campaigns;
+create policy "Admins manage email campaigns" on public.email_campaigns
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = email_campaigns.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = email_campaigns.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+drop policy if exists "Admins view email logs" on public.email_logs;
+create policy "Admins view email logs" on public.email_logs
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = email_logs.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = email_logs.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+drop policy if exists "Admins manage api keys" on public.api_keys;
+create policy "Admins manage api keys" on public.api_keys
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = api_keys.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = api_keys.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin')
   ));
 
 -- Enable Supabase Realtime on checkins & attendees

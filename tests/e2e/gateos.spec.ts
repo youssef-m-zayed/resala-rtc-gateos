@@ -11,7 +11,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     expect(health.status).toBe('ok');
     expect(health.db).toBe('connected');
 
-    for (const path of ['/', '/claim', '/verify', '/gate', '/projector', '/login']) {
+    for (const path of ['/', '/register', '/claim', '/verify', '/gate', '/projector', '/login']) {
       const res = await page.goto(path);
       expect(res?.status()).toBeLessThan(400);
       await expect(page.locator('h1')).toBeVisible();
@@ -121,6 +121,10 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
 
     const gateAdminAttempt = await gateCtx.request.get('/api/admin/overview');
     expect(gateAdminAttempt.status()).toBe(403);
+    const gateBulkAttempt = await gateCtx.request.post('/api/tickets/dispatch-bulk', {
+      data: { campaignId: 'test' },
+    });
+    expect(gateBulkAttempt.status()).toBe(403);
     await gateCtx.close();
   });
 
@@ -232,6 +236,160 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       if (createdAttendeeId) {
         await adminCtx.request.delete(`/api/admin/attendees/${createdAttendeeId}`).catch(() => {});
       }
+      await adminCtx.close();
+    }
+  });
+
+  test('deep enterprise architecture: Multi-Event, Sender Pool, Bulk Campaign Queue, CRM Actions, RBAC Team, API Keys v1, and /register', async ({
+    browser,
+  }) => {
+    const runId = Date.now().toString();
+    const adminCtx = await browser.newContext();
+    const adminPage = await adminCtx.newPage();
+
+    let manualAttendeeId = '';
+    let regAttendeeId = '';
+    let senderId = '';
+    let campaignId = '';
+    let memberId = '';
+    let apiKeyId = '';
+
+    try {
+      await adminPage.goto('/login');
+      await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
+      await adminPage.locator('button[type="submit"]').click();
+      await adminPage.waitForURL('**/admin');
+      await expect(adminPage.locator('aside')).toBeVisible();
+
+      const ovRes = await adminCtx.request.get('/api/admin/overview');
+      expect(ovRes.ok()).toBeTruthy();
+      const ov = await ovRes.json();
+      expect(Array.isArray(ov.events)).toBeTruthy();
+      expect(ov.events.length).toBeGreaterThanOrEqual(1);
+      expect(ov.stats?.emailStats).toBeTruthy();
+      const eventId = ov.event.id as string;
+
+      // 1. Add attendee manually via CRM + verify bulk tag
+      const addRes = await adminCtx.request.post('/api/admin/attendees', {
+        data: {
+          eventId,
+          fullName: `Deep E2E ${runId.slice(-4)}`,
+          email: `deep.${runId}@example.com`,
+          phone: `0119${runId.slice(-7)}`,
+          category: 'طالب جامعي',
+          notes: 'E2E VIP Follow-up',
+          volunteerInterest: true,
+        },
+      });
+      expect(addRes.status()).toBe(201);
+      const addJson = await addRes.json();
+      manualAttendeeId = addJson.attendee.id;
+
+      const bulkTagRes = await adminCtx.request.post('/api/admin/attendees/bulk', {
+        data: { action: 'add_tag', attendeeIds: [manualAttendeeId], tag: 'e2e_verified' },
+      });
+      expect(bulkTagRes.ok()).toBeTruthy();
+
+      // 2. Test Encrypted Sender Pool CRUD (AES-GCM, never leaks secret back)
+      const senderRes = await adminCtx.request.post('/api/admin/email-senders', {
+        data: {
+          label: `E2E Disabled Test Sender ${runId.slice(-4)}`,
+          provider: 'smtp_gmail',
+          fromName: 'GateOS E2E',
+          fromEmail: `sender.${runId}@gmail.com`,
+          smtpPass: 'abcd efgh ijkl mnop',
+          dailyLimit: 450,
+        },
+      });
+      expect(senderRes.status()).toBe(201);
+      const senderJson = await senderRes.json();
+      senderId = senderJson.sender.id;
+
+      // Pause sender immediately so test doesn't wait on fake SMTP network handshake
+      const pauseSenderRes = await adminCtx.request.patch('/api/admin/email-senders', {
+        data: { id: senderId, active: false },
+      });
+      expect(pauseSenderRes.ok()).toBeTruthy();
+
+      const sendersListRes = await adminCtx.request.get('/api/admin/email-senders');
+      expect(sendersListRes.ok()).toBeTruthy();
+      const sendersList = await sendersListRes.json();
+      const rawText = JSON.stringify(sendersList);
+      expect(rawText).not.toContain('abcd efgh ijkl mnop');
+
+      // 3. Test Bulk Email Campaign Creation & Chunked Execution
+      const campRes = await adminCtx.request.post('/api/admin/campaigns', {
+        data: {
+          eventId,
+          title: `E2E Bulk ${runId.slice(-4)}`,
+          templateType: 'ticket',
+          audienceFilter: 'selected_ids',
+          attendeeIds: [manualAttendeeId],
+        },
+      });
+      expect(campRes.status()).toBe(201);
+      const campJson = await campRes.json();
+      campaignId = campJson.campaign.id;
+      expect(campJson.queuedCount).toBe(1);
+
+      const chunkRes = await adminCtx.request.post('/api/tickets/dispatch-bulk', {
+        data: { campaignId, batchSize: 5 },
+      });
+      expect(chunkRes.ok()).toBeTruthy();
+      const chunkJson = await chunkRes.json();
+      expect(chunkJson.chunkProcessed).toBe(1);
+      expect(chunkJson.remainingCount).toBe(0);
+
+      // 4. Test RBAC Team Member + API Key + /api/v1/attendees
+      const teamRes = await adminCtx.request.post('/api/admin/team', {
+        data: {
+          fullName: 'E2E Gate Officer',
+          email: `staff.${runId}@resala.org`,
+          role: 'gate_staff',
+        },
+      });
+      expect(teamRes.status()).toBe(201);
+      memberId = (await teamRes.json()).member.id;
+
+      const keyRes = await adminCtx.request.post('/api/admin/api-keys', {
+        data: { name: `E2E Key ${runId.slice(-4)}` },
+      });
+      expect(keyRes.status()).toBe(201);
+      const keyJson = await keyRes.json();
+      apiKeyId = keyJson.apiKey.id;
+      expect(String(keyJson.rawKey).startsWith('rtc_live_')).toBeTruthy();
+
+      const v1Res = await adminCtx.request.get('/api/v1/attendees?limit=5', {
+        headers: { 'x-api-key': keyJson.rawKey },
+      });
+      expect(v1Res.ok()).toBeTruthy();
+
+      // 5. Test /register Public Portal UI + Command Palette Ctrl+K in /admin
+      const pubCtx = await browser.newContext();
+      const regPage = await pubCtx.newPage();
+      await regPage.goto('/register');
+      await regPage.locator('input').nth(0).fill(`Public Reg ${runId.slice(-4)}`);
+      await regPage.locator('input').nth(1).fill(`0129${runId.slice(-7)}`);
+      await regPage.locator('input[type="email"]').fill(`pub.${runId}@example.com`);
+      await regPage.locator('button[type="submit"]').click();
+      await expect(regPage.getByTestId('registered-qr-token')).toBeVisible({ timeout: 15_000 });
+      await pubCtx.close();
+
+      const ovAfterReg = await (await adminCtx.request.get('/api/admin/overview')).json();
+      const regAtt = ovAfterReg.attendees.find((a: { primary_email: string }) => a.primary_email === `pub.${runId}@example.com`);
+      if (regAtt) regAttendeeId = regAtt.id;
+
+      // Verify UI tabs switch cleanly and Ctrl+K command palette opens
+      await adminPage.keyboard.press('Control+k');
+      await expect(adminPage.getByPlaceholder(/Search attendee|ابحث عن مشارك/)).toBeVisible();
+      await adminPage.keyboard.press('Escape');
+    } finally {
+      if (campaignId) await adminCtx.request.delete(`/api/admin/campaigns?id=${campaignId}`).catch(() => {});
+      if (senderId) await adminCtx.request.delete(`/api/admin/email-senders?id=${senderId}`).catch(() => {});
+      if (memberId) await adminCtx.request.delete(`/api/admin/team?id=${memberId}`).catch(() => {});
+      if (apiKeyId) await adminCtx.request.delete(`/api/admin/api-keys?id=${apiKeyId}`).catch(() => {});
+      if (manualAttendeeId) await adminCtx.request.delete(`/api/admin/attendees/${manualAttendeeId}`).catch(() => {});
+      if (regAttendeeId) await adminCtx.request.delete(`/api/admin/attendees/${regAttendeeId}`).catch(() => {});
       await adminCtx.close();
     }
   });

@@ -7,6 +7,8 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  Clock,
+  Download,
   Languages,
   Lock,
   Moon,
@@ -19,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+import { downloadBoardingPassPng } from '@/lib/canvas-assets';
 import {
   enqueueOfflineScan,
   flushOfflineQueue,
@@ -44,8 +47,20 @@ interface ScanFeedback {
   attendeeName?: string;
   ticketCode?: string;
   category?: string;
+  major?: string | null;
+  qrToken?: string;
   previousGate?: string;
   previousTime?: string;
+}
+
+interface RecentScanItem {
+  id: string;
+  gateName: string;
+  scannedAt: string;
+  offlineSynced: boolean;
+  ticketCode: string;
+  fullName: string;
+  category: string;
 }
 
 function playGateTone(kind: 'ok' | 'duplicate' | 'error') {
@@ -100,6 +115,8 @@ export default function CloudGatePage() {
   const [online, setOnline] = useState(true);
   const [pendingOffline, setPendingOffline] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const [recentScans, setRecentScans] = useState<RecentScanItem[]>([]);
+  const [liveCounts, setLiveCounts] = useState({ registered: 0, checkedIn: 0 });
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -119,6 +136,20 @@ export default function CloudGatePage() {
   const refreshPending = useCallback(async () => {
     const count = await getPendingOfflineCount();
     setPendingOffline(count);
+  }, []);
+
+  const refreshRecentScans = useCallback(async (evId?: string) => {
+    try {
+      const qs = evId ? `?eventId=${encodeURIComponent(evId)}` : '';
+      const r = await fetch(`/api/gate/recent${qs}`, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        setRecentScans(d.recent || []);
+        setLiveCounts({ registered: d.totalRegistered || 0, checkedIn: d.totalCheckedIn || 0 });
+      }
+    } catch {
+      // Ignore transient offline fetch errors
+    }
   }, []);
 
   const handleSync = useCallback(async () => {
@@ -160,7 +191,12 @@ export default function CloudGatePage() {
         const d = await r.json();
         if (d.authenticated) {
           setUnlocked(true);
-          if (d.event) setEventMeta(d.event);
+          if (d.event) {
+            setEventMeta(d.event);
+            refreshRecentScans(d.event.id);
+          } else {
+            refreshRecentScans();
+          }
           if (d.gateName) setGateName(d.gateName);
           if (d.event?.categories?.[0]) setWalkCategory(d.event.categories[0]);
         }
@@ -239,6 +275,7 @@ export default function CloudGatePage() {
             ticketCode: out.attendee?.ticket_code,
             category: out.attendee?.category,
           });
+          refreshRecentScans(eventMeta?.id);
         } else if (res.status === 409) {
           playGateTone('duplicate');
           const prevTime = out.previousCheckin?.scanned_at
@@ -338,6 +375,7 @@ export default function CloudGatePage() {
       if (data.event?.categories?.[0]) setWalkCategory(data.event.categories[0]);
       setUnlocked(true);
       setPinInput('');
+      refreshRecentScans(data.event?.id);
     } catch {
       setPinError(t('تعذر الاتصال بالخادم', 'Server connection error'));
     } finally {
@@ -385,12 +423,15 @@ export default function CloudGatePage() {
           attendeeName: out.attendee?.full_name,
           ticketCode: out.attendee?.ticket_code,
           category: out.attendee?.category,
+          major: out.attendee?.major || null,
+          qrToken: out.qrToken,
         });
         setWalkName('');
         setWalkPhone('');
         setWalkEmail('');
         setWalkMajor('');
         setWalkVol(false);
+        refreshRecentScans(eventMeta?.id);
       } else {
         playGateTone('error');
         setFeedback({
@@ -673,6 +714,65 @@ export default function CloudGatePage() {
                     {t('الدخول السابق:', 'Previous Entry:')} {feedback.previousGate} • {feedback.previousTime}
                   </div>
                 )}
+                {feedback.qrToken && eventMeta && feedback.attendeeName && feedback.ticketCode && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBoardingPassPng({
+                        eventName: eventMeta.name,
+                        eventDate: eventMeta.event_date,
+                        eventTime: eventMeta.event_time,
+                        venue: eventMeta.venue,
+                        accentColor: eventMeta.accent_color,
+                        logoUrl: eventMeta.logo_url,
+                        attendeeName: feedback.attendeeName!,
+                        ticketCode: feedback.ticketCode!,
+                        category: feedback.category || 'مشارك',
+                        major: feedback.major,
+                        qrToken: feedback.qrToken!,
+                      })
+                    }
+                    className="mt-2 h-8 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{t('تحميل تذكرة الـ Walk-in PNG', 'Download Walk-in Pass PNG')}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Live Gate Attendance Feed */}
+          <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-extrabold">
+                <Clock className="w-4 h-4 text-emerald-400" />
+                <span>{t('سجل آخر عمليات الدخول على البوابات', 'Recent Live Gate Scans')}</span>
+              </div>
+              <span className="font-mono text-xs text-emerald-400 tabular font-bold">
+                {liveCounts.checkedIn} / {liveCounts.registered}
+              </span>
+            </div>
+            {recentScans.length === 0 ? (
+              <div className="text-xs text-slate-400 py-3 text-center">
+                {t('لم يتم تسجيل دخول أي تذكرة بعد.', 'No check-ins recorded yet.')}
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-60 overflow-y-auto">
+                {recentScans.map((s) => (
+                  <div
+                    key={s.id}
+                    className="px-3 py-2 rounded-xl bg-black/30 border border-white/5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-white">{s.fullName}</span>{' '}
+                      <span className="font-mono text-[11px] text-slate-400">({s.ticketCode})</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 font-mono shrink-0 tabular">
+                      {s.gateName} • {new Date(s.scannedAt).toLocaleTimeString('ar-EG')}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
