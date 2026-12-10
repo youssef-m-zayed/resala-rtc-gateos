@@ -854,4 +854,194 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       await orgCtx.close();
     }
   });
+
+  test('Wave 1-2 Studio & Event Bus: Recharts Dashboard, Command Engine Actions, Encrypted Connectors, Rules & Dead-Letter Outbox Worker', async ({
+    browser,
+  }) => {
+    const runId = Date.now().toString();
+    const adminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await adminCtx.newPage();
+
+    let goodConnectorId = '';
+    let badConnectorId = '';
+    let goodRuleId = '';
+    let badRuleId = '';
+    let incidentId = '';
+    const createdEventIds: string[] = [];
+    const secretToken = `TOP_SECRET_HMAC_${runId}`;
+
+    try {
+      await page.goto('/login');
+      await page.locator('input[type="password"]').fill(ADMIN_CODE);
+      await page.locator('button[type="submit"]').click();
+      await page.waitForURL('**/admin');
+      await expect(page.locator('aside')).toBeVisible();
+
+      // 1. Recharts SVG surfaces render in /admin Dashboard
+      await expect(page.locator('.recharts-responsive-container').first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('svg.recharts-surface').first()).toBeVisible({ timeout: 15_000 });
+
+      // 2. Command Engine Ctrl+K searches quick actions & executes theme/navigation actions cleanly
+      await page.keyboard.press('Control+k');
+      const cmdInput = page.getByPlaceholder(/Search attendee|ابحث عن مشارك/);
+      await expect(cmdInput).toBeVisible();
+      await cmdInput.fill('Outbox');
+      await expect(page.getByText(/Outbox Queue Worker|تشغيل معالج Outbox/)).toBeVisible();
+      await cmdInput.press('Escape');
+      await expect(cmdInput).toBeHidden({ timeout: 5_000 });
+
+      // Navigate via Command Engine keyboard Enter to Workflows & Connectors tab
+      await page.keyboard.press('Control+k');
+      await expect(cmdInput).toBeVisible();
+      await cmdInput.fill('n8n');
+      await cmdInput.press('Enter');
+      await expect(page.getByText(/Encrypted External Connectors Vault|الموصلات الخارجية المشفّرة/)).toBeVisible({
+        timeout: 10_000,
+      });
+
+      const origin = new URL(page.url()).origin;
+      const ov = await (await adminCtx.request.get('/api/admin/overview')).json();
+      const eventId = ov.event.id as string;
+
+      // 3. Create encrypted Signed Webhook connector -> verify AES-256 masking & instant latency ping
+      const cGoodRes = await adminCtx.request.post('/api/admin/automations', {
+        data: {
+          kind: 'connector',
+          provider: 'webhook',
+          name: `E2E Health Sink ${runId.slice(-4)}`,
+          config: { url: `${origin}/api/health`, secret: secretToken },
+          testNow: true,
+        },
+      });
+      expect(cGoodRes.status()).toBe(201);
+      const cGoodJson = await cGoodRes.json();
+      goodConnectorId = cGoodJson.connector.id;
+      expect(cGoodJson.testResult?.ok).toBe(true);
+      expect(cGoodJson.connector?.status).toBe('connected');
+
+      // Ensure raw secret never leaks back in GET API
+      const listBefore = await (await adminCtx.request.get('/api/admin/automations')).json();
+      expect(JSON.stringify(listBefore)).not.toContain(secretToken);
+
+      // 4. Create If-This-Then-That rule: incident.created (severity=critical) -> health webhook
+      const rGoodRes = await adminCtx.request.post('/api/admin/automations', {
+        data: {
+          kind: 'rule',
+          eventId,
+          name: `E2E Critical Incident Alert ${runId.slice(-4)}`,
+          triggerEvent: 'incident.created',
+          conditionJson: { field: 'severity', op: 'eq', value: 'critical' },
+          connectorId: goodConnectorId,
+          actionConfig: { messageTemplate: '[{{severity}}] {{zone}}: {{description}}' },
+        },
+      });
+      expect(rGoodRes.status()).toBe(201);
+      goodRuleId = (await rGoodRes.json()).rule.id;
+
+      // Fire real critical incident via /api/admin/ops -> triggers Event Bus synchronously
+      const incRes = await adminCtx.request.post('/api/admin/ops', {
+        data: {
+          kind: 'incident',
+          eventId,
+          zone: 'E2E Gate Zone',
+          severity: 'critical',
+          description: `Power outage drill ${runId.slice(-4)}`,
+        },
+      });
+      expect(incRes.status()).toBe(201);
+      incidentId = (await incRes.json()).incident.id;
+
+      const afterCritical = await (await adminCtx.request.get('/api/admin/automations')).json();
+      const matchedIncEv = (afterCritical.domainEvents || []).find(
+        (e: { event_type: string; payload: { incidentId?: string } }) =>
+          e.event_type === 'incident.created' && e.payload?.incidentId === incidentId
+      );
+      expect(matchedIncEv).toBeTruthy();
+      createdEventIds.push(matchedIncEv.id);
+      expect(matchedIncEv.status).toBe('processed');
+      expect(matchedIncEv.dispatch_results?.[0]?.ok).toBe(true);
+      const updatedGoodRule = (afterCritical.rules || []).find((r: { id: string }) => r.id === goodRuleId);
+      expect(updatedGoodRule?.run_count).toBeGreaterThanOrEqual(1);
+
+      // 5. Dead-Letter Outbox Worker check: failing endpoint fails -> retries -> hits dead_letter on 5th attempt
+      const cBadRes = await adminCtx.request.post('/api/admin/automations', {
+        data: {
+          kind: 'connector',
+          provider: 'webhook',
+          name: `E2E Unreachable DLQ ${runId.slice(-4)}`,
+          config: { url: 'http://127.0.0.1:1/unreachable-dlq' },
+        },
+      });
+      expect(cBadRes.status()).toBe(201);
+      badConnectorId = (await cBadRes.json()).connector.id;
+
+      const rBadRes = await adminCtx.request.post('/api/admin/automations', {
+        data: {
+          kind: 'rule',
+          eventId,
+          name: `E2E DLQ Failure Rule ${runId.slice(-4)}`,
+          triggerEvent: 'automation.test',
+          conditionJson: { field: 'dlqTag', op: 'eq', value: runId },
+          connectorId: badConnectorId,
+        },
+      });
+      expect(rBadRes.status()).toBe(201);
+      badRuleId = (await rBadRes.json()).rule.id;
+
+      const simRes = await adminCtx.request.post('/api/admin/automations', {
+        data: {
+          kind: 'simulate_event',
+          eventId,
+          eventType: 'automation.test',
+          payload: { dlqTag: runId, description: 'DLQ retry lifecycle test' },
+          processNow: true,
+        },
+      });
+      expect(simRes.status()).toBe(201);
+      const badEvId = (await simRes.json()).domainEventId as string;
+      expect(badEvId).toBeTruthy();
+      createdEventIds.push(badEvId);
+
+      // 1st attempt ran on simulate_event -> failed. Replay 4 more times via Outbox Worker -> dead_letter!
+      for (let i = 0; i < 4; i++) {
+        const wk = await adminCtx.request.post('/api/workers/outbox', {
+          data: { domainEventId: badEvId, includeDeadLetter: false, forceNow: true },
+        });
+        expect(wk.ok()).toBeTruthy();
+      }
+
+      const afterDlq = await (await adminCtx.request.get('/api/admin/automations')).json();
+      const dlqEv = (afterDlq.domainEvents || []).find((e: { id: string }) => e.id === badEvId);
+      expect(dlqEv?.status).toBe('dead_letter');
+      expect(dlqEv?.attempts).toBeGreaterThanOrEqual(5);
+      expect(dlqEv?.last_error).toBeTruthy();
+
+      // Reload tab and assert UI inspector shows Dead-Letter count cleanly
+      await page.reload();
+      await page.locator('aside').getByRole('button', { name: /Connectors & Workflows|الموصلات والأتمتة/ }).click();
+      await expect(page.getByText(/Outbox & Dead-Letter Inspector|مراقب طابور الأحداث/)).toBeVisible({
+        timeout: 15_000,
+      });
+    } finally {
+      if (goodRuleId) {
+        await adminCtx.request.delete(`/api/admin/automations?kind=rule&id=${goodRuleId}`).catch(() => {});
+      }
+      if (badRuleId) {
+        await adminCtx.request.delete(`/api/admin/automations?kind=rule&id=${badRuleId}`).catch(() => {});
+      }
+      if (goodConnectorId) {
+        await adminCtx.request.delete(`/api/admin/automations?kind=connector&id=${goodConnectorId}`).catch(() => {});
+      }
+      if (badConnectorId) {
+        await adminCtx.request.delete(`/api/admin/automations?kind=connector&id=${badConnectorId}`).catch(() => {});
+      }
+      if (incidentId) {
+        await adminCtx.request.delete(`/api/admin/ops?kind=incident&id=${incidentId}`).catch(() => {});
+      }
+      for (const evId of createdEventIds) {
+        await adminCtx.request.delete(`/api/admin/automations?kind=event&id=${evId}`).catch(() => {});
+      }
+      await adminCtx.close();
+    }
+  });
 });

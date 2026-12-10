@@ -4,6 +4,7 @@ import { verifyTicketToken } from '@/lib/crypto';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { getGateOrAdminFromRequest } from '@/lib/session';
 import { broadcastGateCheckin } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -111,6 +112,20 @@ export async function POST(req: NextRequest) {
       },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'gate.checked_in',
+      payload: {
+        attendeeId: attendee.id,
+        ticketCode: attendee.ticket_code,
+        fullName: attendee.full_name,
+        category: attendee.category,
+        gateName,
+        scannedAt,
+      },
+    });
 
     return NextResponse.json({ status: 200, attendee, gateName, scannedAt });
   } catch (err: unknown) {

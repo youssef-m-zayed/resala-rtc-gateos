@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+import { StudioSkeleton } from '@/components/ui/StudioPrimitives';
 import { downloadLanyardBadgePng, downloadSpeakerBannerPng } from '@/lib/canvas-assets';
 
 interface PrSpeaker {
@@ -252,7 +253,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
   }
 
   if (loading) {
-    return <div className="h-48 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />;
+    return <StudioSkeleton rows={3} />;
   }
 
   return (

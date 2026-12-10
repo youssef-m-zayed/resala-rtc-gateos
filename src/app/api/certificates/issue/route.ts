@@ -6,6 +6,7 @@ import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { computeSessionStatsAndHours } from '@/lib/sessions-cme';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -127,6 +128,18 @@ export async function POST(req: NextRequest) {
       { eventId: ev.id, count: certs?.length || 0, serials: (certs || []).map((c) => c.serial_number) },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'certificate.issued',
+      payload: {
+        count: certs?.length || 0,
+        serialNumber: certs?.[0]?.serial_number || null,
+        serials: (certs || []).map((c) => c.serial_number),
+        fullName: attendees.length === 1 ? attendees[0].full_name : `${attendees.length} attendees`,
+      },
+    });
 
     return NextResponse.json({
       certificate: certs?.[0] || null,

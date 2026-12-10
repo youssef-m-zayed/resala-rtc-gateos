@@ -3,6 +3,7 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { verifyTicketToken } from '@/lib/crypto';
 import { getGateOrAdminFromRequest } from '@/lib/session';
 import { broadcastGateCheckin } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -74,6 +75,19 @@ export async function POST(req: NextRequest) {
           category: att.category,
           gateName,
           scannedAt,
+        });
+        await emitDomainEvent({
+          organizationId: ev.organization_id,
+          eventId: ev.id,
+          eventType: 'gate.checked_in',
+          payload: {
+            attendeeId: att.id,
+            fullName: att.full_name,
+            category: att.category,
+            gateName,
+            offlineSynced: true,
+            scannedAt,
+          },
         });
       }
     }

@@ -7,6 +7,7 @@ import { authenticateApiKeyFromRequest, resolvePublicEvent } from '@/lib/admin-h
 import { dispatchEmailForTarget } from '@/lib/dispatch-service';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { logAudit } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -154,6 +155,22 @@ export async function POST(req: NextRequest) {
       },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'attendee.registered',
+      payload: {
+        attendeeId: data.id,
+        ticketCode,
+        fullName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        category: resolvedCategory,
+        volunteerInterest,
+        source,
+      },
+    });
 
     if (autoDispatchEmail && cleanEmail && cleanEmail.includes('@')) {
       await dispatchEmailForTarget({

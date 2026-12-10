@@ -6,6 +6,7 @@ import { normalizeEmail, normalizePhone } from '@/lib/phone';
 import { getGateOrAdminFromRequest } from '@/lib/session';
 import { broadcastGateCheckin, logAudit } from '@/lib/realtime';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -106,6 +107,21 @@ export async function POST(req: NextRequest) {
       },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'gate.checked_in',
+      payload: {
+        attendeeId: attendee.id,
+        ticketCode,
+        fullName: attendee.full_name,
+        category,
+        gateName,
+        walkIn: true,
+        scannedAt,
+      },
+    });
 
     return NextResponse.json({ status: 200, attendee, qrToken, gateName, scannedAt }, { status: 201 });
   } catch (err: unknown) {

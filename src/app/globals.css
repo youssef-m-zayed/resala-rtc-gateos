@@ -22,6 +22,38 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* Obsidian Studio & Crisp Daylight Elevation Layers */
+.studio-card {
+  @apply bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark;
+}
+
+.studio-surface-elevated {
+  @apply bg-slate-50/80 dark:bg-[#111827]/75 border border-slate-200/80 dark:border-white/[0.08];
+}
+
+.studio-divider {
+  @apply border-slate-200/80 dark:border-white/[0.08];
+}
+
+/* Crisp subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

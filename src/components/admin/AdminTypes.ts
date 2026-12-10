@@ -193,6 +193,7 @@ export interface AdminStats {
     promoUsage: Array<{ code: string; usedCount: number; maxUses: number }>;
     sponsorFootfall: Array<{ name: string; tier: string; leadsCount: number; avgRating: number | null }>;
     sessionOccupancy: Array<{ id: string; title: string; hall?: string | null; insideCount: number; totalEntered: number }>;
+    timelineSeries?: Array<{ label: string; registered: number; checkedIn: number }>;
   };
 }
 

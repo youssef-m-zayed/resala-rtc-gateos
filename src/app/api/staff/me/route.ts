@@ -3,6 +3,7 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { getStaffSessionFromRequest } from '@/lib/session';
 import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export const dynamic = 'force-dynamic';
 
@@ -182,6 +183,19 @@ export async function POST(req: NextRequest) {
         actorRole: staff.role,
         action: 'incident.reported',
         detail: `[${severity.toUpperCase()}] ${zone}: ${description} (by ${staff.name})`,
+      });
+
+      await emitDomainEvent({
+        organizationId: staff.organizationId,
+        eventId: ev?.id || null,
+        eventType: 'incident.created',
+        payload: {
+          incidentId: insertedIncident?.id || null,
+          reporterName: staff.name || staff.email,
+          zone,
+          severity,
+          description,
+        },
       });
 
       return NextResponse.json({ ok: true, incident: insertedIncident }, { status: 201 });

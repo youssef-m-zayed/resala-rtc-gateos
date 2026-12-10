@@ -4,6 +4,7 @@ import { normalizeEmail, normalizePhone, parseCsvRecords, splitContacts } from '
 import { getAdminSessionFromRequest } from '@/lib/session';
 import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 const BATCH_SIZE = 200;
 
@@ -211,6 +212,21 @@ export async function POST(req: NextRequest) {
       detail: `Imported ${imported} attendees (deduplicated ${deduplicated}, merged ${merged})`,
       metadata: { imported, deduplicated, merged, totalInput: incoming.length },
     });
+
+    if (imported > 0) {
+      await emitDomainEvent({
+        organizationId: ev.organization_id,
+        eventId: ev.id,
+        eventType: 'attendee.registered',
+        payload: {
+          batchImport: true,
+          importedCount: imported,
+          deduplicated,
+          merged,
+          source: 'csv',
+        },
+      });
+    }
 
     return NextResponse.json({
       imported,

@@ -261,6 +261,51 @@ export async function GET(req: NextRequest) {
       totalEntered: bySession.get(a.id)?.totalEntered || 0,
     }));
 
+    // Real registration + check-in time-series for Recharts AreaChart
+    const allTimestamps = [
+      ...(attendees || []).map((a) => new Date(a.created_at).getTime()),
+      ...(checkins || []).map((c) => new Date(c.scanned_at).getTime()),
+    ].filter((t) => Number.isFinite(t));
+
+    const spanMs =
+      allTimestamps.length > 1 ? Math.max(...allTimestamps) - Math.min(...allTimestamps) : 0;
+    const useHourlyBuckets = spanMs <= 36 * 3600_000;
+    const timelineMap = new Map<string, { sortKey: string; label: string; registered: number; checkedIn: number }>();
+
+    const toBucket = (iso: string) => {
+      const d = new Date(iso);
+      if (useHourlyBuckets) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mmDd = `${d.getMonth() + 1}/${d.getDate()}`;
+        return { key: `${d.toISOString().slice(0, 13)}`, label: `${mmDd} ${hh}:00` };
+      }
+      const key = d.toISOString().slice(0, 10);
+      return { key, label: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
+    };
+
+    for (const a of attendees || []) {
+      const { key, label } = toBucket(a.created_at);
+      const cur = timelineMap.get(key) || { sortKey: key, label, registered: 0, checkedIn: 0 };
+      cur.registered += 1;
+      timelineMap.set(key, cur);
+    }
+    for (const c of checkins || []) {
+      const { key, label } = toBucket(c.scanned_at);
+      const cur = timelineMap.get(key) || { sortKey: key, label, registered: 0, checkedIn: 0 };
+      cur.checkedIn += 1;
+      timelineMap.set(key, cur);
+    }
+
+    const sortedTimeline = Array.from(timelineMap.values())
+      .sort((a, b) => a.sortKey.localeCompare(b.sortKey))
+      .slice(-16)
+      .map(({ label, registered, checkedIn }) => ({ label, registered, checkedIn }));
+
+    const timelineSeries =
+      sortedTimeline.length === 1
+        ? [{ label: 'Start', registered: 0, checkedIn: 0 }, ...sortedTimeline]
+        : sortedTimeline;
+
     const { hmac_secret: _secret, ...safeEvent } = ev;
     void _secret;
 
@@ -304,6 +349,7 @@ export async function GET(req: NextRequest) {
           promoUsage,
           sponsorFootfall,
           sessionOccupancy,
+          timelineSeries,
         },
       },
     });

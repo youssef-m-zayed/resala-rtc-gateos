@@ -5,6 +5,7 @@ import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { verifyTicketToken } from '@/lib/crypto';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { logAudit } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export const dynamic = 'force-dynamic';
 
@@ -191,6 +192,22 @@ export async function POST(req: NextRequest) {
         ev.organization_id
       );
     }
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'lead.captured',
+      payload: {
+        leadId: lead.id,
+        sponsorId,
+        attendeeId: attendee.id,
+        fullName: attendee.full_name,
+        attendeeName: attendee.full_name,
+        category: attendee.category,
+        rating,
+        notes,
+      },
+    });
 
     return NextResponse.json({ ok: true, lead }, { status: 201 });
   } catch (err: unknown) {

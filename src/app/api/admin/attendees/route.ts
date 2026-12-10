@@ -7,6 +7,7 @@ import { normalizeEmail, normalizePhone, splitContacts } from '@/lib/phone';
 import { signTicket } from '@/lib/crypto';
 import { logAudit } from '@/lib/realtime';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export async function POST(req: NextRequest) {
   try {
@@ -96,6 +97,21 @@ export async function POST(req: NextRequest) {
       },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'attendee.registered',
+      payload: {
+        attendeeId: created.id,
+        ticketCode: created.ticket_code,
+        fullName: created.full_name,
+        email: emails[0] || null,
+        phone: phones[0] || null,
+        category,
+        source: 'manual',
+      },
+    });
 
     return NextResponse.json(
       {

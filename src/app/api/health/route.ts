@@ -18,3 +18,11 @@ export async function GET() {
     });
   }
 }
+
+export async function POST() {
+  return NextResponse.json({
+    status: 'ok',
+    pong: true,
+    timestamp: new Date().toISOString(),
+  });
+}

@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+import { StudioSkeleton } from '@/components/ui/StudioPrimitives';
 
 interface TierRow {
   id: string;
@@ -232,16 +233,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
   }
 
   if (loading) {
-    return (
-      <div className="space-y-4 animate-pulse">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 rounded-2xl bg-slate-200 dark:bg-white/10" />
-          ))}
-        </div>
-        <div className="h-72 rounded-2xl bg-slate-200 dark:bg-white/10" />
-      </div>
-    );
+    return <StudioSkeleton rows={4} />;
   }
 
   const filteredOrders = orders.filter((o) => orderFilter === 'all' || o.status === orderFilter);

@@ -22,9 +22,12 @@ import {
   Sun,
   Ticket,
   Users,
+  Workflow,
   X,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+import { MotionStage, StudioSkeleton } from '@/components/ui/StudioPrimitives';
+import { CommandEngineModal } from '@/components/admin/CommandEngineModal';
 import { DashboardTab } from '@/components/admin/DashboardTab';
 import { AttendeesCrmTab } from '@/components/admin/AttendeesCrmTab';
 import { TicketsStudioTab } from '@/components/admin/TicketsStudioTab';
@@ -32,10 +35,11 @@ import { CertificatesStudioTab } from '@/components/admin/CertificatesStudioTab'
 import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
 import { OperationsRoomTab } from '@/components/admin/OperationsRoomTab';
 import { FinanceOrdersTab } from '@/components/admin/FinanceOrdersTab';
+import { ConnectorsAutomationsTab } from '@/components/admin/ConnectorsAutomationsTab';
 import { IntegrationsSettingsTab } from '@/components/admin/IntegrationsSettingsTab';
 import type { AdminOverviewData } from '@/components/admin/AdminTypes';
 
-type TabKey = 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'settings';
+type TabKey = 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -62,9 +66,9 @@ export default function AdminConsolePage() {
   const [newEvCap, setNewEvCap] = useState('1000');
   const [creatingEvent, setCreatingEvent] = useState(false);
 
-  // Command Palette (Ctrl+K)
+  // Command Engine (Ctrl+K)
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [cmdQuery, setCmdQuery] = useState('');
+  const [cmdToast, setCmdToast] = useState('');
 
   const loadOverview = useCallback(
     async (eventIdOverride?: string) => {
@@ -136,7 +140,6 @@ export default function AdminConsolePage() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((o) => !o);
-        setCmdQuery('');
       } else if (e.key === 'Escape') {
         setCmdOpen(false);
         setNewEventOpen(false);
@@ -197,20 +200,48 @@ export default function AdminConsolePage() {
     [data?.attendees]
   );
 
-  const cmdMatches = useMemo(() => {
-    const q = cmdQuery.trim().toLowerCase();
-    return (data?.attendees || [])
-      .filter(
-        (a) =>
-          !q ||
-          a.full_name.toLowerCase().includes(q) ||
-          a.ticket_code.toLowerCase().includes(q) ||
-          (a.certificate?.serial_number || '').toLowerCase().includes(q) ||
-          a.phones.some((p) => p.includes(q)) ||
-          a.emails.some((e) => e.toLowerCase().includes(q))
-      )
-      .slice(0, 8);
-  }, [cmdQuery, data?.attendees]);
+  async function runCmdOutboxWorker() {
+    const res = await fetch('/api/workers/outbox', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ includeDeadLetter: false, forceNow: true }),
+    });
+    const j = await res.json();
+    setCmdToast(
+      res.ok
+        ? t(`تم تشغيل Outbox: معالجة ${j.processed} حدث`, `Outbox processed ${j.processed} event(s)`)
+        : j.error || 'Worker failed'
+    );
+  }
+
+  async function runCmdReminders() {
+    const res = await fetch('/api/cron/reminders', { method: 'POST' });
+    const j = await res.json();
+    setCmdToast(
+      res.ok
+        ? t(`تم إرسال ${j.sentCount} تذكير بنجاح`, `Sent ${j.sentCount} reminders`)
+        : j.error || 'Reminders failed'
+    );
+  }
+
+  async function runCmdTestWebhook() {
+    const first = (data?.webhooks || []).find((w) => w.active);
+    if (!first) {
+      setCmdToast(t('لا يوجد Webhook مفعّل في الإعدادات — انتقل إلى الموصلات', 'No active webhook endpoint configured'));
+      return;
+    }
+    const res = await fetch('/api/admin/webhooks/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: first.id }),
+    });
+    const j = await res.json();
+    setCmdToast(
+      j.ok
+        ? t(`Webhook اختباري ناجح (${j.latencyMs}ms)`, `Test webhook OK (${j.latencyMs}ms)`)
+        : j.error || 'Webhook ping failed'
+    );
+  }
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { key: 'dashboard', label: t('لوحة القيادة الحية', 'Live Dashboard'), icon: LayoutDashboard },
@@ -220,13 +251,14 @@ export default function AdminConsolePage() {
     { key: 'pr', label: t('الـ PR والمتحدثين والأجندة', 'PR, Speakers & Agenda'), icon: Mic },
     { key: 'ops', label: t('غرفة العمليات واللوجستيات', 'Operations & Logistics'), icon: ClipboardList },
     { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award, badge: eligibleCertsBadge },
+    { key: 'automations', label: t('الموصلات والأتمتة (n8n)', 'Connectors & Workflows'), icon: Workflow },
     { key: 'settings', label: t('الإعدادات ومحرك البريد', 'Settings & Email Pool'), icon: Settings2 },
   ];
 
   return (
     <div className="min-h-screen flex bg-[#F6F8FB] dark:bg-[#070A12]">
       {/* Obsidian Executive Sidebar */}
-      <aside className="w-64 shrink-0 bg-[#0B1120] text-slate-300 border-e border-white/10 hidden md:flex flex-col justify-between sticky top-0 h-screen">
+      <aside className="w-64 shrink-0 bg-[#0B1120] text-slate-300 border-e border-white/[0.08] hidden md:flex flex-col justify-between sticky top-0 h-screen">
         <div className="flex flex-col min-h-0 flex-1">
           <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3">
             {ev?.logo_url ? (
@@ -353,12 +385,12 @@ export default function AdminConsolePage() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="h-14 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
               {ev?.name || t('لوحة التحكم السحابية', 'GateOS Admin Console')}
             </h1>
-            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono text-[11px] text-slate-600 dark:text-slate-300 tabular whitespace-nowrap shrink-0">
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] font-mono text-[11px] text-slate-600 dark:text-slate-300 tabular whitespace-nowrap shrink-0">
               {ev?.event_date}
             </span>
           </div>
@@ -368,12 +400,11 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => {
                 setCmdOpen(true);
-                setCmdQuery('');
               }}
-              className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/5"
+              className="h-9 px-2.5 rounded-lg border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-white/[0.05]"
             >
               <Search className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t('بحث سريع', 'Search')}</span>
+              <span className="hidden sm:inline">{t('أوامر وبحث', 'Command')}</span>
               <kbd dir="ltr" className="hidden lg:inline px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px]">Ctrl+K</kbd>
             </button>
             <button
@@ -420,6 +451,13 @@ export default function AdminConsolePage() {
         </div>
 
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {cmdToast && (
+            <div className="mb-4 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between">
+              <span>{cmdToast}</span>
+              <button type="button" onClick={() => setCmdToast('')}>✕</button>
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="mb-4 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs font-bold">
               {error}
@@ -427,16 +465,9 @@ export default function AdminConsolePage() {
           )}
 
           {loading ? (
-            <div className="space-y-4 animate-pulse">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-28 rounded-2xl bg-slate-200 dark:bg-white/10" />
-                ))}
-              </div>
-              <div className="h-72 rounded-2xl bg-slate-200 dark:bg-white/10" />
-            </div>
+            <StudioSkeleton rows={4} />
           ) : (
-            <>
+            <MotionStage stageKey={activeTab}>
               {activeTab === 'dashboard' && (
                 <DashboardTab
                   event={ev}
@@ -495,6 +526,7 @@ export default function AdminConsolePage() {
                   }}
                 />
               )}
+              {activeTab === 'automations' && <ConnectorsAutomationsTab eventId={ev?.id} />}
               {activeTab === 'settings' && (
                 <IntegrationsSettingsTab
                   key={ev ? `set-${ev.id}-${ev.name}-${ev.accent_color}-${ev.kiosk_pin}` : 'set-none'}
@@ -508,7 +540,7 @@ export default function AdminConsolePage() {
                   onRefresh={() => loadOverview()}
                 />
               )}
-            </>
+            </MotionStage>
           )}
         </main>
       </div>
@@ -570,57 +602,21 @@ export default function AdminConsolePage() {
         </div>
       )}
 
-      {/* Command Palette Ctrl+K */}
-      {cmdOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-20 p-4"
-          onClick={() => setCmdOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl"
-          >
-            <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-2">
-              <Search className="w-4 h-4 text-slate-400" />
-              <input
-                autoFocus
-                value={cmdQuery}
-                onChange={(e) => setCmdQuery(e.target.value)}
-                placeholder={t('ابحث عن مشارك، كود تذكرة، أو شهادة (ESC للإغلاق)...', 'Search attendee, ticket code, serial (ESC to close)...')}
-                className="flex-1 bg-transparent text-xs outline-none"
-              />
-            </div>
-            <div className="space-y-1 max-h-72 overflow-y-auto text-xs">
-              {cmdMatches.length === 0 ? (
-                <div className="py-6 text-center text-slate-400">{t('لا توجد نتائج مطابقة.', 'No matching records.')}</div>
-              ) : (
-                cmdMatches.map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => {
-                      setCmdOpen(false);
-                      setActiveTab('crm');
-                      setDrawerOpenId(a.id);
-                    }}
-                    className="w-full p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-between text-start"
-                  >
-                    <div>
-                      <div className="font-bold">{a.full_name}</div>
-                      <div className="text-[11px] text-slate-400 font-mono" dir="ltr">
-                        {a.phones[0] || a.emails[0] || ''}
-                      </div>
-                    </div>
-                    <span className="font-mono text-[11px] text-[#BE123C] tabular">
-                      {a.ticket_code} {a.certificate ? `• ${a.certificate.serial_number}` : ''}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <CommandEngineModal
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        event={ev}
+        attendees={data?.attendees || []}
+        onNavigateTab={(tab) => setActiveTab(tab)}
+        onOpenNewEvent={() => setNewEventOpen(true)}
+        onOpenAttendeeDrawer={(id) => {
+          setActiveTab('crm');
+          setDrawerOpenId(id);
+        }}
+        onRunOutboxWorker={runCmdOutboxWorker}
+        onRunReminders={runCmdReminders}
+        onTestFirstWebhook={runCmdTestWebhook}
+      />
     </div>
   );
 }

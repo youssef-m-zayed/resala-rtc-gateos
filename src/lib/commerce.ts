@@ -6,6 +6,7 @@ import { dispatchEmailForTarget } from '@/lib/dispatch-service';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 import { logAudit } from '@/lib/realtime';
 import { escapeHtml } from '@/lib/email-templates';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 export interface PricingResult {
   subtotalCents: number;
@@ -262,6 +263,23 @@ export async function finalizePaidOrderAndProvisionAttendee(params: {
       },
       ev.organization_id
     );
+
+    await emitDomainEvent({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      eventType: 'order.paid',
+      payload: {
+        orderId: order.id,
+        attendeeId: attendee.id,
+        ticketCode: attendee.ticket_code,
+        fullName: attendee.full_name,
+        buyerName: attendee.full_name,
+        category: categoryLabel,
+        totalCents: order.total_cents,
+        currency: order.currency,
+        paymentMethod: order.payment_method,
+      },
+    });
 
     if (attendee.primary_email && attendee.primary_email.includes('@')) {
       const passUrl = `${origin}/pass/${attendee.pass_token || passToken}`;

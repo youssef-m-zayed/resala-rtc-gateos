@@ -3,6 +3,7 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { getAdminSessionFromRequest } from '@/lib/session';
 import { dispatchEmailForTarget } from '@/lib/dispatch-service';
 import { logAudit } from '@/lib/realtime';
+import { processOutboxBatch } from '@/lib/event-bus';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,11 +98,17 @@ async function handleRemindersCron(req: NextRequest) {
       }
     }
 
+    const outbox = await processOutboxBatch({
+      organizationId: adminSession ? adminSession.organizationId : undefined,
+      limit: 25,
+    }).catch(() => null);
+
     return NextResponse.json({
       ok: true,
       eventsChecked: events.length,
       sentCount,
       failedCount,
+      outbox,
     });
   } catch (err: unknown) {
     return NextResponse.json(

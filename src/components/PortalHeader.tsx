@@ -29,7 +29,7 @@ export function PortalHeader({
 
   return (
     <div className="sticky top-0 z-30">
-      <header className="h-14 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <header className="h-14 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-4 sm:px-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 shrink">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
             {logoUrl ? (

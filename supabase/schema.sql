@@ -848,3 +848,68 @@ select id, 'rtc-mohandessin-2026', 'ملتقى جمعية رسالة RTC — ف�
 from public.organizations
 where slug = 'resala-rtc-mohandessin'
 on conflict (organization_id, slug) do nothing;
+
+
+-- ==========================================================
+-- Wave 4: Event Bus, Outbox Queue, Automations & Connectors
+-- ==========================================================
+create index if not exists idx_session_checkins_agenda_item on public.session_checkins(agenda_item_id);
+
+create table if not exists public.connector_integrations (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  provider text not null check (provider in ('telegram','notion','google_sheets','discord','slack','webhook','email')),
+  name text not null,
+  encrypted_config text not null,
+  config_preview jsonb not null default '{}'::jsonb,
+  status text not null default 'untested' check (status in ('connected','error','untested')),
+  last_latency_ms integer,
+  last_error text,
+  last_tested_at timestamptz,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_connectors_org on public.connector_integrations(organization_id, provider);
+
+create table if not exists public.automation_rules (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid references public.events(id) on delete cascade,
+  name text not null,
+  trigger_event text not null,
+  condition_json jsonb not null default '{}'::jsonb,
+  connector_id uuid references public.connector_integrations(id) on delete set null,
+  action_type text not null check (action_type in ('telegram','notion','google_sheets','discord','slack','webhook','email')),
+  action_config jsonb not null default '{}'::jsonb,
+  active boolean not null default true,
+  last_triggered_at timestamptz,
+  run_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_automation_rules_org on public.automation_rules(organization_id);
+create index if not exists idx_automation_rules_event on public.automation_rules(event_id);
+create index if not exists idx_automation_rules_connector on public.automation_rules(connector_id);
+create index if not exists idx_automation_rules_trigger on public.automation_rules(organization_id, trigger_event, active);
+
+create table if not exists public.domain_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid references public.events(id) on delete cascade,
+  event_type text not null,
+  payload jsonb not null default '{}'::jsonb,
+  status text not null default 'pending' check (status in ('pending','processing','processed','failed','dead_letter')),
+  attempts integer not null default 0,
+  max_attempts integer not null default 5,
+  next_retry_at timestamptz not null default now(),
+  last_error text,
+  dispatch_results jsonb not null default '[]'::jsonb,
+  processed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_domain_events_org_created on public.domain_events(organization_id, created_at desc);
+create index if not exists idx_domain_events_event on public.domain_events(event_id);
+create index if not exists idx_domain_events_poll on public.domain_events(status, next_retry_at) where status in ('pending','failed');
