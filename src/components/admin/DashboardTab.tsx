@@ -175,12 +175,12 @@ export function DashboardTab({
               className="rounded-2xl p-5 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{k.label}</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{k.label}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] font-mono text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular whitespace-nowrap">
                     {k.delta}
                   </span>
-                  <Icon className="w-4 h-4 text-slate-400" />
+                  <Icon className="w-4 h-4 text-slate-400 shrink-0" />
                 </div>
               </div>
               <div className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white mt-2.5 tabular tracking-tight">

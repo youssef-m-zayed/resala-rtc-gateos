@@ -664,17 +664,17 @@ export function ConnectorsAutomationsTab({ eventId }: { eventId?: string }) {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 text-xs">
             <input
               value={ruleName}
               onChange={(e) => setRuleName(e.target.value)}
               placeholder={t('اسم القاعدة (مثال: تنبيه أزمة حرجة)', 'Workflow rule name')}
-              className="h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
+              className="lg:col-span-3 h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
             />
             <select
               value={triggerEvent}
               onChange={(e) => setTriggerEvent(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
+              className="lg:col-span-3 h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
             >
               {TRIGGER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value} className="text-slate-900">
@@ -682,19 +682,19 @@ export function ConnectorsAutomationsTab({ eventId }: { eventId?: string }) {
                 </option>
               ))}
             </select>
-            <div className="flex gap-1.5">
+            <div className="lg:col-span-3 flex gap-1.5">
               <input
                 value={condField}
                 onChange={(e) => setCondField(e.target.value)}
                 dir="ltr"
-                placeholder={t('الشرط: حقل (severity)', 'Field (e.g. severity)')}
+                placeholder="severity / category"
                 className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] font-mono"
               />
               <select
                 value={condOp}
                 onChange={(e) => setCondOp(e.target.value)}
                 dir="ltr"
-                className="w-16 h-9 px-1 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] font-mono"
+                className="w-14 shrink-0 h-9 px-1 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] font-mono"
               >
                 <option value="eq">=</option>
                 <option value="contains">~</option>
@@ -704,14 +704,14 @@ export function ConnectorsAutomationsTab({ eventId }: { eventId?: string }) {
                 value={condValue}
                 onChange={(e) => setCondValue(e.target.value)}
                 dir="ltr"
-                placeholder={t('قيمة', 'Value')}
-                className="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] font-mono"
+                placeholder="critical"
+                className="w-24 shrink-0 h-9 px-2.5 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] font-mono"
               />
             </div>
             <select
               value={selectedConnectorId}
               onChange={(e) => setSelectedConnectorId(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
+              className="lg:col-span-3 h-9 px-3 rounded-lg bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08]"
             >
               <option value="">{t('اختر الموصل الهدف...', 'Select target connector...')}</option>
               {connectors.map((c) => (
