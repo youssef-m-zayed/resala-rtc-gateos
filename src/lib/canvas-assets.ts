@@ -415,3 +415,372 @@ export function buildLinkedInCertUrl(opts: {
   });
   return `https://www.linkedin.com/profile/add?${params.toString()}`;
 }
+
+export interface SocialAttendingCardOptions {
+  eventName: string;
+  eventDate: string;
+  eventTime?: string;
+  venue: string;
+  accentColor?: string;
+  logoUrl?: string | null;
+  attendeeName: string;
+  category?: string;
+}
+
+/**
+ * Generates a viral 1080x1080 "I'm Attending!" share card.
+ * SECURITY: Intentionally omits ticket QR code and serial tokens so screenshots cannot leak entry credentials.
+ */
+export async function renderSocialAttendingCard(
+  canvas: HTMLCanvasElement,
+  opts: SocialAttendingCardOptions
+): Promise<void> {
+  const size = 1080;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const accent = opts.accentColor || '#BE123C';
+
+  // Obsidian Executive Canvas
+  ctx.fillStyle = '#0B1120';
+  ctx.fillRect(0, 0, size, size);
+
+  // Subtle architectural frame
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(48, 48, size - 96, size - 96);
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(48, 48, size - 96, 14);
+  ctx.fillRect(48, size - 62, size - 96, 14);
+
+  const logoImg = await loadOptionalImage(opts.logoUrl);
+  if (logoImg) {
+    ctx.save();
+    drawRoundedRect(ctx, 96, 110, 96, 96, 20);
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(96, 110, 96, 96);
+    ctx.drawImage(logoImg, 104, 118, 80, 80);
+    ctx.restore();
+  } else {
+    drawRoundedRect(ctx, 96, 110, 96, 96, 20);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 32px Cairo, Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RTC', 144, 160);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = '800 24px Cairo, Inter, sans-serif';
+  ctx.fillText("أنا حاضر!  •  I'M ATTENDING", 220, 152);
+
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = '600 22px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.eventName.slice(0, 46), 220, 192);
+
+  // Main Center Spotlight Card
+  drawRoundedRect(ctx, 96, 270, size - 192, 470, 28);
+  ctx.fillStyle = '#131C31';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '700 24px Cairo, Inter, sans-serif';
+  ctx.fillText('CONFIRMED PARTICIPANT  •  مشارك مؤكّد', size / 2, 345);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 58px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.attendeeName.slice(0, 28), size / 2, 452);
+
+  const pillText = opts.category || 'مشارك';
+  ctx.font = '700 24px Cairo, Inter, sans-serif';
+  const pw = Math.min(460, ctx.measureText(pillText).width + 64);
+  drawRoundedRect(ctx, size / 2 - pw / 2, 496, pw, 56, 14);
+  ctx.fillStyle = accent;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(pillText, size / 2, 533);
+
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = '700 26px Cairo, Inter, sans-serif';
+  ctx.fillText(`${opts.eventDate}  •  ${opts.eventTime || '10:00 AM'}`, size / 2, 622);
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 22px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.venue.slice(0, 52), size / 2, 668);
+
+  // Footer CTA
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '800 28px Cairo, Inter, sans-serif';
+  ctx.fillText('سجّل مجاناً واحجز مقعدك في الفعالية الآن', size / 2, 848);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 20px Inter, Cairo, sans-serif';
+  ctx.fillText('Resala Charity Organization — RTC Mohandessin', size / 2, 916);
+}
+
+export async function downloadSocialAttendingCardPng(opts: SocialAttendingCardOptions): Promise<void> {
+  const canvas = document.createElement('canvas');
+  await renderSocialAttendingCard(canvas, opts);
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `attending-${opts.attendeeName.replace(/\s+/g, '-')}.png`;
+  a.click();
+}
+
+export interface LanyardBadgeOptions {
+  eventName: string;
+  eventDate: string;
+  venue: string;
+  accentColor?: string;
+  logoUrl?: string | null;
+  personName: string;
+  roleLabel: string;
+  subtitle?: string;
+  zoneOrOrg?: string;
+  shiftLabel?: string;
+  qrValue?: string;
+  badgeType: 'STAFF' | 'SPEAKER / VIP';
+}
+
+export async function renderLanyardBadgeCanvas(
+  canvas: HTMLCanvasElement,
+  opts: LanyardBadgeOptions
+): Promise<void> {
+  const w = 640;
+  const h = 960;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const accent = opts.accentColor || '#BE123C';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#0B1120';
+  ctx.fillRect(0, 0, w, 250);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 250, w, 10);
+
+  // Lanyard slot cutout
+  drawRoundedRect(ctx, w / 2 - 64, 24, 128, 22, 11);
+  ctx.fillStyle = '#1E293B';
+  ctx.fill();
+
+  const logoImg = await loadOptionalImage(opts.logoUrl);
+  if (logoImg) {
+    ctx.save();
+    drawRoundedRect(ctx, w / 2 - 42, 68, 84, 84, 16);
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(w / 2 - 42, 68, 84, 84);
+    ctx.drawImage(logoImg, w / 2 - 38, 72, 76, 76);
+    ctx.restore();
+  } else {
+    drawRoundedRect(ctx, w / 2 - 42, 68, 84, 84, 16);
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 28px Cairo, Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RTC', w / 2, 112);
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 24px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.eventName.slice(0, 34), w / 2, 198);
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '600 16px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.eventDate, w / 2, 228);
+
+  // Category/Type Ribbon
+  drawRoundedRect(ctx, 110, 294, w - 220, 52, 12);
+  ctx.fillStyle = accent;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 22px Inter, Cairo, sans-serif';
+  ctx.fillText(opts.badgeType, w / 2, 329);
+
+  // Person Name & Role
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 40px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.personName.slice(0, 24), w / 2, 424);
+
+  ctx.fillStyle = accent;
+  ctx.font = '700 24px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.roleLabel.slice(0, 32), w / 2, 468);
+
+  if (opts.subtitle) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 20px Cairo, Inter, sans-serif';
+    ctx.fillText(opts.subtitle.slice(0, 36), w / 2, 508);
+  }
+  if (opts.zoneOrOrg) {
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '700 18px Cairo, Inter, sans-serif';
+    ctx.fillText(opts.zoneOrOrg.slice(0, 38), w / 2, 550);
+  }
+  if (opts.shiftLabel) {
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 17px Cairo, Inter, sans-serif';
+    ctx.fillText(opts.shiftLabel, w / 2, 586);
+  }
+
+  if (opts.qrValue) {
+    const qrCanvas = document.createElement('canvas');
+    await QRCode.toCanvas(qrCanvas, opts.qrValue, {
+      width: 210,
+      margin: 1,
+      color: { dark: '#0B1120', light: '#FFFFFF' },
+    });
+    drawRoundedRect(ctx, w / 2 - 115, 636, 230, 230, 16);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.drawImage(qrCanvas, w / 2 - 105, 646, 210, 210);
+  }
+
+  ctx.fillStyle = '#0B1120';
+  ctx.fillRect(0, h - 54, w, 54);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = '700 16px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.venue.slice(0, 44), w / 2, h - 20);
+}
+
+export async function downloadLanyardBadgePng(
+  opts: LanyardBadgeOptions,
+  filenamePrefix: string
+): Promise<void> {
+  const canvas = document.createElement('canvas');
+  await renderLanyardBadgeCanvas(canvas, opts);
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${filenamePrefix}-${opts.personName.replace(/\s+/g, '-')}.png`;
+  a.click();
+}
+
+export interface SpeakerBannerOptions {
+  eventName: string;
+  eventDate: string;
+  venue: string;
+  accentColor?: string;
+  logoUrl?: string | null;
+  speakerName: string;
+  speakerTitle?: string;
+  speakerOrg?: string;
+  sessionTitle?: string;
+  photoUrl?: string | null;
+}
+
+export async function downloadSpeakerBannerPng(opts: SpeakerBannerOptions): Promise<void> {
+  const size = 1080;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const accent = opts.accentColor || '#BE123C';
+  ctx.fillStyle = '#0B1120';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, size, 18);
+  ctx.fillRect(0, size - 18, size, 18);
+
+  const logoImg = await loadOptionalImage(opts.logoUrl);
+  if (logoImg) {
+    ctx.save();
+    drawRoundedRect(ctx, 84, 80, 84, 84, 18);
+    ctx.clip();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(84, 80, 84, 84);
+    ctx.drawImage(logoImg, 90, 86, 72, 72);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = '800 24px Cairo, Inter, sans-serif';
+  ctx.fillText('GUEST SPEAKER ANNOUNCEMENT • متحدث رسمي', 190, 118);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = '700 24px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.eventName.slice(0, 44), 190, 158);
+
+  // Speaker Photo Frame
+  const photo = await loadOptionalImage(opts.photoUrl);
+  const cx = size / 2;
+  const cy = 390;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 138, 0, Math.PI * 2);
+  ctx.fillStyle = accent;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 128, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(cx - 128, cy - 128, 256, 256);
+  if (photo) {
+    ctx.drawImage(photo, cx - 128, cy - 128, 256, 256);
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 68px Cairo, Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(opts.speakerName.slice(0, 2).toUpperCase(), cx, cy);
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 50px Cairo, Inter, sans-serif';
+  ctx.fillText(opts.speakerName.slice(0, 28), cx, 608);
+
+  if (opts.speakerTitle || opts.speakerOrg) {
+    ctx.fillStyle = '#FBBF24';
+    ctx.font = '700 26px Cairo, Inter, sans-serif';
+    ctx.fillText([opts.speakerTitle, opts.speakerOrg].filter(Boolean).join(' • ').slice(0, 48), cx, 658);
+  }
+
+  if (opts.sessionTitle) {
+    drawRoundedRect(ctx, 110, 706, size - 220, 108, 20);
+    ctx.fillStyle = '#131C31';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '700 28px Cairo, Inter, sans-serif';
+    ctx.fillText(opts.sessionTitle.slice(0, 46), cx, 770);
+  }
+
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = '700 24px Cairo, Inter, sans-serif';
+  ctx.fillText(`${opts.eventDate}  •  ${opts.venue.slice(0, 46)}`, cx, 940);
+
+  const url = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `speaker-${opts.speakerName.replace(/\s+/g, '-')}.png`;
+  a.click();
+}

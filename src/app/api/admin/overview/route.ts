@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       sb
         .from('events')
         .select(
-          'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template, custom_fields, created_at'
+          'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template, custom_fields, live_announcement, projector_show_counts, social_share_template, created_at'
         )
         .eq('organization_id', admin.organizationId)
         .order('created_at', { ascending: true }),
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
         .limit(100),
       sb
         .from('organization_members')
-        .select('id, email, full_name, role, created_at')
+        .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
         .eq('organization_id', ev.organization_id)
         .order('created_at', { ascending: true }),
       sb

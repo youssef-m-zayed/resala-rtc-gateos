@@ -12,12 +12,11 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
 
   const links = [
     { href: '/', label: t('الرئيسية', 'Home') },
-    { href: '/register', label: t('تسجيل', 'Register') },
-    { href: '/claim', label: t('التذكرة', 'Claim') },
+    { href: '/register', label: t('سجّل الآن', 'Register') },
+    { href: '/claim', label: t('تذكرتك', 'Claim') },
+    { href: '/live', label: t('تفاعل القاعة', 'Live Q&A') },
     { href: '/verify', label: t('الشهادات', 'Verify') },
-    { href: '/gate', label: t('البوابة', 'Gate') },
-    { href: '/projector', label: t('البروجكتور', 'Projector') },
-    { href: '/admin', label: t('الإدارة', 'Admin') },
+    { href: '/feedback', label: t('التقييم', 'Feedback') },
   ];
 
   return (
@@ -31,7 +30,7 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
             RTC
           </span>
           <span className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
-            {eventName || 'GateOS Cloud'}
+            {eventName || 'Resala RTC'}
           </span>
         </Link>
       </div>
@@ -77,7 +76,7 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
           className="h-9 px-3 rounded-lg bg-[#0B1120] dark:bg-white/10 text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition"
         >
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">{t('الدخول', 'Sign In')}</span>
+          <span className="hidden sm:inline">{t('دخول الفريق', 'Staff Login')}</span>
         </Link>
       </div>
     </header>

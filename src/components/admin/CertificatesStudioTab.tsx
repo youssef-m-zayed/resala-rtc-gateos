@@ -1,11 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import JSZip from 'jszip';
 import {
   Award,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   Mail,
@@ -15,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
-import { generateCertificatePngBlob } from '@/lib/canvas-assets';
+import { generateCertificatePngBlob, renderCertificateCanvas } from '@/lib/canvas-assets';
 import type { AdminAttendee, AdminEvent, AdminOrganization } from './AdminTypes';
 
 const PAGE_SIZE = 50;
@@ -43,9 +45,29 @@ export function CertificatesStudioTab({
   const [busy, setBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const eligibleUnissued = attendees.filter((a) => a.checkedIn && !a.certificate);
   const validCerts = attendees.filter((a) => a.certificate?.status === 'valid');
+
+  useEffect(() => {
+    if (!event || !previewCanvasRef.current) return;
+    const sample = validCerts[0] || attendees[0];
+    renderCertificateCanvas(previewCanvasRef.current, {
+      organizationName: organization?.name,
+      eventName: event.name,
+      eventDate: event.event_date,
+      venue: event.venue,
+      accentColor: event.accent_color,
+      logoUrl: event.logo_url,
+      attendeeName: sample?.full_name || 'نموذج اسم المشارك',
+      category: sample?.category || 'طالب جامعي',
+      serialNumber: sample?.certificate?.serial_number || 'RTC-2026-CERT-PREVIEW',
+      sha256Hash: sample?.certificate?.sha256_hash || 'PREVIEWDIGESTSHA256',
+      signatoryName,
+      signatoryTitle,
+    }).catch(() => {});
+  }, [attendees, event, organization?.name, signatoryName, signatoryTitle, validCerts]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -246,6 +268,18 @@ export function CertificatesStudioTab({
             {notice}
           </div>
         )}
+
+        {/* Live 1200x850 Certificate Preview */}
+        {event && (
+          <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              {t('معاينة حية لتصميم الشهادة الرسمية (1200×850)', 'Live Certificate Template Preview (1200×850)')}
+            </div>
+            <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/30 p-2 max-w-2xl">
+              <canvas ref={previewCanvasRef} width={1200} height={850} className="w-full h-auto rounded-lg bg-white" />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Search + Registry Table */}
@@ -286,7 +320,9 @@ export function CertificatesStudioTab({
                   <tr key={att.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900 dark:text-white">{att.full_name}</div>
-                      <div className="font-mono text-[11px] text-slate-500">{att.ticket_code} • {att.category}</div>
+                      <div className="font-sans text-[11px] text-slate-500">
+                        <span className="font-mono" dir="ltr">{att.ticket_code}</span> • {att.category}
+                      </div>
                     </td>
                     <td className="py-3 px-4">
                       {att.checkedIn ? (
@@ -398,17 +434,19 @@ export function CertificatesStudioTab({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40 inline-flex items-center gap-1"
             >
-              {t('السابق', 'Prev')}
+              <ChevronRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
+              <span>{t('السابق', 'Prev')}</span>
             </button>
             <button
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+              className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40 inline-flex items-center gap-1"
             >
-              {t('التالي', 'Next')}
+              <span>{t('التالي', 'Next')}</span>
+              <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
             </button>
           </div>
         )}

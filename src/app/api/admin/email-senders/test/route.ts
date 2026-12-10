@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
     const html = buildExecutiveEmailHtml({
       type: 'ticket',
-      eventName: ev?.name || 'GateOS Enterprise Cloud — Email Diagnostics',
+      eventName: ev?.name || 'اختبار محرك البريد — رسالة RTC',
       eventDate: ev?.event_date || '2026-12-11',
       eventTime: ev?.event_time || '10:00 AM',
       venue: ev?.venue || 'Resala Mohandessin',
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     const fallbackHtml = buildExecutiveEmailHtml({
       type: 'ticket',
-      eventName: ev?.name || 'GateOS Enterprise Cloud — Email Diagnostics',
+      eventName: ev?.name || 'اختبار محرك البريد — رسالة RTC',
       eventDate: ev?.event_date || '2026-12-11',
       eventTime: ev?.event_time || '10:00 AM',
       venue: ev?.venue || 'Resala Mohandessin',

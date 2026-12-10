@@ -9,6 +9,7 @@ import {
   Languages,
   LayoutDashboard,
   LogOut,
+  Mic,
   MonitorPlay,
   Moon,
   Plus,
@@ -25,10 +26,11 @@ import { DashboardTab } from '@/components/admin/DashboardTab';
 import { AttendeesCrmTab } from '@/components/admin/AttendeesCrmTab';
 import { TicketsStudioTab } from '@/components/admin/TicketsStudioTab';
 import { CertificatesStudioTab } from '@/components/admin/CertificatesStudioTab';
+import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
 import { IntegrationsSettingsTab } from '@/components/admin/IntegrationsSettingsTab';
 import type { AdminOverviewData } from '@/components/admin/AdminTypes';
 
-type TabKey = 'dashboard' | 'crm' | 'tickets' | 'certificates' | 'settings';
+type TabKey = 'dashboard' | 'crm' | 'tickets' | 'pr' | 'certificates' | 'settings';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -207,8 +209,9 @@ export default function AdminConsolePage() {
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { key: 'dashboard', label: t('لوحة القيادة الحية', 'Live Dashboard'), icon: LayoutDashboard },
-    { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM (800+)'), icon: Users, badge: stats?.totalRegistered || 0 },
+    { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM'), icon: Users, badge: stats?.totalRegistered || 0 },
     { key: 'tickets', label: t('استوديو التذاكر والجماعي', 'Tickets & Bulk Mail'), icon: Ticket, badge: pendingTicketsBadge },
+    { key: 'pr', label: t('الـ PR والمتحدثين والأجندة', 'PR, Speakers & Agenda'), icon: Mic },
     { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award, badge: eligibleCertsBadge },
     { key: 'settings', label: t('الإعدادات ومحرك البريد', 'Settings & Email Pool'), icon: Settings2 },
   ];
@@ -309,9 +312,10 @@ export default function AdminConsolePage() {
           <Link
             href={ev?.slug ? `/register?event=${encodeURIComponent(ev.slug)}` : '/register'}
             target="_blank"
-            className="w-full h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-emerald-300 flex items-center justify-center gap-2"
+            className="w-full h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5"
           >
-            <span>{t('بوابة التسجيل الذاتي /register', 'Public /register')}</span>
+            <span>{t('بوابة التسجيل الذاتي', 'Public Form')}</span>
+            <span dir="ltr" className="inline-block font-mono text-[11px]">/register</span>
           </Link>
           <Link
             href={ev?.slug ? `/projector?event=${encodeURIComponent(ev.slug)}` : '/projector'}
@@ -355,7 +359,7 @@ export default function AdminConsolePage() {
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{t('بحث سريع', 'Search')}</span>
-              <kbd className="hidden lg:inline px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px]">Ctrl+K</kbd>
+              <kbd dir="ltr" className="hidden lg:inline px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 font-mono text-[10px]">Ctrl+K</kbd>
             </button>
             <button
               type="button"
@@ -460,6 +464,7 @@ export default function AdminConsolePage() {
                   onRefresh={() => loadOverview()}
                 />
               )}
+              {activeTab === 'pr' && <PrSpeakersAgendaTab eventId={ev?.id} />}
               {activeTab === 'certificates' && (
                 <CertificatesStudioTab
                   key={ev ? `cert-${ev.id}-${ev.signatory_name}` : 'cert-none'}

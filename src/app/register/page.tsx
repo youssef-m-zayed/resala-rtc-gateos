@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CalendarPlus, CheckCircle2, Download, ShieldAlert, UserPlus } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Clock, Download, ShieldAlert, UserPlus } from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
+import { SocialShareCardPanel } from '@/components/SocialShareCardPanel';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import {
   downloadBoardingPassPng,
@@ -26,6 +27,7 @@ interface PublicEventMeta {
 
 interface RegisterResult {
   alreadyRegistered: boolean;
+  waitlist?: boolean;
   event: {
     id: string;
     slug?: string;
@@ -35,6 +37,7 @@ interface RegisterResult {
     venue: string;
     accent?: string;
     logoUrl?: string | null;
+    socialShareTemplate?: string | null;
   };
   attendee: {
     name: string;
@@ -50,6 +53,8 @@ export default function PublicRegisterPage() {
   const [eventMeta, setEventMeta] = useState<PublicEventMeta | null>(null);
   const [metaLoading, setMetaLoading] = useState(true);
   const [eventParam, setEventParam] = useState('');
+  const [refCode, setRefCode] = useState('');
+  const [waitlistActive, setWaitlistActive] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -63,13 +68,21 @@ export default function PublicRegisterPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    const evParam =
-      typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search).get('event') || ''
-        : '';
+    const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const evParam = sp?.get('event') || '';
+    const refVal = sp?.get('ref') || sp?.get('utm_source') || '';
     setEventParam(evParam);
+    setRefCode(refVal);
 
     const qs = evParam ? `?event=${encodeURIComponent(evParam)}` : '';
+    fetch(`/api/public/showcase${qs}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.event) setEventMeta(d.event);
+        if (d.waitlistActive) setWaitlistActive(true);
+      })
+      .catch(() => {});
+
     fetch(`/api/public/event${qs}`)
       .then((r) => r.json())
       .then((d) => {
@@ -83,7 +96,7 @@ export default function PublicRegisterPage() {
   }, []);
 
   useEffect(() => {
-    if (!result || !canvasRef.current) return;
+    if (!result || result.waitlist || !canvasRef.current) return;
     renderBoardingPassCanvas(canvasRef.current, {
       eventName: result.event.name,
       eventDate: result.event.date,
@@ -110,6 +123,7 @@ export default function PublicRegisterPage() {
         body: JSON.stringify({
           eventId: eventMeta?.id || undefined,
           eventSlug: eventParam || undefined,
+          ref: refCode || undefined,
           fullName,
           phone,
           email,
@@ -137,7 +151,7 @@ export default function PublicRegisterPage() {
     <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
       <PortalHeader eventName={eventMeta?.name} accentColor={accent} />
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
         <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 shadow-sm">
           {metaLoading ? (
             <div className="space-y-3 animate-pulse">
@@ -155,13 +169,15 @@ export default function PublicRegisterPage() {
               )}
               <div>
                 <div className="text-xs font-bold text-amber-400">
-                  {t('بوابة التسجيل الذاتي وإصدار التذكرة الفورية', 'Self-Registration & Instant Boarding Pass')}
+                  {waitlistActive
+                    ? t('اكتملت السعة — التسجيل متاح في قائمة الانتظار', 'Capacity Full — Auto Waitlist Open')
+                    : t('التسجيل الذاتي واستخراج بطاقة الدخول', 'Self-Registration & Entry Pass')}
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold mt-0.5">
                   {eventMeta?.name || t('التسجيل في الفعالية', 'Event Registration')}
                 </h1>
                 <p className="text-xs text-slate-300 mt-1 tabular">
-                  {eventMeta?.event_date} • {eventMeta?.event_time || '10:00 AM'} — {eventMeta?.venue}
+                  {eventMeta?.event_date} • <span dir="ltr" className="inline-block">{eventMeta?.event_time || '10:00 AM'}</span> — {eventMeta?.venue}
                 </p>
               </div>
             </div>
@@ -173,10 +189,10 @@ export default function PublicRegisterPage() {
             <ShieldAlert className="w-8 h-8 text-amber-500 mx-auto" />
             <h2 className="text-base font-extrabold">{t('التسجيل العام مغلق حالياً', 'Public Registration is Closed')}</h2>
             <p className="text-xs text-slate-500">
-              {t('إذا كنت مسجلاً مسبقاً يمكنك استخراج تذكرتك من صفحة استلام التذاكر.', 'Already registered? Claim your Boarding Pass via /claim.')}
+              {t('إذا كنت مسجلاً مسبقاً يمكنك استخراج تذكرتك من صفحة استلام التذاكر.', 'Already registered? Claim your pass.')}
             </p>
             <Link href="/claim" className="inline-flex h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold items-center">
-              {t('استلام تذكرة مسجلة (/claim)', 'Claim Existing Ticket')}
+              {t('استلام تذكرة مسجلة', 'Claim Existing Ticket')}
             </Link>
           </section>
         ) : !result ? (
@@ -210,7 +226,7 @@ export default function PublicRegisterPage() {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="010xxxxxxxx"
                     dir="ltr"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-mono"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tabular"
                   />
                 </div>
                 <div>
@@ -221,7 +237,7 @@ export default function PublicRegisterPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@gmail.com"
                     dir="ltr"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans"
                   />
                 </div>
               </div>
@@ -272,71 +288,105 @@ export default function PublicRegisterPage() {
               className="w-full h-11 rounded-xl text-white text-sm font-bold disabled:opacity-60"
               style={{ background: accent }}
             >
-              {submitting ? t('جاري التسجيل وإصدار الـ QR...', 'Registering...') : t('تأكيد التسجيل واستخراج التذكرة فوراً', 'Register & Generate QR Pass')}
+              {submitting
+                ? t('جاري التسجيل...', 'Registering...')
+                : waitlistActive
+                  ? t('التسجيل في قائمة الانتظار', 'Join Event Waitlist')
+                  : t('تأكيد التسجيل واستخراج التذكرة فوراً', 'Register & Generate Entry Pass')}
             </button>
           </form>
         ) : (
-          <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  {result.alreadyRegistered
-                    ? t('أنت مسجل بالفعل — تم استرجاع بطاقتك:', 'Already registered — ticket retrieved:')
-                    : t('تم التسجيل بنجاح! بطاقتك جاهزة:', 'Registration complete!')}{' '}
-                  {result.attendee.name} ({result.attendee.code})
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadBoardingPassPng({
-                      eventName: result.event.name,
-                      eventDate: result.event.date,
-                      eventTime: result.event.time,
-                      venue: result.event.venue,
-                      accentColor: result.event.accent,
-                      logoUrl: result.event.logoUrl,
-                      attendeeName: result.attendee.name,
-                      ticketCode: result.attendee.code,
-                      category: result.attendee.category,
-                      major: result.attendee.major,
-                      qrToken: result.qrToken,
-                    })
-                  }
-                  className="h-9 px-4 rounded-lg bg-[#0B1120] text-white text-xs font-bold flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  {t('تحميل التذكرة PNG', 'Download PNG')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadEventIcs({
-                      eventName: result.event.name,
-                      eventDate: result.event.date,
-                      venue: result.event.venue,
-                      ticketCode: result.attendee.code,
-                    })
-                  }
-                  className="h-9 px-4 rounded-lg border border-slate-300 dark:border-white/20 text-xs font-bold flex items-center gap-1.5"
-                >
-                  <CalendarPlus className="w-3.5 h-3.5" />
-                  {t('إضافة للتقويم .ics', 'Add .ics')}
-                </button>
-              </div>
-            </div>
+          <div className="space-y-6">
+            {result.waitlist ? (
+              <section className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-400 rounded-2xl p-6 space-y-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-extrabold text-base">
+                  <Clock className="w-5 h-5" />
+                  <span>{t('تم تسجيلك في قائمة الانتظار (Waitlist)', 'Added to Event Waitlist')}</span>
+                </div>
+                <p className="text-amber-900 dark:text-amber-100">
+                  {t(
+                    `كود تسجيلك: ${result.attendee.code}. سنتواصل معك فور توفر مقعد بالفعالية.`,
+                    `Your waitlist code: ${result.attendee.code}. We will notify you as soon as a spot opens.`
+                  )}
+                </p>
+              </section>
+            ) : (
+              <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                  <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      {result.alreadyRegistered
+                        ? t('أنت مسجل بالفعل — تم استرجاع بطاقتك:', 'Already registered — ticket retrieved:')
+                        : t('تم التسجيل بنجاح! بطاقتك جاهزة:', 'Registration complete!')}{' '}
+                      {result.attendee.name} (<span dir="ltr" className="inline-block font-mono">{result.attendee.code}</span>)
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadBoardingPassPng({
+                          eventName: result.event.name,
+                          eventDate: result.event.date,
+                          eventTime: result.event.time,
+                          venue: result.event.venue,
+                          accentColor: result.event.accent,
+                          logoUrl: result.event.logoUrl,
+                          attendeeName: result.attendee.name,
+                          ticketCode: result.attendee.code,
+                          category: result.attendee.category,
+                          major: result.attendee.major,
+                          qrToken: result.qrToken,
+                        })
+                      }
+                      className="h-9 px-4 rounded-lg bg-[#0B1120] text-white text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {t('تحميل التذكرة PNG', 'Download PNG')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadEventIcs({
+                          eventName: result.event.name,
+                          eventDate: result.event.date,
+                          venue: result.event.venue,
+                          ticketCode: result.attendee.code,
+                        })
+                      }
+                      className="h-9 px-4 rounded-lg border border-slate-300 dark:border-white/20 text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <CalendarPlus className="w-3.5 h-3.5" />
+                      {t('إضافة للتقويم .ics', 'Add .ics')}
+                    </button>
+                  </div>
+                </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 p-3">
-              <canvas ref={canvasRef} width={840} height={460} className="w-full max-w-[840px] h-auto mx-auto rounded-xl bg-white" />
-            </div>
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 p-3">
+                  <canvas ref={canvasRef} width={840} height={460} className="w-full max-w-[840px] h-auto mx-auto rounded-xl bg-white" />
+                </div>
 
-            <div className="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs break-all flex items-center justify-between gap-3" dir="ltr">
-              <span data-testid="registered-qr-token">{result.qrToken}</span>
-              <span className="text-emerald-400 shrink-0 tabular">{result.attendee.code}</span>
-            </div>
-          </section>
+                <div className="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs break-all flex items-center justify-between gap-3" dir="ltr">
+                  <span data-testid="registered-qr-token">{result.qrToken}</span>
+                  <span className="text-emerald-400 shrink-0 tabular">{result.attendee.code}</span>
+                </div>
+              </section>
+            )}
+
+            <SocialShareCardPanel
+              eventName={result.event.name}
+              eventDate={result.event.date}
+              eventTime={result.event.time}
+              venue={result.event.venue}
+              accentColor={result.event.accent}
+              logoUrl={result.event.logoUrl}
+              attendeeName={result.attendee.name}
+              category={result.attendee.category}
+              eventSlug={result.event.slug}
+              customTemplate={result.event.socialShareTemplate}
+            />
+          </div>
         )}
       </main>
     </div>

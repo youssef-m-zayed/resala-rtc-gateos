@@ -22,7 +22,13 @@ create table if not exists public.organization_members (
   user_id uuid not null,
   email text not null,
   full_name text,
-  role text not null check (role in ('super_admin','event_admin','gate_staff','cert_officer')),
+  role text not null check (role in ('super_admin','event_admin','pr_coordinator','logistics_lead','gate_staff','cert_officer','media_team')),
+  committee text,
+  assigned_zone text,
+  shift_start text,
+  shift_end text,
+  shift_checked_in_at timestamptz,
+  access_pin_hash text,
   created_at timestamptz not null default now(),
   unique (organization_id, email)
 );
@@ -51,6 +57,9 @@ create table if not exists public.events (
   email_body_template text default 'أهلاً {{name}}، تم تأكيد تسجيلك في {{event}} بتاريخ {{date}} في {{venue}}. اعرض كود الـ QR المرفق عند البوابة أو حمّل بطاقتك من {{claimUrl}}.',
   whatsapp_template text default 'أهلاً {{name}} 🌟\nتم تأكيد تسجيلك في {{event}} ({{date}}).\nكود التذكرة: {{code}}\nاستلم بطاقة الـ QR من هنا: {{claimUrl}}',
   custom_fields jsonb not null default '[]'::jsonb,
+  live_announcement text,
+  projector_show_counts boolean not null default false,
+  social_share_template text default 'أتشرف بالمشاركة في {{event}} يوم {{date}}! 🎫 سجّل الآن: {{registerUrl}}',
   created_at timestamptz not null default now(),
   unique (organization_id, slug)
 );
@@ -399,6 +408,119 @@ create policy "Admins manage api keys" on public.api_keys
     where m.organization_id = api_keys.organization_id
       and m.user_id = (select auth.uid())
       and m.role in ('super_admin')
+  ));
+
+-- 13. Speakers Registry & Self-Service Portal
+create table if not exists public.speakers (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  full_name text not null,
+  title text,
+  organization_name text,
+  bio text,
+  photo_url text,
+  linkedin_url text,
+  private_phone text,
+  private_email text,
+  assigned_pr_name text,
+  status text not null default 'invited' check (status in ('invited','confirmed','slides_received','arrived','completed')),
+  slides_url text,
+  tech_requirements text,
+  self_service_token text unique not null default encode(gen_random_bytes(18), 'hex'),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_speakers_org on public.speakers (organization_id);
+create index if not exists idx_speakers_event on public.speakers (event_id);
+
+-- 14. Agenda Items (Run of Show)
+create table if not exists public.agenda_items (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  speaker_id uuid references public.speakers(id) on delete set null,
+  title text not null,
+  description text,
+  start_time text not null,
+  end_time text not null,
+  hall text default 'القاعة الرئيسية',
+  mc_name text,
+  live_status text not null default 'upcoming' check (live_status in ('upcoming','live','completed')),
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_agenda_org on public.agenda_items (organization_id);
+create index if not exists idx_agenda_event_sort on public.agenda_items (event_id, sort_order, start_time);
+create index if not exists idx_agenda_speaker on public.agenda_items (speaker_id);
+
+-- 15. Sponsors & Partners
+create table if not exists public.sponsors (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  name text not null,
+  tier text not null default 'partner' check (tier in ('platinum','gold','partner','media')),
+  logo_url text,
+  website_url text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_sponsors_org on public.sponsors (organization_id);
+create index if not exists idx_sponsors_event on public.sponsors (event_id, sort_order);
+
+alter table public.speakers enable row level security;
+alter table public.agenda_items enable row level security;
+alter table public.sponsors enable row level security;
+
+drop policy if exists "Org admins & PR manage speakers" on public.speakers;
+create policy "Org admins & PR manage speakers" on public.speakers
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = speakers.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = speakers.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
+  ));
+
+drop policy if exists "Org admins & PR manage agenda" on public.agenda_items;
+create policy "Org admins & PR manage agenda" on public.agenda_items
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = agenda_items.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','logistics_lead','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = agenda_items.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','logistics_lead','media_team')
+  ));
+
+drop policy if exists "Org admins & PR manage sponsors" on public.sponsors;
+create policy "Org admins & PR manage sponsors" on public.sponsors
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = sponsors.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = sponsors.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
   ));
 
 -- Enable Supabase Realtime on checkins & attendees

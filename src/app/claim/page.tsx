@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarPlus, Download, QrCode, Search, Ticket, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { CalendarPlus, Download, QrCode, Search, ShieldCheck, Ticket, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
+import { SocialShareCardPanel } from '@/components/SocialShareCardPanel';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import {
   downloadBoardingPassPng,
@@ -23,12 +24,14 @@ interface PublicEventMeta {
 interface ClaimResult {
   event: {
     id: string;
+    slug?: string;
     name: string;
     date: string;
     time?: string;
     venue: string;
     accent?: string;
     logoUrl?: string | null;
+    socialShareTemplate?: string | null;
   };
   attendee: {
     name: string;
@@ -45,6 +48,7 @@ export default function ClaimTicketPage() {
   const [metaLoading, setMetaLoading] = useState(true);
   const [eventSlug, setEventSlug] = useState('');
   const [query, setQuery] = useState('');
+  const [verifier, setVerifier] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const [error, setError] = useState('');
@@ -92,7 +96,12 @@ export default function ClaimTicketPage() {
       const res = await fetch('/api/tickets/claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: eventMeta?.id || undefined, eventSlug: eventSlug || undefined, query }),
+        body: JSON.stringify({
+          eventId: eventMeta?.id || undefined,
+          eventSlug: eventSlug || undefined,
+          query,
+          verifier,
+        }),
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || t('لم نجد تسجيلاً مطابقاً', 'No matching registration found'));
@@ -111,7 +120,6 @@ export default function ClaimTicketPage() {
       <PortalHeader eventName={eventMeta?.name} accentColor={accent} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        {/* Event Hero Strip */}
         <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 shadow-sm">
           {metaLoading ? (
             <div className="space-y-3 animate-pulse">
@@ -140,25 +148,25 @@ export default function ClaimTicketPage() {
                 )}
                 <div>
                   <div className="text-xs font-bold text-amber-400">
-                    {t('بوابة استلام التذاكر الذاتية (800+ مشارك)', 'Self-Serve QR Ticket Portal')}
+                    {t('بوابة استلام التذاكر الذاتية', 'Self-Serve Entry Pass Portal')}
                   </div>
                   <h1 className="text-xl sm:text-2xl font-extrabold mt-0.5">
-                    {eventMeta?.name || t('استلم تذكرة الـ QR الخاصة بك', 'Claim Your QR Boarding Pass')}
+                    {eventMeta?.name || t('استلم تذكرة الدخول الخاصة بك', 'Claim Your Entry Pass')}
                   </h1>
                   <p className="text-xs text-slate-300 mt-1 tabular">
-                    {eventMeta?.event_date} • {eventMeta?.event_time || '10:00 AM'} — {eventMeta?.venue}
+                    {eventMeta?.event_date} • <span dir="ltr" className="inline-block">{eventMeta?.event_time || '10:00 AM'}</span> — {eventMeta?.venue}
                   </p>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 text-xs font-mono text-emerald-300 shrink-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 text-xs font-sans font-bold text-emerald-300 shrink-0">
                 <QrCode className="w-4 h-4" />
-                <span>HMAC-SHA256</span>
+                <span>{t('تذكرة موثّقة', 'Verified Pass')}</span>
               </div>
             </div>
           )}
         </section>
 
-        {/* Search Card */}
+        {/* Search Card with Two-Factor Verification */}
         <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[#BE123C] flex items-center justify-center shrink-0">
@@ -166,19 +174,19 @@ export default function ClaimTicketPage() {
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                {t('استخراج تذكرة الدخول المشفّرة', 'Retrieve Your Cryptographic Boarding Pass')}
+                {t('استخراج تذكرة الدخول المحمية', 'Retrieve Your Protected Entry Pass')}
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 {t(
-                  'أدخل رقم الموبايل المسجل (مثال: 010xxxxxxxx أو +2010...) أو البريد الإلكتروني لاستخراج بطاقة الـ QR فوراً.',
-                  'Enter your registered phone number or email address to generate your official QR Boarding Pass.'
+                  'لحماية بياناتك، أدخل رقم الموبايل أو الإيميل المسجل مع أول كلمة من اسمك أو آخر 4 أرقام من الموبايل.',
+                  'For privacy protection, enter your registered phone/email plus your first name or last 4 phone digits.'
                 )}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleClaim} className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
+          <form onSubmit={handleClaim} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="relative sm:col-span-5">
               <Search className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
               <input
                 value={query}
@@ -186,16 +194,26 @@ export default function ClaimTicketPage() {
                 required
                 placeholder="010xxxxxxxx / name@email.com / RTC-1001"
                 dir="ltr"
-                className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white"
+                className="w-full h-11 ps-10 pe-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tabular"
+              />
+            </div>
+            <div className="relative sm:col-span-4">
+              <ShieldCheck className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
+              <input
+                value={verifier}
+                onChange={(e) => setVerifier(e.target.value)}
+                required
+                placeholder={t('الاسم الأول أو آخر 4 أرقام', 'First name or last 4 digits')}
+                className="w-full h-11 ps-10 pe-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tabular"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="h-11 px-6 rounded-xl text-white text-sm font-bold transition disabled:opacity-60 shrink-0"
+              className="sm:col-span-3 h-11 px-5 rounded-xl text-white text-sm font-bold transition disabled:opacity-60 shrink-0"
               style={{ background: accent }}
             >
-              {loading ? t('جاري البحث...', 'Searching...') : t('استخراج التذكرة الآن', 'Claim Boarding Pass')}
+              {loading ? t('جاري التحقق...', 'Checking...') : t('استخراج التذكرة', 'Claim Pass')}
             </button>
           </form>
 
@@ -218,7 +236,7 @@ export default function ClaimTicketPage() {
 
           {!loading && !result && !error && (
             <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-500 dark:text-slate-400">
-              {t('ستظهر بطاقة الـ Boarding Pass عالية الدقة (840×460) هنا فور العثور على تسجيلك.', 'Your high-resolution 840x460 Boarding Pass will appear here immediately after matching.')}
+              {t('ستظهر بطاقة الدخول عالية الدقة (840×460) هنا فور تطابق البيانات.', 'Your 840×460 Entry Pass will appear here immediately after verification.')}
             </div>
           )}
 
@@ -228,7 +246,8 @@ export default function ClaimTicketPage() {
                 <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
-                    {t('تم تأكيد تسجيلك:', 'Registration Confirmed:')} {result.attendee.name} ({result.attendee.code})
+                    {t('تم تأكيد تسجيلك:', 'Registration Confirmed:')} {result.attendee.name}{' '}
+                    (<span dir="ltr" className="inline-block font-mono">{result.attendee.code}</span>)
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -288,6 +307,21 @@ export default function ClaimTicketPage() {
             </div>
           )}
         </section>
+
+        {result && (
+          <SocialShareCardPanel
+            eventName={result.event.name}
+            eventDate={result.event.date}
+            eventTime={result.event.time}
+            venue={result.event.venue}
+            accentColor={result.event.accent}
+            logoUrl={result.event.logoUrl}
+            attendeeName={result.attendee.name}
+            category={result.attendee.category}
+            eventSlug={result.event.slug}
+            customTemplate={result.event.socialShareTemplate}
+          />
+        )}
       </main>
     </div>
   );

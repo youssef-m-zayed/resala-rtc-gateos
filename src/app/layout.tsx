@@ -17,14 +17,14 @@ const inter = Inter({
 
 const jetbrains = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-jetbrains',
+  variable: '--font-jetbrains-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'GateOS Enterprise Cloud — Resala RTC Event & Verification OS',
+  title: 'Resala RTC GateOS — منصة إدارة الفعاليات والشهادات',
   description:
-    'Multi-tenant event check-in, self-serve QR Boarding Pass ticketing, Realtime projector wall, and SHA-256 certificate verification.',
+    'منصة متكاملة لإدارة الفعاليات والتسجيل وبوابات الدخول وإصدار وتوثيق الشهادات.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

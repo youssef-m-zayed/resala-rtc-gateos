@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminSupabase } from '@/lib/supabase';
+import { resolvePublicEvent } from '@/lib/admin-helpers';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) {
+  try {
+    const eventRef = req.nextUrl.searchParams.get('event') || req.nextUrl.searchParams.get('eventId');
+    const sb = getAdminSupabase();
+    const ev = await resolvePublicEvent(sb, eventRef);
+
+    const { data: org } = await sb
+      .from('organizations')
+      .select('name, logo_url, accent_color')
+      .limit(1)
+      .maybeSingle();
+
+    if (!ev) {
+      return NextResponse.json({ organization: org, event: null, speakers: [], agenda: [], sponsors: [], waitlistActive: false });
+    }
+
+    const [{ data: speakers }, { data: agenda }, { data: sponsors }, { count: registeredCount }] =
+      await Promise.all([
+        sb
+          .from('speakers')
+          .select('id, full_name, title, organization_name, bio, photo_url, linkedin_url, status')
+          .eq('event_id', ev.id)
+          .order('created_at', { ascending: true }),
+        sb
+          .from('agenda_items')
+          .select('id, speaker_id, title, description, start_time, end_time, hall, live_status, sort_order, speakers(full_name, title, organization_name, photo_url)')
+          .eq('event_id', ev.id)
+          .order('sort_order', { ascending: true })
+          .order('start_time', { ascending: true }),
+        sb
+          .from('sponsors')
+          .select('id, name, tier, logo_url, website_url')
+          .eq('event_id', ev.id)
+          .order('sort_order', { ascending: true }),
+        sb.from('attendees').select('id', { count: 'exact', head: true }).eq('event_id', ev.id),
+      ]);
+
+    const waitlistActive = (registeredCount || 0) >= Math.max(1, ev.capacity || 1000);
+
+    return NextResponse.json({
+      organization: org || null,
+      event: {
+        id: ev.id,
+        slug: ev.slug,
+        name: ev.name,
+        event_date: ev.event_date,
+        event_time: ev.event_time,
+        venue: ev.venue,
+        capacity: ev.capacity,
+        accent_color: ev.accent_color || org?.accent_color || '#BE123C',
+        logo_url: ev.logo_url || org?.logo_url || null,
+        allow_public_registration: ev.allow_public_registration !== false,
+        live_announcement: ev.live_announcement || null,
+      },
+      speakers: speakers || [],
+      agenda: agenda || [],
+      sponsors: sponsors || [],
+      waitlistActive,
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Showcase load failed' },
+      { status: 500 }
+    );
+  }
+}

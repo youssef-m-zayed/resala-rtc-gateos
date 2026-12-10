@@ -2,9 +2,18 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { getAdminSessionFromRequest } from '@/lib/session';
+import { hashApiKey } from '@/lib/crypto';
 import { logAudit } from '@/lib/realtime';
 
-const VALID_ROLES = ['super_admin', 'event_admin', 'gate_staff', 'cert_officer'] as const;
+const VALID_ROLES = [
+  'super_admin',
+  'event_admin',
+  'pr_coordinator',
+  'logistics_lead',
+  'gate_staff',
+  'cert_officer',
+  'media_team',
+] as const;
 
 export async function GET(req: NextRequest) {
   const admin = await getAdminSessionFromRequest(req);
@@ -13,7 +22,7 @@ export async function GET(req: NextRequest) {
   const sb = getAdminSupabase();
   const { data, error } = await sb
     .from('organization_members')
-    .select('id, user_id, email, full_name, role, created_at')
+    .select('id, user_id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
     .eq('organization_id', admin.organizationId)
     .order('created_at', { ascending: true });
 
@@ -29,8 +38,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const email = String(body.email || '').trim().toLowerCase();
     const fullName = String(body.fullName || '').trim();
-    const role = String(body.role || 'event_admin');
-    const password = String(body.password || '').trim();
+    const role = String(body.role || 'gate_staff');
+    const password = String(body.password || body.personalPin || '').trim();
+    const committee = body.committee ? String(body.committee).trim() : null;
+    const assignedZone = body.assignedZone ? String(body.assignedZone).trim() : null;
+    const shiftStart = body.shiftStart ? String(body.shiftStart).trim() : null;
+    const shiftEnd = body.shiftEnd ? String(body.shiftEnd).trim() : null;
 
     if (!email || !email.includes('@')) {
       return NextResponse.json({ error: 'VALID_EMAIL_REQUIRED' }, { status: 400 });
@@ -42,6 +55,11 @@ export async function POST(req: NextRequest) {
     const sb = getAdminSupabase();
     let userId: string = crypto.randomUUID();
     let authCreated = false;
+    let accessPinHash: string | null = null;
+
+    if (password.length >= 4) {
+      accessPinHash = hashApiKey(password);
+    }
 
     if (password.length >= 6) {
       const { data: createdAuth, error: authErr } = await sb.auth.admin.createUser({
@@ -56,19 +74,23 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const rowPayload: Record<string, unknown> = {
+      organization_id: admin.organizationId,
+      user_id: userId,
+      email,
+      full_name: fullName || null,
+      role,
+      committee,
+      assigned_zone: assignedZone,
+      shift_start: shiftStart,
+      shift_end: shiftEnd,
+    };
+    if (accessPinHash) rowPayload.access_pin_hash = accessPinHash;
+
     const { data, error } = await sb
       .from('organization_members')
-      .upsert(
-        {
-          organization_id: admin.organizationId,
-          user_id: userId,
-          email,
-          full_name: fullName || null,
-          role,
-        },
-        { onConflict: 'organization_id,email' }
-      )
-      .select('id, email, full_name, role, created_at')
+      .upsert(rowPayload, { onConflict: 'organization_id,email' })
+      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -77,7 +99,7 @@ export async function POST(req: NextRequest) {
       organizationId: admin.organizationId,
       actorRole: admin.role,
       action: 'team.member_saved',
-      detail: `Saved team member ${email} as ${role}${authCreated ? ' (Supabase Auth account provisioned)' : ''}`,
+      detail: `Saved ${email} as ${role}${committee ? ` (${committee})` : ''}${authCreated ? ' + Auth' : ''}`,
     });
 
     return NextResponse.json({ member: data, authCreated }, { status: 201 });
@@ -96,18 +118,27 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json();
     const id = String(body.id || '').trim();
-    const role = String(body.role || '');
-    if (!id || !VALID_ROLES.includes(role as (typeof VALID_ROLES)[number])) {
-      return NextResponse.json({ error: 'INVALID_TEAM_UPDATE' }, { status: 400 });
+    if (!id) return NextResponse.json({ error: 'MEMBER_ID_REQUIRED' }, { status: 400 });
+
+    const updates: Record<string, unknown> = {};
+    if (body.role) {
+      if (!VALID_ROLES.includes(String(body.role) as (typeof VALID_ROLES)[number])) {
+        return NextResponse.json({ error: 'INVALID_ROLE' }, { status: 400 });
+      }
+      updates.role = String(body.role);
     }
+    if (body.committee !== undefined) updates.committee = body.committee ? String(body.committee).trim() : null;
+    if (body.assignedZone !== undefined) updates.assigned_zone = body.assignedZone ? String(body.assignedZone).trim() : null;
+    if (body.shiftStart !== undefined) updates.shift_start = body.shiftStart ? String(body.shiftStart).trim() : null;
+    if (body.shiftEnd !== undefined) updates.shift_end = body.shiftEnd ? String(body.shiftEnd).trim() : null;
 
     const sb = getAdminSupabase();
     const { data, error } = await sb
       .from('organization_members')
-      .update({ role })
+      .update(updates)
       .eq('id', id)
       .eq('organization_id', admin.organizationId)
-      .select('id, email, full_name, role, created_at')
+      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -116,7 +147,7 @@ export async function PATCH(req: NextRequest) {
       organizationId: admin.organizationId,
       actorRole: admin.role,
       action: 'team.role_updated',
-      detail: `Changed role for ${data.email} to ${role}`,
+      detail: `Updated team member ${data.email}`,
     });
 
     return NextResponse.json({ member: data });

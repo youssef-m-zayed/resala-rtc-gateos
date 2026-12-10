@@ -92,9 +92,16 @@ export function IntegrationsSettingsTab({
   // RBAC Team State
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
-  const [memberRole, setMemberRole] = useState<'super_admin' | 'event_admin' | 'gate_staff' | 'cert_officer'>('event_admin');
+  const [memberRole, setMemberRole] = useState<
+    'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team'
+  >('gate_staff');
+  const [memberCommittee, setMemberCommittee] = useState('');
+  const [memberZone, setMemberZone] = useState('');
+  const [memberShiftStart, setMemberShiftStart] = useState('09:00');
+  const [memberShiftEnd, setMemberShiftEnd] = useState('17:00');
   const [memberPassword, setMemberPassword] = useState('');
   const [teamMsg, setTeamMsg] = useState('');
+  const [copiedMemberId, setCopiedMemberId] = useState('');
 
   // API Keys State
   const [keyName, setKeyName] = useState('');
@@ -269,6 +276,10 @@ export function IntegrationsSettingsTab({
         fullName: memberName,
         email: memberEmail,
         role: memberRole,
+        committee: memberCommittee || undefined,
+        assignedZone: memberZone || undefined,
+        shiftStart: memberShiftStart || undefined,
+        shiftEnd: memberShiftEnd || undefined,
         password: memberPassword,
       }),
     });
@@ -276,11 +287,13 @@ export function IntegrationsSettingsTab({
     if (res.ok) {
       setMemberName('');
       setMemberEmail('');
+      setMemberCommittee('');
+      setMemberZone('');
       setMemberPassword('');
       setTeamMsg(
         data.authCreated
-          ? t('تمت إضافة العضو وإنشاء حساب Supabase Auth ✓', 'Member added + Auth account created ✓')
-          : t('تم حفظ العضو في سجل الصلاحيات ✓', 'Member saved ✓')
+          ? t('تمت إضافة المنظم وإنشاء حساب الدخول المستقل ✓', 'Organizer added + Auth created ✓')
+          : t('تم حفظ حساب المنظم والكود الشخصي ✓', 'Organizer saved ✓')
       );
       await onRefresh();
     } else {
@@ -681,9 +694,9 @@ export function IntegrationsSettingsTab({
               <input
                 value={smtpUser}
                 onChange={(e) => setSmtpUser(e.target.value)}
-                placeholder={t('إيميل الدخول SMTP (اتركه مطابقاً للـ From)', 'SMTP Username (defaults to From)')}
+                placeholder={t('إيميل الدخول SMTP', 'SMTP Username')}
                 dir="ltr"
-                className="h-9 px-2.5 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono sm:col-span-2"
+                className="h-9 px-2.5 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans sm:col-span-2"
               />
               <input
                 required
@@ -845,7 +858,10 @@ export function IntegrationsSettingsTab({
               checked={allowPublicReg}
               onChange={(e) => setAllowPublicReg(e.target.checked)}
             />
-            <span>{t('تفعيل بوابة التسجيل الذاتي العامة (/register)', 'Enable Public Self-Registration (/register)')}</span>
+            <span>
+              {t('تفعيل بوابة التسجيل الذاتي العامة', 'Enable Public Self-Registration')}{' '}
+              (<span dir="ltr" className="inline-block font-mono">/register</span>)
+            </span>
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <label className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-white/10 font-bold flex items-center gap-2 cursor-pointer">
@@ -883,9 +899,10 @@ export function IntegrationsSettingsTab({
 
           <form onSubmit={handleAddMember} className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <input
+              required
               value={memberName}
               onChange={(e) => setMemberName(e.target.value)}
-              placeholder={t('الاسم', 'Full Name')}
+              placeholder={t('اسم المنظم *', 'Organizer Name *')}
               className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
             />
             <input
@@ -895,65 +912,134 @@ export function IntegrationsSettingsTab({
               onChange={(e) => setMemberEmail(e.target.value)}
               placeholder="member@resala.org"
               dir="ltr"
-              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
+              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans"
             />
             <select
               value={memberRole}
-              onChange={(e) => setMemberRole(e.target.value as 'super_admin' | 'event_admin' | 'gate_staff' | 'cert_officer')}
+              onChange={(e) =>
+                setMemberRole(
+                  e.target.value as
+                    | 'super_admin'
+                    | 'event_admin'
+                    | 'pr_coordinator'
+                    | 'logistics_lead'
+                    | 'gate_staff'
+                    | 'cert_officer'
+                    | 'media_team'
+                )
+              }
               className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
             >
-              <option value="super_admin">Super Admin</option>
-              <option value="event_admin">Event Admin</option>
-              <option value="gate_staff">Gate Staff</option>
-              <option value="cert_officer">Certificate Officer</option>
+              <option value="super_admin">Super Admin — مدير الفرع</option>
+              <option value="event_admin">Event Admin — مدير الفعالية</option>
+              <option value="pr_coordinator">PR Coordinator — منسق العلاقات العامة</option>
+              <option value="logistics_lead">Logistics Lead — مسؤول اللوجستيات</option>
+              <option value="gate_staff">Gate Staff — منظم البوابة</option>
+              <option value="media_team">Media Team — فريق الميديا</option>
+              <option value="cert_officer">Cert Officer — مسؤول الشهادات</option>
             </select>
-            <div className="flex gap-1.5">
+            <input
+              value={memberCommittee}
+              onChange={(e) => setMemberCommittee(e.target.value)}
+              placeholder={t('اللجنة (مثال: استقبال / PR / تنظيم)', 'Committee')}
+              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+            />
+            <input
+              value={memberZone}
+              onChange={(e) => setMemberZone(e.target.value)}
+              placeholder={t('المنطقة المخصصة (مثال: البوابة الرئيسية)', 'Assigned Zone')}
+              className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                value={memberShiftStart}
+                onChange={(e) => setMemberShiftStart(e.target.value)}
+                placeholder="09:00"
+                dir="ltr"
+                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans tabular"
+              />
+              <input
+                value={memberShiftEnd}
+                onChange={(e) => setMemberShiftEnd(e.target.value)}
+                placeholder="17:00"
+                dir="ltr"
+                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans tabular"
+              />
+            </div>
+            <div className="sm:col-span-2 flex gap-1.5">
               <input
                 type="password"
                 value={memberPassword}
                 onChange={(e) => setMemberPassword(e.target.value)}
-                placeholder={t('كلمة مرور (اختياري)', 'Password (optional)')}
-                dir="ltr"
-                className="flex-1 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+                placeholder={t('كلمة المرور أو الكود الشخصي (4+ أحرف)', 'Password or Personal PIN (4+ chars)')}
+                className="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans"
               />
-              <button type="submit" className="h-9 px-3 rounded-lg bg-[#0B1120] text-white font-bold">
-                {t('حفظ', 'Add')}
+              <button type="submit" className="h-9 px-4 rounded-lg bg-[#0B1120] text-white font-bold">
+                {t('حفظ المنظم', 'Save Organizer')}
               </button>
             </div>
           </form>
           {teamMsg && <div className="text-xs font-bold text-emerald-600">{teamMsg}</div>}
 
-          <div className="space-y-2 max-h-[240px] overflow-y-auto">
+          <div className="space-y-2 max-h-[260px] overflow-y-auto">
             {teamMembers.length === 0 ? (
               <div className="py-4 text-center text-xs text-slate-400">{t('لا يوجد أعضاء مسجلون بعد.', 'No team members added yet.')}</div>
             ) : (
-              teamMembers.map((m) => (
-                <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <div className="font-bold truncate">{m.full_name || m.email}</div>
-                    <div className="font-mono text-[11px] text-slate-500 truncate" dir="ltr">{m.email}</div>
+              teamMembers.map((m) => {
+                const inviteHref =
+                  typeof window !== 'undefined'
+                    ? `${window.location.origin}/login?tab=staff&email=${encodeURIComponent(m.email)}`
+                    : `/login?tab=staff&email=${encodeURIComponent(m.email)}`;
+                return (
+                  <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{m.full_name || m.email}</div>
+                      <div className="font-sans text-[11px] text-slate-500 truncate" dir="ltr">{m.email}</div>
+                      {(m.committee || m.assigned_zone || m.shift_start) && (
+                        <div className="text-[10px] text-slate-500 mt-0.5 tabular">
+                          {[m.committee, m.assigned_zone, m.shift_start && m.shift_end ? `${m.shift_start}-${m.shift_end}` : null].filter(Boolean).join(' • ')}
+                          {m.shift_checked_in_at ? ` • ✓ ${t('حضر ورديته', 'Checked in')}` : ''}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(inviteHref);
+                          setCopiedMemberId(m.id);
+                          setTimeout(() => setCopiedMemberId(''), 1800);
+                        }}
+                        title={t('نسخ رابط دخول المنظم', 'Copy organizer login link')}
+                        className="h-8 px-2 rounded-lg border border-slate-200 dark:border-white/10 font-bold flex items-center gap-1"
+                      >
+                        {copiedMemberId === m.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                        <span className="text-[10px]">{t('رابط', 'Link')}</span>
+                      </button>
+                      <select
+                        value={m.role}
+                        onChange={(e) => handleRoleChange(m.id, e.target.value)}
+                        className="h-8 px-2 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-white/10 font-bold"
+                      >
+                        <option value="super_admin">super_admin</option>
+                        <option value="event_admin">event_admin</option>
+                        <option value="pr_coordinator">pr_coordinator</option>
+                        <option value="logistics_lead">logistics_lead</option>
+                        <option value="gate_staff">gate_staff</option>
+                        <option value="media_team">media_team</option>
+                        <option value="cert_officer">cert_officer</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteMember(m.id)}
+                        className="h-8 w-8 rounded-lg border border-rose-200 text-rose-600 flex items-center justify-center"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <select
-                      value={m.role}
-                      onChange={(e) => handleRoleChange(m.id, e.target.value)}
-                      className="h-8 px-2 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-white/10 font-bold"
-                    >
-                      <option value="super_admin">super_admin</option>
-                      <option value="event_admin">event_admin</option>
-                      <option value="gate_staff">gate_staff</option>
-                      <option value="cert_officer">cert_officer</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteMember(m.id)}
-                      className="h-8 w-8 rounded-lg border border-rose-200 text-rose-600 flex items-center justify-center"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -961,7 +1047,10 @@ export function IntegrationsSettingsTab({
         <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-extrabold">
             <Key className="w-4 h-4 text-amber-500" />
-            <span>{t('مفاتيح الربط البرمجي REST API (/api/v1/attendees)', 'Branch REST API Keys (/api/v1/*)')}</span>
+            <span>
+              {t('مفاتيح الربط البرمجي REST API', 'Branch REST API Keys')}{' '}
+              (<span dir="ltr" className="inline-block font-mono">/api/v1/attendees</span>)
+            </span>
           </div>
 
           <form onSubmit={handleCreateApiKey} className="flex gap-2 text-xs">
@@ -1105,7 +1194,7 @@ export function IntegrationsSettingsTab({
                       <Activity className="w-3 h-3" />
                       {log.action}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular">
+                    <span className="font-sans text-[10px] text-slate-400 tabular">
                       {new Date(log.created_at).toLocaleString('ar-EG')}
                     </span>
                   </div>

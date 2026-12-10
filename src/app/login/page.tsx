@@ -3,7 +3,19 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { KeyRound, Lock, Mail, Moon, QrCode, ShieldCheck, Sun, Languages, ArrowRight } from 'lucide-react';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Languages,
+  Lock,
+  Mail,
+  Moon,
+  QrCode,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 
 function LoginContent() {
@@ -11,12 +23,16 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/admin';
   const reason = searchParams.get('reason');
+  const initialTab = searchParams.get('tab') === 'staff' ? 'supabase' : 'code';
+  const prefillEmail = searchParams.get('email') || '';
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
 
-  const [tab, setTab] = useState<'code' | 'supabase' | 'gate'>('code');
+  const [tab, setTab] = useState<'code' | 'supabase' | 'gate'>(initialTab);
   const [accessCode, setAccessCode] = useState('');
-  const [email, setEmail] = useState('');
+  const [showCode, setShowCode] = useState(false);
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [pin, setPin] = useState('');
   const [gateName, setGateName] = useState('البوابة الرئيسية');
   const [loading, setLoading] = useState(false);
@@ -46,7 +62,13 @@ function LoginContent() {
         setError(data.error || t('بيانات الدخول غير صحيحة', 'Invalid credentials'));
         return;
       }
-      router.push(nextPath.startsWith('/admin') ? nextPath : '/admin');
+      const dest =
+        nextPath && (nextPath.startsWith('/admin') || nextPath.startsWith('/staff'))
+          ? data.redirectTo === '/staff' && nextPath.startsWith('/admin')
+            ? '/staff'
+            : nextPath
+          : data.redirectTo || '/admin';
+      router.push(dest);
       router.refresh();
     } catch {
       setError(t('تعذر الاتصال بالخادم', 'Network error'));
@@ -81,7 +103,7 @@ function LoginContent() {
 
   return (
     <div className="min-h-screen flex bg-[#F6F8FB] dark:bg-[#070A12]">
-      {/* Executive Obsidian Left Panel */}
+      {/* Executive Obsidian Panel */}
       <aside className="hidden lg:flex w-80 bg-[#0B1120] text-slate-300 flex-col justify-between p-7 border-e border-white/10">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
@@ -89,8 +111,8 @@ function LoginContent() {
               RTC
             </div>
             <div>
-              <div className="text-white font-extrabold text-sm">GateOS Enterprise</div>
-              <div className="text-xs text-slate-400">{t('بوابة الأمان والصلاحيات RBAC', 'RBAC Security Gateway')}</div>
+              <div className="text-white font-extrabold text-sm">Resala RTC GateOS</div>
+              <div className="text-xs text-slate-400">{t('بوابة دخول فريق التنظيم والإدارة', 'Team & Organizer Access Portal')}</div>
             </div>
           </div>
 
@@ -98,19 +120,19 @@ function LoginContent() {
             <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1">
               <div className="font-bold text-white flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                {t('جلسة الإدارة (Admin)', 'Admin Session')}
+                {t('دخول المنظمين بحسابات مستقلة', 'Personal Organizer Accounts')}
               </div>
               <p className="text-slate-400">
-                {t('وصول كامل لـ CRM الـ 800+ مشارك، استوديو الشهادات، والربط السحابي.', 'Full access to 800+ CRM, certificate studio, and webhooks.')}
+                {t('يوجّهك النظام تلقائياً إلى لوحة الإدارة أو بوابة المنظمين /staff حسب دورك.', 'Routes automatically to /admin or /staff workspace according to your RBAC role.')}
               </p>
             </div>
             <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1">
               <div className="font-bold text-white flex items-center gap-1.5">
                 <QrCode className="w-4 h-4 text-amber-400" />
-                {t('رمز البوابة المعزول (Gate PIN)', 'Isolated Gate PIN')}
+                {t('دخول البوابة السريع (PIN)', 'Quick Gate Kiosk PIN')}
               </div>
               <p className="text-slate-400">
-                {t('تفعيل فوري لـ 6+ موبايلات على البوابة في ثوانٍ بدون صلاحيات إدارية.', 'Instant 6+ gate phone activation in seconds with zero admin exposure.')}
+                {t('لتفعيل أجهزة وموبايلات البوابة الميدانية بدون صلاحيات تعديل إدارية.', 'Activates entrance scanners rapidly with strict gate-only isolation.')}
               </p>
             </div>
           </div>
@@ -121,7 +143,7 @@ function LoginContent() {
           className="text-xs text-slate-400 hover:text-white flex items-center gap-2 transition"
         >
           <ArrowRight className="w-3.5 h-3.5" />
-          {t('العودة للصفحة الرئيسية', 'Back to Home')}
+          {t('العودة للصفحة الرئيسية', 'Back to Event Home')}
         </Link>
       </aside>
 
@@ -130,7 +152,7 @@ function LoginContent() {
         <header className="h-14 px-6 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1120] flex items-center justify-between">
           <Link href="/" className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#BE123C]" />
-            <span>GateOS Cloud</span>
+            <span>Resala RTC</span>
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -156,10 +178,10 @@ function LoginContent() {
           <div className="max-w-md w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5">
             <div>
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                {t('تسجيل الدخول الآمن', 'Secure Access Portal')}
+                {t('تسجيل دخول الفريق', 'Team Sign In')}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {t('اختر نوع الجلسة: لوحة الإدارة أو منظم بوابة الدخول.', 'Choose session type: Admin Console or Gate Staff Kiosk.')}
+                {t('اختر طريقة الدخول: رمز الإدارة الرئيسي، حسابك الشخصي كمنظم، أو رمز البوابة.', 'Sign in via Admin Secret, Personal Organizer Account, or Gate Kiosk PIN.')}
               </p>
             </div>
 
@@ -173,7 +195,7 @@ function LoginContent() {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                {t('كود الإدارة', 'Admin Code')}
+                {t('رمز الإدارة', 'Admin Key')}
               </button>
               <button
                 type="button"
@@ -184,7 +206,7 @@ function LoginContent() {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                {t('حساب Supabase', 'Supabase Auth')}
+                {t('حساب المنظم', 'Organizer')}
               </button>
               <button
                 type="button"
@@ -195,7 +217,7 @@ function LoginContent() {
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
-                {t('دخول البوابة PIN', 'Gate PIN')}
+                {t('البوابة PIN', 'Gate PIN')}
               </button>
             </div>
 
@@ -209,19 +231,27 @@ function LoginContent() {
               <form onSubmit={handleAdminSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('رمز دخول الإدارة السحابي (Admin Secret)', 'Admin Access Secret')}
+                    {t('رمز دخول الإدارة السحابي', 'Admin Access Code')}
                   </label>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
                     <input
-                      type="password"
+                      type={showCode ? 'text' : 'password'}
                       value={accessCode}
                       onChange={(e) => setAccessCode(e.target.value)}
                       required
-                      placeholder="RTC-ADMIN-2026"
-                      dir="ltr"
-                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-mono"
+                      autoComplete="current-password"
+                      placeholder={t('أدخل رمز الإدارة', 'Enter admin access code')}
+                      className="w-full h-11 ps-10 pe-10 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tabular"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowCode((v) => !v)}
+                      aria-label={showCode ? t('إخفاء الرمز', 'Hide code') : t('إظهار الرمز', 'Show code')}
+                      className="absolute top-2.5 end-2.5 w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200/60 dark:hover:bg-white/10"
+                    >
+                      {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
                 <button
@@ -238,7 +268,7 @@ function LoginContent() {
               <form onSubmit={handleAdminSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('البريد الإلكتروني', 'Email Address')}
+                    {t('البريد الإلكتروني الشخصي', 'Organizer Email')}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
@@ -248,25 +278,33 @@ function LoginContent() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       dir="ltr"
-                      placeholder="admin@resala-rtc.org"
-                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
+                      placeholder="name@resala-rtc.org"
+                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('كلمة المرور', 'Password')}
+                    {t('كلمة المرور أو الكود الشخصي', 'Password or Personal PIN')}
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      dir="ltr"
-                      className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
+                      placeholder={t('أدخل كلمة المرور أو الكود الشخصي', 'Enter password or personal PIN')}
+                      className="w-full h-11 ps-10 pe-10 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? t('إخفاء كلمة المرور', 'Hide password') : t('إظهار كلمة المرور', 'Show password')}
+                      className="absolute top-2.5 end-2.5 w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-200/60 dark:hover:bg-white/10"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
                 <button
@@ -274,7 +312,7 @@ function LoginContent() {
                   disabled={loading}
                   className="w-full h-11 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-sm font-bold transition disabled:opacity-60"
                 >
-                  {loading ? t('جاري تسجيل الدخول...', 'Signing in...') : t('دخول عبر Supabase Auth', 'Sign In via Supabase Auth')}
+                  {loading ? t('جاري تسجيل الدخول...', 'Signing in...') : t('دخول بوابة الفريق', 'Sign In to Workspace')}
                 </button>
               </form>
             )}
@@ -288,7 +326,7 @@ function LoginContent() {
                   <select
                     value={gateName}
                     onChange={(e) => setGateName(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-semibold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10 text-sm font-semibold"
                   >
                     <option value="البوابة الرئيسية">البوابة الرئيسية (Main Gate)</option>
                     <option value="بوابة VIP">بوابة VIP (VIP Gate)</option>
@@ -297,7 +335,7 @@ function LoginContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {t('رمز البوابة (Event Gate PIN)', 'Event Gate PIN')}
+                    {t('رمز البوابة (Gate PIN)', 'Gate Kiosk PIN')}
                   </label>
                   <input
                     type="password"
@@ -305,9 +343,8 @@ function LoginContent() {
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                     required
-                    placeholder="1234"
-                    dir="ltr"
-                    className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-mono tracking-widest text-center"
+                    placeholder={t('أدخل رمز البوابة', 'Enter Gate PIN')}
+                    className="w-full h-11 px-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tracking-widest text-center tabular"
                   />
                 </div>
                 <button
@@ -315,7 +352,7 @@ function LoginContent() {
                   disabled={loading}
                   className="w-full h-11 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white text-sm font-bold transition disabled:opacity-60"
                 >
-                  {loading ? t('جاري التفعيل...', 'Unlocking...') : t('فتح بوابة الدخول (/gate)', 'Unlock Gate Scanner')}
+                  {loading ? t('جاري التفعيل...', 'Unlocking...') : t('فتح بوابة الدخول', 'Open Gate Scanner')}
                 </button>
               </form>
             )}

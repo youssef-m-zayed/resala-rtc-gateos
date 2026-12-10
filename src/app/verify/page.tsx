@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Award, CheckCircle2, Download, ExternalLink, Search, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
+import { Award, Camera, CameraOff, CheckCircle2, Download, ExternalLink, Search, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import {
@@ -53,7 +53,41 @@ function VerifyContent() {
   const [data, setData] = useState<VerifyPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [defaultEv, setDefaultEv] = useState<{ name?: string; accent_color?: string } | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    fetch('/api/public/showcase', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.event) {
+          setDefaultEv({ name: d.event.name, accent_color: d.event.accent_color });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const stopCamera = useCallback(async () => {
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.stop();
+        scannerRef.current.clear();
+      } catch {
+        // Ignore stop errors
+      }
+      scannerRef.current = null;
+    }
+    setCameraActive(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, [stopCamera]);
 
   const runVerification = useCallback(async (codeToCheck: string) => {
     const clean = codeToCheck.trim();
@@ -127,6 +161,46 @@ function VerifyContent() {
     }
   }
 
+  async function startQrScan() {
+    setCameraError('');
+    try {
+      const { Html5Qrcode } = await import('html5-qrcode');
+      const instance = new Html5Qrcode('verify-qr-reader');
+      scannerRef.current = instance;
+      setCameraActive(true);
+      await instance.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decoded: string) => {
+          const text = decoded.trim();
+          let resolved = text;
+          try {
+            if (text.startsWith('http://') || text.startsWith('https://')) {
+              const u = new URL(text);
+              resolved = u.searchParams.get('code') || text;
+            } else if (text.startsWith('RTC1|')) {
+              const parts = text.split('|');
+              if (parts[2]) resolved = parts[2];
+            }
+          } catch {
+            // Keep raw decoded value
+          }
+          setSerial(resolved);
+          stopCamera();
+          runVerification(resolved);
+        },
+        () => {}
+      );
+    } catch (err: unknown) {
+      setCameraActive(false);
+      setCameraError(
+        err instanceof Error
+          ? err.message
+          : t('تعذر تشغيل الكاميرا — يرجى كتابة الرقم التسلسلي يدوياً.', 'Unable to access camera — please enter the serial manually.')
+      );
+    }
+  }
+
   const cert = data?.certificate;
   const isValid = data?.status === 'valid' && cert;
   const isRevoked = data?.status === 'revoked' && cert;
@@ -134,8 +208,8 @@ function VerifyContent() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
       <PortalHeader
-        eventName={cert?.events?.name}
-        accentColor={cert?.events?.accent_color || '#BE123C'}
+        eventName={cert?.events?.name || defaultEv?.name}
+        accentColor={cert?.events?.accent_color || defaultEv?.accent_color || '#BE123C'}
       />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
@@ -182,7 +256,38 @@ function VerifyContent() {
             >
               {loading ? t('جاري الفحص...', 'Verifying...') : t('تحقق من الشهادة', 'Verify Now')}
             </button>
+            {cameraActive ? (
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="h-11 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <CameraOff className="w-4 h-4" />
+                <span>{t('إيقاف الكاميرا', 'Stop')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={startQrScan}
+                className="h-11 px-4 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <Camera className="w-4 h-4 text-[#BE123C]" />
+                <span>{t('مسح QR بالكاميرا', 'Scan QR')}</span>
+              </button>
+            )}
           </form>
+
+          {cameraActive && (
+            <div className="p-3 rounded-2xl bg-black/90 border border-slate-200 dark:border-white/15">
+              <div id="verify-qr-reader" className="w-full max-w-xs mx-auto rounded-xl overflow-hidden" />
+            </div>
+          )}
+
+          {cameraError && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-xs font-semibold text-amber-800 dark:text-amber-200">
+              {cameraError}
+            </div>
+          )}
 
           {loading && (
             <div className="p-6 rounded-2xl border border-slate-200 dark:border-white/10 animate-pulse space-y-3">

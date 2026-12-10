@@ -1,4 +1,4 @@
-/* GateOS Enterprise Cloud — Tailwind CSS v3 */
+/* Resala RTC GateOS — Tailwind CSS v3 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,7 +15,7 @@ body {
 code,
 pre,
 kbd {
-  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-jetbrains-mono), var(--font-cairo), ui-monospace, SFMono-Regular, sans-serif;
 }
 
 .tabular {
@@ -35,5 +35,11 @@ textarea:focus-visible {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
   }
 }

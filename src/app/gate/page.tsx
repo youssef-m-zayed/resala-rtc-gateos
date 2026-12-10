@@ -13,7 +13,9 @@ import {
   Lock,
   Moon,
   RefreshCw,
+  RotateCcw,
   ScanLine,
+  Search,
   Sun,
   UserPlus,
   Wifi,
@@ -123,6 +125,25 @@ export default function CloudGatePage() {
   const scannerRef = useRef<{ stop: () => Promise<void>; clear: () => void } | null>(null);
   const lastScannedRef = useRef<{ val: string; at: number }>({ val: '', at: 0 });
   const tokenInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Forgot-Ticket Quick Lookup
+  const [lookupQuery, setLookupQuery] = useState('');
+  const [lookupResults, setLookupResults] = useState<
+    Array<{
+      id: string;
+      ticketCode: string;
+      fullName: string;
+      phone: string;
+      email: string;
+      category: string;
+      checkedIn: boolean;
+      checkinId: string | null;
+      previousGate: string | null;
+      qrToken: string;
+    }>
+  >([]);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [undoLoadingId, setUndoLoadingId] = useState<string | null>(null);
 
   // Walk-in form
   const [walkName, setWalkName] = useState('');
@@ -394,6 +415,55 @@ export default function CloudGatePage() {
     setFeedback(null);
   }
 
+  async function handleLookup(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const q = lookupQuery.trim();
+    if (q.length < 2) {
+      setLookupResults([]);
+      return;
+    }
+    setLookupLoading(true);
+    try {
+      const qs = new URLSearchParams({ q });
+      if (eventMeta?.id) qs.set('eventId', eventMeta.id);
+      const r = await fetch(`/api/gate/lookup?${qs.toString()}`, { cache: 'no-store' });
+      const d = await r.json();
+      if (r.ok) {
+        setLookupResults(d.attendees || []);
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setLookupLoading(false);
+    }
+  }
+
+  async function handleUndoCheckin(checkinId: string, ticketCode: string) {
+    setUndoLoadingId(checkinId);
+    try {
+      const r = await fetch('/api/gate/undo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: eventMeta?.id || '',
+          checkinId,
+          ticketCode,
+        }),
+      });
+      if (r.ok) {
+        setFeedback({
+          kind: 'ok',
+          title: t('تم التراجع عن آخر مسحة', 'Check-in Reverted'),
+          detail: t(`تم إلغاء تسجيل دخول التذكرة ${ticketCode}`, `Reverted check-in for ${ticketCode}`),
+        });
+        await refreshRecentScans(eventMeta?.id);
+        if (lookupQuery.trim().length >= 2) handleLookup();
+      }
+    } finally {
+      setUndoLoadingId(null);
+    }
+  }
+
   async function handleWalkIn(e: React.FormEvent) {
     e.preventDefault();
     if (!walkName.trim()) return;
@@ -614,7 +684,7 @@ export default function CloudGatePage() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ScanLine className="w-5 h-5 text-rose-400" />
-                <h1 className="text-base font-extrabold">{t('ماسح التذاكر السحابي والذري', 'Atomic QR Gate Scanner')}</h1>
+                <h1 className="text-base font-extrabold">{t('ماسح التذاكر السحابي', 'Smart QR Gate Scanner')}</h1>
               </div>
               {cameraActive ? (
                 <button
@@ -657,7 +727,13 @@ export default function CloudGatePage() {
               className="space-y-3"
             >
               <label className="block text-xs font-semibold text-slate-300">
-                {t('امسح الكود بقارئ USB أو الصق توكن التذكرة (RTC1|...)', 'Scan via USB barcode reader or paste QR token (RTC1|...)')}
+                {lang === 'ar' ? (
+                  <>
+                    امسح الكود بقارئ USB أو الصق رمز التذكرة (<span dir="ltr" className="inline-block font-mono">RTC1|...</span>)
+                  </>
+                ) : (
+                  'Scan via USB barcode reader or paste QR token (RTC1|...)'
+                )}
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
@@ -676,7 +752,7 @@ export default function CloudGatePage() {
                   className="h-12 px-6 rounded-xl text-white text-sm font-bold shrink-0 disabled:opacity-60"
                   style={{ background: accent }}
                 >
-                  {scanning ? t('جاري الفحص...', 'Scanning...') : t('تحقق ودخول ذري', 'Verify & Admit')}
+                  {scanning ? t('جاري الفحص...', 'Scanning...') : t('تحقق وتأكيد الدخول', 'Verify & Admit')}
                 </button>
               </div>
             </form>
@@ -705,12 +781,12 @@ export default function CloudGatePage() {
                 {feedback.attendeeName && (
                   <div className="text-lg font-extrabold text-white">
                     {feedback.attendeeName}{' '}
-                    {feedback.ticketCode && <span className="font-mono text-sm opacity-80">({feedback.ticketCode})</span>}
+                    {feedback.ticketCode && <span dir="ltr" className="inline-block font-mono text-sm opacity-80">({feedback.ticketCode})</span>}
                   </div>
                 )}
                 <p className="text-xs opacity-90">{feedback.detail}</p>
                 {(feedback.previousGate || feedback.previousTime) && (
-                  <div className="text-xs font-mono pt-1 text-amber-200 tabular">
+                  <div className="text-xs font-sans pt-1 text-amber-200 tabular">
                     {t('الدخول السابق:', 'Previous Entry:')} {feedback.previousGate} • {feedback.previousTime}
                   </div>
                 )}
@@ -766,10 +842,22 @@ export default function CloudGatePage() {
                   >
                     <div className="min-w-0">
                       <span className="font-bold text-white">{s.fullName}</span>{' '}
-                      <span className="font-mono text-[11px] text-slate-400">({s.ticketCode})</span>
+                      <span dir="ltr" className="inline-block font-mono text-[11px] text-slate-400">({s.ticketCode})</span>
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono shrink-0 tabular">
-                      {s.gateName} • {new Date(s.scannedAt).toLocaleTimeString('ar-EG')}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-[11px] text-slate-400 font-sans tabular">
+                        {s.gateName} • {new Date(s.scannedAt).toLocaleTimeString('ar-EG')}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleUndoCheckin(s.id, s.ticketCode)}
+                        disabled={undoLoadingId === s.id}
+                        title={t('تراجع عن المسحة', 'Undo scan')}
+                        className="h-7 px-2 rounded-lg bg-white/10 hover:bg-rose-500/20 text-[11px] font-bold text-slate-200 hover:text-rose-200 inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>{t('تراجع', 'Undo')}</span>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -778,15 +866,79 @@ export default function CloudGatePage() {
           </div>
         </section>
 
-        {/* Right: Walk-in Express Desk */}
-        <section className="lg:col-span-5">
+        {/* Right: Forgot-Ticket Lookup + Walk-in Express Desk */}
+        <section className="lg:col-span-5 space-y-5">
+          {/* Forgot-Ticket Quick Search & Admit */}
+          <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Search className="w-4 h-4 text-sky-400" />
+              <h2 className="text-sm font-extrabold">
+                {t('بحث سريع للمسجلين (نسيان التذكرة)', 'Registered Attendee Lookup (Forgot Ticket)')}
+              </h2>
+            </div>
+            <form onSubmit={handleLookup} className="flex gap-2">
+              <input
+                value={lookupQuery}
+                onChange={(e) => setLookupQuery(e.target.value)}
+                placeholder={t('ابحث بالاسم أو الموبايل أو البريد أو الكود...', 'Name, phone, email, or code...')}
+                className="flex-1 h-10 px-3 rounded-xl bg-black/40 border border-white/15 text-xs text-white"
+              />
+              <button
+                type="submit"
+                disabled={lookupLoading}
+                className="h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shrink-0 disabled:opacity-60"
+              >
+                {lookupLoading ? t('بحث...', 'Searching...') : t('بحث', 'Find')}
+              </button>
+            </form>
+            {lookupResults.length > 0 && (
+              <div className="space-y-1.5 max-h-52 overflow-y-auto pt-1">
+                {lookupResults.map((a) => (
+                  <div
+                    key={a.id}
+                    className="p-2.5 rounded-xl bg-black/35 border border-white/10 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white truncate">{a.fullName}</div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        <span dir="ltr" className="inline-block font-mono">{a.ticketCode}</span>
+                        {a.phone ? (
+                          <>
+                            {' • '}
+                            <span dir="ltr" className="inline-block">{a.phone}</span>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                    {a.checkedIn ? (
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold shrink-0">
+                        {t('حضر بالفعل', 'Checked In')}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await submitToken(a.qrToken);
+                          handleLookup();
+                        }}
+                        className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shrink-0"
+                      >
+                        {t('تأكيد الدخول', 'Admit')}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-amber-400" />
               <h2 className="text-base font-extrabold">{t('تسجيل ودخول فوري على الباب (Walk-in)', 'Express Walk-in Registration')}</h2>
             </div>
             <p className="text-xs text-slate-400">
-              {t('للضيوف غير المسجلين مسبقاً: يُصدر تذكرة مشفرة ويسجل الدخول فوراً على نفس البوابة.', 'Registers door guests, generates HMAC token, and checks them in atomically.')}
+              {t('للضيوف غير المسجلين مسبقاً: يُصدر تذكرة مشفرة ويسجل الدخول فوراً على نفس البوابة.', 'Registers door guests, generates HMAC token, and admits them immediately.')}
             </p>
 
             <form onSubmit={handleWalkIn} className="space-y-3">

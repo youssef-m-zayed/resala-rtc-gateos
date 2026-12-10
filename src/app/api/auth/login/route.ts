@@ -3,11 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { getAdminSupabase } from '@/lib/supabase';
 import { logAudit } from '@/lib/realtime';
+import { hashApiKey } from '@/lib/crypto';
 import {
   ADMIN_COOKIE,
   checkRateLimit,
   getClientIp,
+  isFullAdminRole,
   signSessionToken,
+  type OrgRole,
 } from '@/lib/session';
 
 function safeEquals(a: string, b: string): boolean {
@@ -20,7 +23,7 @@ function safeEquals(a: string, b: string): boolean {
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`admin_login:${ip}`, 12, 60_000);
+    const rl = checkRateLimit(`admin_login:${ip}`, 15, 60_000);
     if (!rl.ok) {
       return NextResponse.json(
         { error: 'TOO_MANY_ATTEMPTS', retryAfter: rl.retryAfterSec },
@@ -32,7 +35,6 @@ export async function POST(req: NextRequest) {
     const mode = String(body.mode || 'code');
     const sb = getAdminSupabase();
 
-    // Resolve default organization
     const { data: org } = await sb
       .from('organizations')
       .select('id, name, slug')
@@ -43,55 +45,64 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'ORGANIZATION_NOT_CONFIGURED' }, { status: 500 });
     }
 
-    let role: 'super_admin' | 'event_admin' = 'super_admin';
+    let role: OrgRole = 'super_admin';
     let email = 'admin@resala-rtc.org';
     let name = 'Admin';
+    let memberId: string | undefined;
     const extraCookies: Array<{ name: string; value: string; options: Record<string, unknown> }> = [];
 
-    if (mode === 'supabase') {
+    if (mode === 'supabase' || mode === 'member') {
       const userEmail = String(body.email || '').trim().toLowerCase();
-      const password = String(body.password || '');
-      if (!userEmail || !password) {
+      const passwordOrPin = String(body.password || body.pin || '');
+      if (!userEmail || !passwordOrPin) {
         return NextResponse.json({ error: 'EMAIL_AND_PASSWORD_REQUIRED' }, { status: 400 });
-      }
-
-      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-      const supabaseKey =
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
-      const authClient = createServerClient(supabaseUrl, supabaseKey, {
-        cookies: {
-          getAll: () => req.cookies.getAll(),
-          setAll: (cookiesToSet) => {
-            cookiesToSet.forEach((c) => extraCookies.push(c));
-          },
-        },
-      });
-
-      const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
-        email: userEmail,
-        password,
-      });
-
-      if (authErr || !authData.user) {
-        return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
       }
 
       const { data: member } = await sb
         .from('organization_members')
-        .select('role, full_name, email')
+        .select('id, role, full_name, email, access_pin_hash')
         .eq('organization_id', org.id)
         .ilike('email', userEmail)
         .maybeSingle();
 
-      if (!member || !['super_admin', 'event_admin'].includes(member.role)) {
-        return NextResponse.json({ error: 'NOT_AN_ADMIN_MEMBER' }, { status: 403 });
+      if (!member) {
+        return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
       }
 
-      role = member.role as 'super_admin' | 'event_admin';
+      // Check personal access_pin_hash first, otherwise validate via Supabase Auth
+      const pinHashMatch =
+        Boolean(member.access_pin_hash) &&
+        safeEquals(hashApiKey(passwordOrPin), String(member.access_pin_hash));
+
+      if (!pinHashMatch) {
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+        const supabaseKey =
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+        const authClient = createServerClient(supabaseUrl, supabaseKey, {
+          cookies: {
+            getAll: () => req.cookies.getAll(),
+            setAll: (cookiesToSet) => {
+              cookiesToSet.forEach((c) => extraCookies.push(c));
+            },
+          },
+        });
+
+        const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
+          email: userEmail,
+          password: passwordOrPin,
+        });
+
+        if (authErr || !authData.user) {
+          return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
+        }
+      }
+
+      role = member.role as OrgRole;
       email = member.email;
       name = member.full_name || member.email;
+      memberId = member.id;
     } else {
       const accessCode = String(body.accessCode || '').trim();
       const expectedCode = process.env.ADMIN_ACCESS_CODE || 'RTC-ADMIN-2026';
@@ -107,20 +118,30 @@ export async function POST(req: NextRequest) {
       type: 'admin',
       role,
       organizationId: org.id,
+      memberId,
       email,
       name,
-      exp: Date.now() + 1000 * 60 * 60 * 12, // 12 hours
+      exp: Date.now() + 1000 * 60 * 60 * 12,
     });
 
     await logAudit({
       organizationId: org.id,
       actorRole: role,
-      action: 'admin.login',
-      detail: `Admin session started (${mode})`,
-      metadata: { ip, email },
+      action: 'staff.login',
+      detail: `Session started (${mode}) for ${email} [${role}]`,
+      metadata: { ip, email, role },
     });
 
-    const res = NextResponse.json({ ok: true, role, name, email, organizationId: org.id });
+    const redirectTo = isFullAdminRole(role) ? '/admin' : '/staff';
+    const res = NextResponse.json({
+      ok: true,
+      role,
+      name,
+      email,
+      memberId,
+      organizationId: org.id,
+      redirectTo,
+    });
     res.cookies.set(ADMIN_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',

@@ -28,6 +28,9 @@ export interface AdminEvent {
   email_subject_template?: string | null;
   email_body_template?: string | null;
   whatsapp_template?: string | null;
+  live_announcement?: string | null;
+  projector_show_counts?: boolean;
+  social_share_template?: string | null;
 }
 
 export interface AdminCertificate {
@@ -141,7 +144,12 @@ export interface AdminTeamMember {
   id: string;
   email: string;
   full_name: string | null;
-  role: 'super_admin' | 'event_admin' | 'gate_staff' | 'cert_officer';
+  role: 'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team';
+  committee?: string | null;
+  assigned_zone?: string | null;
+  shift_start?: string | null;
+  shift_end?: string | null;
+  shift_checked_in_at?: string | null;
   created_at: string;
 }
 

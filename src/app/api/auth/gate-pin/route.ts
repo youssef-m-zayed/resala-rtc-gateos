@@ -5,6 +5,7 @@ import { logAudit } from '@/lib/realtime';
 import { resolvePublicEvent } from '@/lib/admin-helpers';
 import {
   GATE_COOKIE,
+  GATE_LOCKED_COOKIE,
   checkRateLimit,
   getClientIp,
   getGateOrAdminFromRequest,
@@ -19,6 +20,9 @@ function safeEquals(a: string, b: string): boolean {
 }
 
 export async function GET(req: NextRequest) {
+  if (req.cookies.get(GATE_LOCKED_COOKIE)?.value === '1') {
+    return NextResponse.json({ authenticated: false, locked: true }, { status: 401 });
+  }
   const session = await getGateOrAdminFromRequest(req);
   if (!session) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
@@ -118,6 +122,7 @@ export async function POST(req: NextRequest) {
       path: '/',
       maxAge: 60 * 60 * 18,
     });
+    res.cookies.set(GATE_LOCKED_COOKIE, '', { path: '/', maxAge: 0 });
     return res;
   } catch (err: unknown) {
     return NextResponse.json(

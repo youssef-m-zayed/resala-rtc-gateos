@@ -19,7 +19,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-cairo)', 'var(--font-inter)', 'Cairo', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-jetbrains)', 'JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        mono: ['var(--font-jetbrains-mono)', 'var(--font-cairo)', 'JetBrains Mono', 'Cairo', 'sans-serif'],
       },
     },
   },

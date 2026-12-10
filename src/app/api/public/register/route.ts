@@ -28,6 +28,10 @@ export async function POST(req: NextRequest) {
     const major = body.major ? String(body.major).trim() : null;
     const volunteerInterest = Boolean(body.volunteerInterest);
     const eventRef = body.eventId || body.eventSlug || null;
+    const rawRef = String(body.ref || body.utmSource || '').trim();
+    const resolvedSource = rawRef
+      ? `ref:${rawRef.replace(/[^a-zA-Z0-9_\u0621-\u064A-]/g, '').slice(0, 40)}`
+      : 'public_reg';
 
     if (fullName.length < 3) {
       return NextResponse.json({ error: 'يرجى كتابة الاسم الثلاثي على الأقل' }, { status: 400 });
@@ -45,12 +49,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'التسجيل الذاتي مغلق حالياً لهذه الفعالية' }, { status: 403 });
     }
 
-    // Check existing attendee by phone or email to prevent duplicates
     let existingAtt = null;
     if (cleanPhone && cleanPhone.length >= 8) {
       const { data } = await sb
         .from('attendees')
-        .select('id, ticket_code, full_name, category, major')
+        .select('id, ticket_code, full_name, category, major, tags')
         .eq('event_id', ev.id)
         .or(`primary_phone.eq.${cleanPhone},phones.cs.${JSON.stringify([cleanPhone])}`)
         .limit(1);
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest) {
     if (!existingAtt && cleanEmail && cleanEmail.includes('@')) {
       const { data } = await sb
         .from('attendees')
-        .select('id, ticket_code, full_name, category, major')
+        .select('id, ticket_code, full_name, category, major, tags')
         .eq('event_id', ev.id)
         .or(`primary_email.eq.${cleanEmail},emails.cs.${JSON.stringify([cleanEmail])}`)
         .limit(1);
@@ -68,9 +71,22 @@ export async function POST(req: NextRequest) {
 
     let attendee = existingAtt;
     let alreadyRegistered = true;
+    let waitlist = Boolean(
+      existingAtt && Array.isArray(existingAtt.tags) && existingAtt.tags.includes('waitlist')
+    );
 
     if (!attendee) {
       alreadyRegistered = false;
+      const { count: currentCount } = await sb
+        .from('attendees')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_id', ev.id);
+
+      waitlist = (currentCount || 0) >= Math.max(1, ev.capacity || 1000);
+      const baseTags = [resolvedSource];
+      if (volunteerInterest) baseTags.push('volunteer_opt_in');
+      if (waitlist) baseTags.push('waitlist');
+
       const ticketCode = `RTC-R${crypto.randomInt(100, 999)}${Date.now().toString().slice(-3)}`;
       const { data: inserted, error: insErr } = await sb
         .from('attendees')
@@ -85,10 +101,10 @@ export async function POST(req: NextRequest) {
           phones: cleanPhone ? [cleanPhone] : [],
           category,
           major,
-          source: 'public_reg',
-          tags: volunteerInterest ? ['public_reg', 'volunteer_opt_in'] : ['public_reg'],
+          source: resolvedSource,
+          tags: baseTags,
         })
-        .select('id, ticket_code, full_name, category, major')
+        .select('id, ticket_code, full_name, category, major, tags')
         .single();
 
       if (insErr || !inserted) {
@@ -100,8 +116,8 @@ export async function POST(req: NextRequest) {
         organizationId: ev.organization_id,
         eventId: ev.id,
         actorRole: 'public_user',
-        action: 'public.registered',
-        detail: `Self-registered ${attendee.full_name} (${attendee.ticket_code})`,
+        action: waitlist ? 'public.waitlisted' : 'public.registered',
+        detail: `${waitlist ? 'Waitlisted' : 'Self-registered'} ${attendee.full_name} (${attendee.ticket_code}) [${resolvedSource}]`,
       });
 
       await dispatchBranchWebhook(
@@ -111,14 +127,14 @@ export async function POST(req: NextRequest) {
           ticketCode: attendee.ticket_code,
           fullName: attendee.full_name,
           category: attendee.category,
-          source: 'public_reg',
+          source: resolvedSource,
+          waitlist,
           volunteerInterest,
         },
         ev.organization_id
       );
 
-      // Best-effort automatic confirmation email if an email sender pool exists
-      if (cleanEmail && cleanEmail.includes('@')) {
+      if (cleanEmail && cleanEmail.includes('@') && !waitlist) {
         await dispatchEmailForTarget({
           event: ev,
           attendee,
@@ -134,6 +150,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         alreadyRegistered,
+        waitlist,
         event: {
           id: ev.id,
           slug: ev.slug,
@@ -143,6 +160,7 @@ export async function POST(req: NextRequest) {
           venue: ev.venue,
           accent: ev.accent_color || '#BE123C',
           logoUrl: ev.logo_url || null,
+          socialShareTemplate: ev.social_share_template || null,
         },
         attendee: {
           name: attendee.full_name,

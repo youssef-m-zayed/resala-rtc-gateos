@@ -2,11 +2,22 @@ import type { NextRequest } from 'next/server';
 
 export const ADMIN_COOKIE = 'gateos_admin_session';
 export const GATE_COOKIE = 'gateos_gate_session';
+export const GATE_LOCKED_COOKIE = 'gateos_gate_locked';
+
+export type OrgRole =
+  | 'super_admin'
+  | 'event_admin'
+  | 'pr_coordinator'
+  | 'logistics_lead'
+  | 'gate_staff'
+  | 'cert_officer'
+  | 'media_team';
 
 export interface AdminSessionPayload {
   type: 'admin';
-  role: 'super_admin' | 'event_admin';
+  role: OrgRole;
   organizationId: string;
+  memberId?: string;
   email: string;
   name: string;
   exp: number;
@@ -22,6 +33,28 @@ export interface GateSessionPayload {
 }
 
 export type SessionPayload = AdminSessionPayload | GateSessionPayload;
+
+export function isFullAdminRole(role: string): boolean {
+  return role === 'super_admin' || role === 'event_admin';
+}
+
+export function canAccessScopedApi(role: OrgRole, pathname: string): boolean {
+  if (isFullAdminRole(role)) return true;
+  if (pathname.startsWith('/api/staff')) return true;
+  if (pathname.startsWith('/api/admin/pr')) {
+    return role === 'pr_coordinator' || role === 'media_team';
+  }
+  if (pathname.startsWith('/api/admin/ops')) {
+    return role === 'logistics_lead';
+  }
+  if (pathname.startsWith('/api/certificates/')) {
+    return role === 'cert_officer';
+  }
+  if (pathname === '/api/checkin' || pathname.startsWith('/api/checkin/') || pathname.startsWith('/api/gate/')) {
+    return role === 'gate_staff' || role === 'logistics_lead';
+  }
+  return false;
+}
 
 function getSessionSecret(): string {
   return (
@@ -84,21 +117,30 @@ export async function verifySessionToken<T extends SessionPayload>(
   }
 }
 
-export async function getAdminSessionFromRequest(req: NextRequest): Promise<AdminSessionPayload | null> {
+/** Returns any authenticated staff/admin member session */
+export async function getStaffSessionFromRequest(req: NextRequest): Promise<AdminSessionPayload | null> {
   const token = req.cookies.get(ADMIN_COOKIE)?.value;
   return verifySessionToken<AdminSessionPayload>(token, 'admin');
+}
+
+/** Strict full-admin session check (super_admin | event_admin only) */
+export async function getAdminSessionFromRequest(req: NextRequest): Promise<AdminSessionPayload | null> {
+  const sess = await getStaffSessionFromRequest(req);
+  if (!sess || !isFullAdminRole(sess.role)) return null;
+  return sess;
 }
 
 export async function getGateOrAdminFromRequest(
   req: NextRequest
 ): Promise<AdminSessionPayload | GateSessionPayload | null> {
-  const admin = await getAdminSessionFromRequest(req);
-  if (admin) return admin;
+  const staff = await getStaffSessionFromRequest(req);
+  if (staff && (isFullAdminRole(staff.role) || staff.role === 'gate_staff' || staff.role === 'logistics_lead')) {
+    return staff;
+  }
   const gateToken = req.cookies.get(GATE_COOKIE)?.value;
   return verifySessionToken<GateSessionPayload>(gateToken, 'gate');
 }
 
-// Lightweight sliding-window rate limiter per IP/route
 const buckets = new Map<string, number[]>();
 
 export function checkRateLimit(
@@ -120,7 +162,6 @@ export function checkRateLimit(
   timestamps.push(now);
   buckets.set(key, timestamps);
 
-  // Prevent unbounded memory growth
   if (buckets.size > 5000) {
     for (const [k, list] of buckets.entries()) {
       if (!list.some((t) => t > windowStart)) buckets.delete(k);

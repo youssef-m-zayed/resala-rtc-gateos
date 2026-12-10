@@ -399,7 +399,7 @@ export function TicketsStudioTab({
           <div>
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <Send className="w-4 h-4 text-[#BE123C]" />
-              <span>{t('محرك الإرسال الجماعي المتدرج (Bulk Queue Engine 800+)', 'Chunked Bulk Email & Campaign Dispatcher')}</span>
+              <span>{t('محرك الإرسال الجماعي المتدرج على دفعات', 'Chunked Bulk Email & Campaign Dispatcher')}</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {t(
@@ -513,7 +513,7 @@ export function TicketsStudioTab({
               onChange={(e) => setEmailSubjectTpl(e.target.value)}
               className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
             />
-            <div className="text-[10px] font-mono text-slate-400">
+            <div className="text-[10px] font-mono text-slate-400" dir="ltr">
               Vars: {'{{name}} {{code}} {{event}} {{date}} {{venue}} {{claimUrl}} {{serial}} {{verifyUrl}}'}
             </div>
           </div>
@@ -535,10 +535,10 @@ export function TicketsStudioTab({
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-extrabold">{runningCampaign.title} — {runningCampaign.status}</span>
-              <div className="flex items-center gap-2 font-mono tabular">
-                <span className="text-emerald-600">{t('نجح:', 'Sent:')} {runningCampaign.sent_count}</span>
-                <span className="text-rose-600">{t('فشل:', 'Failed:')} {runningCampaign.failed_count}</span>
-                <span className="text-slate-500">{t('تخطي:', 'Skipped:')} {runningCampaign.skipped_count}</span>
+              <div className="flex items-center gap-2 font-sans tabular">
+                <span className="text-emerald-600 font-bold">{t('نجح:', 'Sent:')} {runningCampaign.sent_count}</span>
+                <span className="text-rose-600 font-bold">{t('فشل:', 'Failed:')} {runningCampaign.failed_count}</span>
+                <span className="text-slate-500 font-bold">{t('تخطي:', 'Skipped:')} {runningCampaign.skipped_count}</span>
                 {runningCampaign.status !== 'completed' && runningCampaign.status !== 'cancelled' && (
                   <button
                     type="button"
@@ -647,7 +647,9 @@ export function TicketsStudioTab({
               <div className="border-b border-slate-200 dark:border-white/10 pb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-base text-slate-900 dark:text-white">{selected.full_name}</div>
-                  <div className="font-mono text-xs text-slate-500">{selected.ticket_code} • {selected.category}</div>
+                  <div className="font-sans text-xs text-slate-500">
+                    <span className="font-mono" dir="ltr">{selected.ticket_code}</span> • {selected.category}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {event && (
@@ -674,7 +676,7 @@ export function TicketsStudioTab({
                       <span>PNG</span>
                     </button>
                   )}
-                  <span className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-mono">
+                  <span className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 font-sans font-bold">
                     {selected.ticket_sent_at ? t('مُرسلة مسبقاً ✓', 'Sent ✓') : t('لم تُرسل بعد', 'Pending')}
                   </span>
                 </div>
@@ -788,7 +790,7 @@ export function TicketsStudioTab({
       <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold">{t('سجل تسليم البريد الإلكتروني وتشخيص الأخطاء (Email Outbox)', 'Email Delivery Outbox & Diagnostics')}</h3>
-          <span className="text-xs text-slate-500 font-mono tabular">
+          <span className="text-xs text-slate-500 font-sans tabular">
             {t('آخر', 'Latest')} {emailLogs.length} {t('محاولة', 'attempt(s)')}
           </span>
         </div>
@@ -830,7 +832,7 @@ export function TicketsStudioTab({
                     <td className="py-2.5 px-4 text-[11px] text-slate-500 max-w-xs truncate">
                       {log.error_detail || log.subject}
                     </td>
-                    <td className="py-2.5 px-4 text-end font-mono text-[11px] text-slate-400 tabular">
+                    <td className="py-2.5 px-4 text-end font-sans text-[11px] text-slate-400 tabular">
                       {new Date(log.sent_at || log.created_at).toLocaleString('ar-EG')}
                     </td>
                   </tr>

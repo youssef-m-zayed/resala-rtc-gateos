@@ -15,16 +15,27 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       const res = await page.goto(path);
       expect(res?.status()).toBeLessThan(400);
       await expect(page.locator('h1')).toBeVisible();
+      const bodyText = await page.locator('body').innerText();
+      expect(bodyText).not.toMatch(/[▯□\u25AF\u25A1]/);
     }
+
+    // /projector hides attendance counts by default
+    await page.goto('/projector');
+    await expect(page.getByTestId('projector-counts-card')).toHaveCount(0);
+    const projState = await (await request.get('/api/projector/state')).json();
+    expect(projState.showCounts).toBe(false);
+    expect(projState.totalCheckedIn).toBeNull();
   });
 
   test('Tailwind CSS and fonts are actively applied on /login, /claim, /gate, and /admin', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
 
-    // 1. Check /login computed styles
+    // 1. Check /login computed styles & security hardening (no hardcoded secret in placeholder)
     await page.goto('/login');
     await expect(page.locator('button[type="submit"]')).toBeVisible();
+    const loginPlaceholder = await page.locator('input[type="password"]').getAttribute('placeholder');
+    expect(loginPlaceholder || '').not.toContain('RTC-ADMIN-2026');
     const loginStyles = await page.evaluate(() => {
       const bodyCs = getComputedStyle(document.body);
       const submitBtn = document.querySelector('button[type="submit"]');
@@ -170,18 +181,30 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       expect(att).toBeTruthy();
       createdAttendeeId = att.id;
 
-      // 3. Claim Boarding Pass on /claim UI using Egyptian 010 phone format
+      // 3. Claim Boarding Pass on /claim UI with 2FA protection & Viral Card without QR
       const publicCtx = await browser.newContext();
       const claimPage = await publicCtx.newPage();
       await claimPage.goto('/claim');
       await claimPage.getByPlaceholder('010xxxxxxxx / name@email.com / RTC-1001').fill(testPhone);
+      await claimPage.locator('input').nth(1).fill('WrongVerifier');
+      await claimPage.locator('button[type="submit"]').click();
+      await expect(claimPage.locator('[role="alert"]')).toBeVisible({ timeout: 10_000 });
+      await expect(claimPage.getByTestId('claimed-qr-token')).toHaveCount(0);
+
+      await claimPage.locator('input').nth(1).fill(testPhone.slice(-4));
       await claimPage.locator('button[type="submit"]').click();
 
       const tokenBox = claimPage.getByTestId('claimed-qr-token');
       await expect(tokenBox).toBeVisible({ timeout: 15_000 });
       const qrToken = (await tokenBox.innerText()).trim();
       expect(qrToken.startsWith(`RTC1|${eventId}|`)).toBeTruthy();
-      await expect(claimPage.locator('canvas')).toBeVisible();
+      await expect(claimPage.locator('canvas')).toHaveCount(2);
+
+      // Viral "I'm Attending" section must NOT contain raw ticket QR token
+      const viralSection = claimPage.getByTestId('viral-attending-section');
+      await expect(viralSection).toBeVisible();
+      const viralText = await viralSection.innerText();
+      expect(viralText).not.toContain('RTC1|');
 
       // 4. Gate Check-in (200 OK -> 409 Anti-Passback -> 403 Forged)
       const gateCtx = await browser.newContext();
@@ -207,6 +230,14 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       await scanInput.fill(`RTC1|${eventId}|${att.ticket_code}|0000000000000000`);
       await gatePage.locator('button[type="submit"]').first().click();
       await expect(gatePage.getByTestId('gate-feedback-error')).toBeVisible({ timeout: 15_000 });
+
+      // 4d. Forgot-Ticket Lookup confirms check-in status
+      const lookupRes = await gateCtx.request.get(
+        `/api/gate/lookup?eventId=${encodeURIComponent(eventId)}&q=${encodeURIComponent(testPhone.slice(-6))}`
+      );
+      expect(lookupRes.ok()).toBeTruthy();
+      const lookupJson = await lookupRes.json();
+      expect(lookupJson.attendees.some((a: { id: string; checkedIn: boolean }) => a.id === createdAttendeeId && a.checkedIn)).toBeTruthy();
       await gateCtx.close();
 
       // 5. Issue Certificate -> /verify Valid
@@ -390,6 +421,108 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       if (apiKeyId) await adminCtx.request.delete(`/api/admin/api-keys?id=${apiKeyId}`).catch(() => {});
       if (manualAttendeeId) await adminCtx.request.delete(`/api/admin/attendees/${manualAttendeeId}`).catch(() => {});
       if (regAttendeeId) await adminCtx.request.delete(`/api/admin/attendees/${regAttendeeId}`).catch(() => {});
+      await adminCtx.close();
+    }
+  });
+
+  test('Wave A: Organizer /staff workspace, /speaker/[token] self-service portal, and Gate PIN Lock isolation', async ({
+    browser,
+  }) => {
+    const runId = Date.now().toString();
+    const adminCtx = await browser.newContext();
+    const adminPage = await adminCtx.newPage();
+
+    let organizerId = '';
+    let speakerId = '';
+    const staffEmail = `org.e2e.${runId}@resala.org`;
+    const staffPin = '776655';
+
+    try {
+      await adminPage.goto('/login');
+      await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
+      await adminPage.locator('button[type="submit"]').click();
+      await adminPage.waitForURL('**/admin');
+
+      const ov = await (await adminCtx.request.get('/api/admin/overview')).json();
+      const eventId = ov.event.id as string;
+
+      // 1. Create Personal Organizer Account -> Login to /staff -> Shift Check-in + RBAC Check
+      const teamRes = await adminCtx.request.post('/api/admin/team', {
+        data: {
+          fullName: `PR Coord ${runId.slice(-4)}`,
+          email: staffEmail,
+          role: 'pr_coordinator',
+          committee: 'PR Team',
+          assignedZone: 'Speaker Lounge',
+          shiftStart: '09:00',
+          shiftEnd: '17:00',
+          personalPin: staffPin,
+        },
+      });
+      expect(teamRes.status()).toBe(201);
+      organizerId = (await teamRes.json()).member.id;
+
+      const staffCtx = await browser.newContext();
+      const staffPage = await staffCtx.newPage();
+      await staffPage.goto('/login');
+      await staffPage.getByRole('button', { name: /Organizer|حساب المنظم/ }).click();
+      await staffPage.locator('input[type="email"]').fill(staffEmail);
+      await staffPage.locator('input[type="password"]').fill(staffPin);
+      await staffPage.locator('button[type="submit"]').click();
+      await staffPage.waitForURL('**/staff');
+      await expect(staffPage.locator('body')).toContainText(`PR Coord ${runId.slice(-4)}`);
+
+      // Staff cannot read Super Admin full overview, CAN access scoped PR API
+      expect((await staffCtx.request.get('/api/admin/overview')).status()).toBe(403);
+      expect((await staffCtx.request.get('/api/admin/pr')).ok()).toBeTruthy();
+      await staffCtx.close();
+
+      // 2. Create Speaker via PR API -> Self-Service Portal /speaker/[token]
+      const spRes = await adminCtx.request.post('/api/admin/pr', {
+        data: {
+          eventId,
+          kind: 'speaker',
+          fullName: `Dr. E2E Speaker ${runId.slice(-4)}`,
+          title: 'Engineering Director',
+          organizationName: 'Resala Tech',
+          assignedPrName: 'Sara PR',
+        },
+      });
+      expect(spRes.status()).toBe(201);
+      const spJson = await spRes.json();
+      speakerId = spJson.speaker.id;
+      const selfToken = spJson.speaker.self_service_token as string;
+      expect(selfToken).toBeTruthy();
+
+      const spCtx = await browser.newContext();
+      const spPage = await spCtx.newPage();
+      await spPage.goto(`/speaker/${selfToken}`);
+      await expect(spPage.locator('h1')).toBeVisible();
+      await expect(spPage.locator('input').first()).toHaveValue(`Dr. E2E Speaker ${runId.slice(-4)}`);
+      const spPatch = await spCtx.request.patch(`/api/speaker/${selfToken}`, {
+        data: {
+          bio: 'Updated self-service bio via E2E',
+          slides_url: 'https://example.com/slides.pdf',
+          tech_requirements: 'Dual HDMI + Handheld Mic',
+        },
+      });
+      expect(spPatch.ok()).toBeTruthy();
+      const spUpdated = await spPatch.json();
+      expect(spUpdated.speaker.status).toBe('slides_received');
+      await spCtx.close();
+
+      // 3. Admin session locking /gate respects GATE_LOCKED_COOKIE
+      await adminPage.goto('/gate');
+      await expect(adminPage.getByPlaceholder('RTC1|...')).toBeVisible();
+      await adminPage.getByRole('button', { name: /Lock|قفل PIN/ }).click();
+      await expect(adminPage.locator('input[type="password"]')).toBeVisible({ timeout: 10_000 });
+      await adminPage.reload();
+      await expect(adminPage.locator('input[type="password"]')).toBeVisible({ timeout: 10_000 });
+      const lockStatus = await adminCtx.request.get('/api/auth/gate-pin');
+      expect(lockStatus.status()).toBe(401);
+    } finally {
+      if (speakerId) await adminCtx.request.delete(`/api/admin/pr?kind=speaker&id=${speakerId}`).catch(() => {});
+      if (organizerId) await adminCtx.request.delete(`/api/admin/team?id=${organizerId}`).catch(() => {});
       await adminCtx.close();
     }
   });

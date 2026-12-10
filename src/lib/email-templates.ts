@@ -161,7 +161,7 @@ export function buildExecutiveEmailHtml(params: {
         ${certBlock}
         ${claimCta}
         <div style="margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">
-          GateOS Enterprise Cloud — التوقيع التشفيري HMAC-SHA256 يحمي هذا التصريح من التكرار أو التزوير.
+          منصة إدارة وتوثيق فعاليات جمعية رسالة RTC — التوقيع التشفيري HMAC-SHA256 يحمي هذا التصريح من التكرار أو التزوير.
         </div>
       </div>
     </div>

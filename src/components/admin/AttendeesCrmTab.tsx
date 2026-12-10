@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import {
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -393,7 +395,7 @@ export function AttendeesCrmTab({
               className="h-10 px-4 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Upload className="w-4 h-4" />
-              <span>{t('استيراد CSV (800+)', 'Import CSV')}</span>
+              <span>{t('استيراد CSV', 'Import CSV')}</span>
             </button>
           </div>
         </div>
@@ -560,8 +562,8 @@ export function AttendeesCrmTab({
                         </button>
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-slate-900 dark:text-white tabular">{att.ticket_code}</div>
-                        <div className="text-[10px] font-mono text-slate-400">{att.source || (att.walk_in ? 'walk_in' : 'csv')}</div>
+                        <div className="font-mono font-bold text-slate-900 dark:text-white tabular" dir="ltr">{att.ticket_code}</div>
+                        <div className="text-[10px] font-sans text-slate-400" dir="ltr">{att.source || (att.walk_in ? 'walk_in' : 'csv')}</div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-slate-900 dark:text-white">{att.full_name}</div>
@@ -596,7 +598,7 @@ export function AttendeesCrmTab({
                             <span className="text-slate-400">{t('لم يحضر', 'Pending')}</span>
                           )}
                         </div>
-                        <div className="text-[10px] font-mono">
+                        <div className="text-[10px] font-sans">
                           {att.ticket_sent_at ? (
                             <span className="text-sky-600 dark:text-sky-400">✉ {t('أُرسلت', 'Sent')}</span>
                           ) : (
@@ -632,17 +634,21 @@ export function AttendeesCrmTab({
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+                aria-label={t('السابق', 'Previous')}
+                className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40 inline-flex items-center gap-1"
               >
-                {t('السابق', 'Prev')}
+                <ChevronRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
+                <span>{t('السابق', 'Prev')}</span>
               </button>
               <button
                 type="button"
                 disabled={safePage >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40"
+                aria-label={t('التالي', 'Next')}
+                className="h-8 px-3 rounded-lg border border-slate-200 dark:border-white/10 font-bold disabled:opacity-40 inline-flex items-center gap-1"
               >
-                {t('التالي', 'Next')}
+                <span>{t('التالي', 'Next')}</span>
+                <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
               </button>
             </div>
           </div>
@@ -758,8 +764,8 @@ export function AttendeesCrmTab({
                 <span>{t('اختر ملف CSV / TSV', 'Choose CSV / TSV File')}</span>
                 <input type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={handleFileUpload} />
               </label>
-              <span className="text-[11px] text-slate-500">
-                {t('يدعم UTF-8 BOM والعناوين العربية/الإنجليزية والرفع على دفعات 200 صف.', 'Supports UTF-8 BOM, Arabic/English headers, and 200-row batching.')}
+              <span className="text-[11px] font-sans text-slate-500">
+                {t('يدعم UTF-8 BOM والعناوين العربية والإنجليزية والرفع على دفعات.', 'Supports UTF-8 BOM, Arabic/English headers, and batching.')}
               </span>
             </div>
 
@@ -768,8 +774,8 @@ export function AttendeesCrmTab({
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
               dir="ltr"
-              placeholder={'Name,Email,Phone,Category,Major\nأحمد علي,ahmed@test.com,+201012345678,طالب جامعي,هندسة'}
-              className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono"
+              placeholder={'Name,Email,Phone,Category,Major\nAhmed Ali,ahmed@test.com,+201012345678,Student,Engineering'}
+              className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-sans tabular"
             />
 
             {preview.rows.length > 0 && (
@@ -910,7 +916,7 @@ export function AttendeesCrmTab({
                 </div>
                 <div>
                   <label className="block font-bold mb-1">{t('المصدر', 'Source')}</label>
-                  <div className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center font-mono text-slate-500">
+                  <div className="h-10 px-3 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center font-sans text-slate-500" dir="ltr">
                     {activeDrawer.source || 'csv'}
                   </div>
                 </div>
