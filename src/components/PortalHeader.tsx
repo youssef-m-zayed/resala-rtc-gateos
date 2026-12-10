@@ -21,10 +21,10 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
 
   return (
     <header className="h-14 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-3 min-w-0 flex-1 max-w-xs overflow-hidden">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0">
           <span
-            className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center"
+            className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center shrink-0"
             style={{ background: accent }}
           >
             RTC
@@ -35,7 +35,7 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
         </Link>
       </div>
 
-      <nav aria-label="Primary" className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/70 dark:border-white/10">
+      <nav aria-label="Primary" className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/70 dark:border-white/10 shrink-0">
         {links.map((item) => {
           const active = pathname === item.href;
           return (

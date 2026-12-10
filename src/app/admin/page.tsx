@@ -204,7 +204,7 @@ export default function AdminConsolePage() {
             <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
               {ev?.name || t('لوحة التحكم السحابية', 'GateOS Admin Console')}
             </h1>
-            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono text-[11px] text-slate-600 dark:text-slate-300 tabular">
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono text-[11px] text-slate-600 dark:text-slate-300 tabular whitespace-nowrap shrink-0">
               {ev?.event_date}
             </span>
           </div>
