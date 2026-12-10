@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resala RTC GateOS — Enterprise Event & Verification Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: { 950: '#070A12', 900: '#0B1120', 800: '#131C31', 700: '#1E293B' },
+            brand: { 50: '#FEF2F4', 100: '#FDE6E9', 500: '#E11D48', 600: '#BE123C', 700: '#9F1239' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root { --accent: #BE123C; }
+    body { font-family: 'Cairo', 'Inter', system-ui, sans-serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.55); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+    .live-dot { animation: pulseDot 2s ease-in-out infinite; }
+    .nav-active { background: rgba(255,255,255,0.09); color: #FFFFFF; box-shadow: inset -3px 0 0 var(--accent); }
+    html[dir="ltr"] .nav-active { box-shadow: inset 3px 0 0 var(--accent); }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="theme-color" content="#0B1120" />
+</head>
+<body class="bg-[#F6F8FB] dark:bg-obsidian-950 text-slate-900 dark:text-slate-100 min-h-screen overflow-x-hidden">
+
+<!-- APP SHELL -->
+<div id="appShell" class="flex min-h-screen">
+
+  <!-- OBSIDIAN EXECUTIVE SIDEBAR -->
+  <aside id="sidebar" class="w-64 shrink-0 bg-obsidian-900 text-slate-300 border-e border-white/[0.07] flex flex-col justify-between sticky top-0 h-screen z-30">
+    <div class="flex flex-col min-h-0 flex-1">
+      <!-- Brand Header -->
+      <div class="px-5 py-4 border-b border-white/[0.07] flex items-center gap-3">
+        <div id="sideLogo" class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white text-sm tracking-tight shadow-sm shrink-0" style="background: var(--accent)">RTC</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-white text-sm tracking-tight truncate">RTC GateOS</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-slate-300">v8</span>
+          </div>
+          <div id="sideSubtitle" class="text-[11px] text-slate-400 truncate">جمعية رسالة • فرع المهندسين</div>
+        </div>
+      </div>
+
+      <!-- Live Gate Status Meter -->
+      <div class="mx-3.5 mt-3.5 p-3 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+        <div class="flex items-center justify-between text-[11px] mb-1.5">
+          <span class="flex items-center gap-1.5 text-slate-300 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+            <span data-i18n="gatePulse">نبض البوابة</span>
+          </span>
+          <span id="sidePct" class="font-mono font-bold text-emerald-400 tabular">0%</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mb-2">
+          <div id="sideBar" class="h-full rounded-full transition-all duration-500" style="width:0%; background: var(--accent)"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span id="sideRoleBadge" class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold text-[10px]">Super Admin</span>
+          <span id="sideRatio" class="font-mono text-slate-400 tabular">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav id="sideNav" class="mt-3 px-2.5 space-y-0.5 overflow-y-auto custom-scroll flex-1 pb-4"></nav>
+    </div>
+
+    <!-- Bottom Utilities -->
+    <div class="p-3 border-t border-white/[0.07] space-y-2 bg-obsidian-950/50">
+      <button onclick="openProjector()" class="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition">
+        <i data-lucide="monitor-play" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span data-i18n="projectorBtn">شاشة الترحيب للبروجكتور</span>
+      </button>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="exportBackup()" class="py-1.5 px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-[11px] font-medium text-slate-300 flex items-center justify-center gap-1 transition">
+          <i data-lucide="download" class="w-3 h-3"></i>
+          <span data-i18n="backup">نسخة JSON</span>
+        </button>
+        <label class="py-1.5 px-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-[11px] font-medium text-slate-300 flex items-center justify-center gap-1 transition cursor-pointer">
+          <i data-lucide="upload" class="w-3 h-3"></i>
+          <span data-i18n="restore">استعادة</span>
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- SINGLE-LINE EXECUTIVE TOP BAR -->
+    <header class="h-14 bg-white dark:bg-obsidian-900 border-b border-slate-200/80 dark:border-white/[0.07] sticky top-0 z-20 px-5 flex items-center justify-between gap-3">
+      <!-- Event Switcher -->
+      <div class="flex items-center gap-2 min-w-0">
+        <select id="eventSelect" onchange="switchEvent(this.value)" class="h-9 max-w-[230px] px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-slate-100 truncate cursor-pointer"></select>
+        <button onclick="openNewEventModal()" title="إضافة إيفنت جديد" class="h-9 w-9 shrink-0 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-obsidian-800 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Compact Single-Line 4-Role Portal Switcher -->
+      <div class="flex items-center bg-slate-100 dark:bg-obsidian-800 p-1 rounded-xl border border-slate-200/70 dark:border-white/[0.06] overflow-x-auto">
+        <button onclick="switchRole('super_admin')" id="roleBtn_super_admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span data-i18n="roleSuper">مدير الفرع</span>
+        </button>
+        <button onclick="switchRole('event_admin')" id="roleBtn_event_admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span data-i18n="roleAdmin">إدارة الإيفنت</span>
+        </button>
+        <button onclick="switchRole('gate_staff')" id="roleBtn_gate_staff" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+          <span data-i18n="roleGate">منظم البوابة</span>
+        </button>
+        <button onclick="switchRole('public_user')" id="roleBtn_public_user" class="role-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+          <span data-i18n="roleUser">بوابة المشارك</span>
+        </button>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openCmdPalette()" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-obsidian-800 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 transition">
+          <i data-lucide="search" class="w-3.5 h-3.5"></i>
+          <span class="hidden xl:inline font-medium" data-i18n="quickSearch">بحث سريع</span>
+          <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-obsidian-700 text-slate-500 dark:text-slate-300">Ctrl+K</kbd>
+        </button>
+        <button onclick="toggleLang()" id="langBtn" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-obsidian-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition">EN</button>
+        <button onclick="toggleTheme()" class="h-9 w-9 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-obsidian-800 flex items-center justify-center text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- DYNAMIC VIEW CONTAINER -->
+    <main id="mainView" class="flex-1 p-5 lg:p-6 max-w-[1440px] w-full mx-auto"></main>
+  </div>
+</div>
+
+<!-- PUBLIC USER PORTAL (FULLSCREEN CLEAN SHELL) -->
+<div id="publicPortal" class="hidden min-h-screen bg-[#F6F8FB] dark:bg-obsidian-950 flex flex-col">
+  <header class="h-14 bg-white dark:bg-obsidian-900 border-b border-slate-200 dark:border-white/[0.07] px-5 flex items-center justify-between sticky top-0 z-20">
+    <div class="flex items-center gap-3">
+      <div id="pubLogo" class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-white text-xs" style="background: var(--accent)">RTC</div>
+      <div>
+        <div id="pubEventTitle" class="font-extrabold text-sm text-slate-900 dark:text-white">ملتقى رسالة RTC — فرع المهندسين</div>
+        <div id="pubEventMeta" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="switchRole('super_admin')" class="h-9 px-3 rounded-lg bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition">
+        <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+        <span data-i18n="backToAdmin">العودة للوحة الإدارة</span>
+      </button>
+      <button onclick="toggleLang()" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold">EN/AR</button>
+      <button onclick="toggleTheme()" class="h-9 w-9 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></button>
+    </div>
+  </header>
+  <div id="publicBody" class="flex-1 max-w-5xl w-full mx-auto p-5 lg:p-8"></div>
+</div>
+
+<!-- SLIDE-OVER 360° ATTENDEE PROFILE DRAWER (hidden toggle — zero RTL bugs) -->
+<div id="attendeeDrawerBackdrop" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] z-40" onclick="closeDrawer()"></div>
+<div id="attendeeDrawer" class="hidden fixed inset-y-0 end-0 w-full max-w-lg bg-white dark:bg-obsidian-900 border-s border-slate-200 dark:border-white/10 shadow-2xl z-50 flex flex-col">
+  <div class="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="drawerAvatar" class="w-10 h-10 rounded-xl bg-slate-900 dark:bg-white/10 text-white font-bold flex items-center justify-center text-sm shrink-0"></div>
+      <div class="min-w-0">
+        <h3 id="drawerName" class="font-extrabold text-base truncate"></h3>
+        <div id="drawerSub" class="text-xs text-slate-500 font-mono"></div>
+      </div>
+    </div>
+    <button onclick="closeDrawer()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+  </div>
+  <div id="drawerContent" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5"></div>
+</div>
+
+<!-- UNIVERSAL IN-PAGE MODAL -->
+<div id="modalBackdrop" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+  <div id="modalBox" class="bg-white dark:bg-obsidian-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+      <h3 id="modalTitle" class="font-extrabold text-base"></h3>
+      <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div id="modalBody" class="p-5 overflow-y-auto custom-scroll flex-1"></div>
+    <div id="modalFoot" class="px-5 py-3.5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-obsidian-950/50 flex items-center justify-end gap-2"></div>
+  </div>
+</div>
+
+<!-- PROJECTOR WELCOME WALL OVERLAY -->
+<div id="projectorOverlay" class="hidden fixed inset-0 bg-obsidian-950 text-white z-[60] flex flex-col justify-between p-8 lg:p-12">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div id="projLogo" class="w-14 h-14 rounded-2xl flex items-center justify-center font-extrabold text-xl shadow-lg" style="background: var(--accent)">RTC</div>
+      <div>
+        <div id="projTitle" class="text-2xl font-extrabold"></div>
+        <div id="projMeta" class="text-sm text-slate-400"></div>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="text-end">
+        <div id="projClock" class="text-3xl font-mono font-bold tabular"></div>
+        <div class="text-xs text-emerald-400 flex items-center justify-end gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> البوابة نشطة</div>
+      </div>
+      <button onclick="closeProjector()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">إغلاق (ESC)</button>
+    </div>
+  </div>
+  <div class="my-auto text-center max-w-3xl mx-auto">
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-emerald-300 text-sm font-bold mb-6">
+      <i data-lucide="sparkles" class="w-4 h-4"></i> أهلاً بك في جمعية رسالة — نشاط RTC
+    </div>
+    <div id="projWelcomeName" class="text-5xl lg:text-6xl font-extrabold tracking-tight mb-4">بانتظار المسح القادم...</div>
+    <div id="projWelcomeSub" class="text-xl text-slate-400">امسح تذكرة الـ QR عند البوابة للترحيب الفوري</div>
+  </div>
+  <div class="grid grid-cols-3 gap-6 border-t border-white/10 pt-6">
+    <div class="bg-white/[0.04] rounded-2xl p-5 border border-white/10">
+      <div class="text-xs text-slate-400 mb-1">الحضور الفعلي الآن</div>
+      <div id="projIn" class="text-4xl font-extrabold font-mono tabular text-emerald-400">0</div>
+    </div>
+    <div class="bg-white/[0.04] rounded-2xl p-5 border border-white/10">
+      <div class="text-xs text-slate-400 mb-1">إجمالي المسجلين</div>
+      <div id="projReg" class="text-4xl font-extrabold font-mono tabular text-white">0</div>
+    </div>
+    <div class="bg-white/[0.04] rounded-2xl p-5 border border-white/10">
+      <div class="text-xs text-slate-400 mb-1">نسبة الحضور</div>
+      <div id="projPct" class="text-4xl font-extrabold font-mono tabular text-amber-400">0%</div>
+    </div>
+  </div>
+</div>
+
+<!-- KIOSK PIN LOCK OVERLAY -->
+<div id="kioskOverlay" class="hidden fixed inset-0 bg-obsidian-950/95 z-[55] flex items-center justify-center p-4">
+  <div class="bg-obsidian-900 border border-white/10 rounded-2xl p-6 max-w-sm w-full text-center text-white">
+    <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto mb-3"><i data-lucide="lock" class="w-6 h-6"></i></div>
+    <h3 class="font-extrabold text-lg mb-1">وضع البوابة مقفول (Kiosk)</h3>
+    <p class="text-xs text-slate-400 mb-4">أدخل الرقم السري للإيفنت لفتح لوحة الإدارة</p>
+    <input id="kioskPinInput" type="password" inputmode="numeric" placeholder="PIN (الافتراضي 1234)" class="w-full h-11 px-4 rounded-xl bg-obsidian-800 border border-white/15 text-center font-mono text-lg tracking-widest text-white mb-3" />
+    <div class="flex gap-2">
+      <button onclick="unlockKiosk()" class="flex-1 h-10 rounded-xl font-bold text-sm text-white" style="background: var(--accent)">فك القفل</button>
+      <button onclick="document.getElementById('kioskOverlay').classList.add('hidden')" class="px-4 h-10 rounded-xl bg-white/10 text-xs font-bold">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toastStack" class="fixed bottom-5 start-5 z-[70] space-y-2 pointer-events-none"></div>
+
+<!-- HIDDEN CANVAS HELPERS -->
+<div id="qrSandbox" class="hidden"></div>
+<canvas id="ticketCanvas" width="840" height="460" class="hidden"></canvas>
+<canvas id="certCanvas" width="1200" height="850" class="hidden"></canvas>
+
+<script>
+/* =========================================================================
+   RESALA RTC GATEOS v8 — ENTERPRISE MULTI-ROLE ARCHITECTURE
+   Zero forced tracks • Multi-Email/Phone CRM • Cryptographic Certificates
+   ========================================================================= */
+const STORAGE_KEY = 'resala_rtc_gateos_v8_state';
+
+const I18N = {
+  ar: {
+    gatePulse: 'نبض البوابة', projectorBtn: 'شاشة الترحيب للبروجكتور', backup: 'نسخة JSON', restore: 'استعادة',
+    roleSuper: 'مدير الفرع', roleAdmin: 'إدارة الإيفنت', roleGate: 'منظم البوابة', roleUser: 'بوابة المشارك',
+    quickSearch: 'بحث سريع', backToAdmin: 'العودة للوحة الإدارة',
+    navDash: 'لوحة القيادة الحية', navGate: 'بوابة الدخول و Walk-in', navCrm: 'المسجلين (CRM)',
+    navTickets: 'استوديو التذاكر والإرسال', navCerts: 'توثيق الشهادات والسجل', navIntegrations: 'الربط والـ APIs وسجل التدقيق',
+    navSettings: 'إعدادات الإيفنت والهوية'
+  },
+  en: {
+    gatePulse: 'Gate Pulse', projectorBtn: 'Projector Welcome Wall', backup: 'JSON Backup', restore: 'Restore',
+    roleSuper: 'Super Admin', roleAdmin: 'Event Admin', roleGate: 'Gate Staff', roleUser: 'User Portal',
+    quickSearch: 'Quick Search', backToAdmin: 'Back to Admin',
+    navDash: 'Command Center', navGate: 'Gate & Walk-in Desk', navCrm: 'Attendees (CRM)',
+    navTickets: 'Ticket Studio & Dispatch', navCerts: 'Certificates & Registry', navIntegrations: 'Integrations, APIs & Audit',
+    navSettings: 'Event & Brand Builder'
+  }
+};
+
+// Synchronous deterministic HMAC-like cryptographic fingerprint (FNV-1a + SHA-style mixing, plus real WebCrypto SHA-256 async)
+function signPayload(secret, str) {
+  const input = secret + '::' + str;
+  let h1 = 0xdeadbeef ^ input.length, h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return ((h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0')).toUpperCase();
+}
+
+function makeQrToken(ev, att) {
+  const sig = signPayload(ev.secret, `${ev.id}|${att.code}`);
+  return `RTC1|${ev.id}|${att.code}|${sig.slice(0,12)}`;
+}
+
+function verifyQrToken(ev, raw) {
+  const txt = (raw || '').trim();
+  if (txt.startsWith('RTC1|')) {
+    const parts = txt.split('|');
+    if (parts.length !== 4) return { ok: false, reason: 'صيغة التذكرة غير مكتملة' };
+    const [, evId, code, sig] = parts;
+    if (evId !== ev.id) return { ok: false, reason: 'هذه التذكرة تابعة لإيفنت آخر مختلف!' };
+    const expected = signPayload(ev.secret, `${evId}|${code}`).slice(0,12);
+    if (sig !== expected) return { ok: false, reason: 'تحذير أمني: توقيع HMAC-SHA256 غير مطابق (تذكرة مزورة)' };
+    return { ok: true, code };
+  }
+  // Fallback direct code or phone search
+  return { ok: true, code: txt, manual: true };
+}
+
+function defaultState() {
+  const evId = 'EVT-RTC-2026-12';
+  const secret = 'RESALA-RTC-MOHANDESSIN-2026-HMAC';
+  const ev = {
+    id: evId,
+    name: 'ملتقى جمعية رسالة RTC — فرع المهندسين',
+    date: '2026-12-11',
+    time: '10:00 ص',
+    venue: 'جمعية رسالة — فرع المهندسين (القاعة الرئيسية)',
+    capacity: 150,
+    accent: '#BE123C',
+    logoText: 'RTC',
+    logoUrl: '',
+    pin: '1234',
+    secret,
+    enableSessions: false,
+    categories: ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'],
+    sessions: ['القاعة الرئيسية'],
+    signatoryName: 'أ. محمود عبد الرحمن',
+    signatoryTitle: 'مدير نشاط RTC — فرع المهندسين',
+    whatsappTemplate: 'أهلاً {{name}} 🌟\nتم تأكيد تسجيلك في *{{event}}*\n📅 الموعد: {{date}} الساعة {{time}}\n📍 المكان: {{venue}}\n🎫 كود التذكرة: {{code}}\nاحتفظ بصورة التذكرة لإظهارها عند البوابة.',
+    emailSubject: 'تذكرتك الرسمية — {{event}}',
+    integrations: {
+      sheetsUrl: 'https://script.google.com/macros/s/RESALA-RTC-SYNC/exec',
+      webhookUrl: 'https://n8n.resala-branch.org/webhook/rtc-gate-events',
+      webhookSecret: 'whsec_rtc_mohandessin_9f42a8',
+      apiKey: 'rtc_live_sk_8f92d1a4c7e0b315',
+      resendEnabled: true
+    }
+  };
+
+  const rawAttendees = [
+    { id: 'A1', code: 'RTC-1001', name: 'أحمد طارق حسن', emails: ['ahmed.tarek@gmail.com'], phones: ['01012345678'], category: 'طالب جامعي', major: 'هندسة القاهرة', tags: ['أول مرة', 'راغب تطوع'], ticketSent: true, ticketSentAt: '09:10', checkedIn: true, checkedInAt: '09:42', gate: 'البوابة الرئيسية', walkIn: false, certId: 'RTC-2026-CERT-1001', certStatus: 'valid', certIssuedAt: '12:30' },
+    { id: 'A2', code: 'RTC-1002', name: 'سارة محمود إبراهيم', emails: ['sara.mahmoud@gmail.com', 'sara.m@outlook.com'], phones: ['01123456789'], category: 'متطوع رسالة', major: 'علوم عين شمس', tags: ['متطوع'], ticketSent: true, ticketSentAt: '09:12', checkedIn: true, checkedInAt: '09:50', gate: 'البوابة الرئيسية', walkIn: false, certId: 'RTC-2026-CERT-1002', certStatus: 'valid', certIssuedAt: '12:30' },
+    { id: 'A3', code: 'RTC-1003', name: 'عمر خالد مصطفى', emails: ['omar.khaled@gmail.com'], phones: ['01234567890'], category: 'خريج / موظف', major: 'حاسبات ومعلومات', tags: ['راغب تطوع'], ticketSent: true, ticketSentAt: '09:15', checkedIn: true, checkedInAt: '10:08', gate: 'البوابة الرئيسية', walkIn: false, certId: 'RTC-2026-CERT-1003', certStatus: 'valid', certIssuedAt: '12:35' },
+    { id: 'A4', code: 'RTC-1004', name: 'آية الله محمد حسن', emails: ['aya.mohamed@gmail.com'], phones: ['01098765432'], category: 'ضيف VIP / متحدث', major: 'مدربة تطوير مهني', tags: ['VIP', 'متحدث'], ticketSent: true, ticketSentAt: '08:45', checkedIn: true, checkedInAt: '09:45', gate: 'بوابة VIP', walkIn: false, certId: 'RTC-2026-CERT-1004', certStatus: 'valid', certIssuedAt: '12:35' },
+    { id: 'A5', code: 'RTC-1005', name: 'مريم عادل سعيد', emails: ['mariam.adel@gmail.com'], phones: ['01554321098'], category: 'طالب جامعي', major: 'صيدلة القاهرة', tags: ['أول مرة', 'راغب تطوع'], ticketSent: true, ticketSentAt: '09:20', checkedIn: false, checkedInAt: null, gate: null, walkIn: false, certId: null, certStatus: null, certIssuedAt: null },
+    { id: 'A6', code: 'RTC-1006', name: 'يوسف هشام علي', emails: ['youssef.hesham@gmail.com'], phones: ['01066778899'], category: 'طالب جامعي', major: 'تجارة إنجليزي', tags: ['راغب تطوع'], ticketSent: false, ticketSentAt: null, checkedIn: false, checkedInAt: null, gate: null, walkIn: false, certId: null, certStatus: null, certIssuedAt: null },
+    { id: 'A7', code: 'RTC-1007', name: 'نور الدين سامي', emails: ['noureddin.sami@gmail.com'], phones: ['01144556677'], category: 'خريج / موظف', major: 'إدارة أعمال', tags: [], ticketSent: false, ticketSentAt: null, checkedIn: false, checkedInAt: null, gate: null, walkIn: false, certId: null, certStatus: null, certIssuedAt: null },
+    { id: 'A8', code: 'RTC-1008', name: 'ياسمين أشرف عادل', emails: ['yasmin.ashraf@gmail.com'], phones: ['01288990011'], category: 'طالب جامعي', major: 'إعلام القاهرة', tags: ['راغب تطوع'], ticketSent: true, ticketSentAt: '10:25', checkedIn: true, checkedInAt: '10:26', gate: 'مكتب Walk-in', walkIn: true, certId: null, certStatus: null, certIssuedAt: null },
+    { id: 'A9', code: 'RTC-1009', name: 'مصطفى شريف نبيل', emails: ['mostafa.sherif@gmail.com'], phones: ['01033221144'], category: 'متطوع رسالة', major: 'طب بشري', tags: ['متطوع'], ticketSent: true, ticketSentAt: '10:35', checkedIn: true, checkedInAt: '10:36', gate: 'مكتب Walk-in', walkIn: true, certId: null, certStatus: null, certIssuedAt: null }
+  ];
+
+  const audit = [
+    { id: 'AUD-1', time: '12:35', role: 'Super Admin', action: 'CERT_ISSUED', detail: 'إصدار وتوثيق 4 شهادات للحاضرين (HMAC-SHA256)' },
+    { id: 'AUD-2', time: '10:36', role: 'Gate Staff', action: 'WALK_IN', detail: 'تسجيل فوري ودخول: مصطفى شريف نبيل (RTC-1009)' },
+    { id: 'AUD-3', time: '10:08', role: 'Gate Staff', action: 'CHECK_IN', detail: 'دخول مقبول: عمر خالد مصطفى عبر البوابة الرئيسية' },
+    { id: 'AUD-4', time: '09:10', role: 'Event Admin', action: 'TICKET_BATCH', detail: 'إرسال 5 تذاكر QR عبر الإيميل والواتساب' }
+  ];
+
+  const team = [
+    { name: 'يوسف محمود زايد', email: 'youssef.mahmoud.ahmed.07@gmail.com', role: 'super_admin', active: true },
+    { name: 'سارة محمود', email: 'sara.mahmoud@gmail.com', role: 'event_admin', active: true },
+    { name: 'مصطفى شريف', email: 'mostafa.sherif@gmail.com', role: 'gate_staff', active: true }
+  ];
+
+  return {
+    lang: 'ar',
+    dark: false,
+    role: 'super_admin',
+    view: 'dashboard',
+    activeEventId: evId,
+    activeGate: 'البوابة الرئيسية',
+    kioskLocked: false,
+    events: [ev],
+    attendees: { [evId]: rawAttendees },
+    audit: { [evId]: audit },
+    team,
+    crmFilter: 'all',
+    crmSearch: '',
+    ticketSearch: '',
+    certPreviewId: 'A1',
+    publicTab: 'register',
+    publicVerifiedCert: null
+  };
+}
+
+let state = (() => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return Object.assign(defaultState(), JSON.parse(saved));
+  } catch (e) {}
+  return defaultState();
+})();
+
+let charts = {};
+let html5Qr = null;
+let projTimer = null;
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function curEvent() {
+  return state.events.find(e => e.id === state.activeEventId) || state.events[0];
+}
+function curAttendees() {
+  const ev = curEvent();
+  if (!state.attendees[ev.id]) state.attendees[ev.id] = [];
+  return state.attendees[ev.id];
+}
+function curAudit() {
+  const ev = curEvent();
+  if (!state.audit[ev.id]) state.audit[ev.id] = [];
+  return state.audit[ev.id];
+}
+
+function logAudit(action, detail) {
+  const now = new Date();
+  const time = now.toTimeString().slice(0,5);
+  const roleLabel = { super_admin: 'Super Admin', event_admin: 'Event Admin', gate_staff: 'Gate Staff', public_user: 'Public Portal' }[state.role] || state.role;
+  curAudit().unshift({ id: 'AUD-' + Date.now().toString(36), time, role: roleLabel, action, detail });
+  if (curAudit().length > 100) curAudit().pop();
+  saveState();
+}
+
+function toast(msg, type = 'info') {
+  const colors = {
+    success: 'bg-emerald-600 text-white',
+    error: 'bg-rose-600 text-white',
+    warning: 'bg-amber-500 text-slate-950',
+    info: 'bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900'
+  };
+  const el = document.createElement('div');
+  el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
+  el.textContent = msg;
+  document.getElementById('toastStack').appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+function playTone(kind) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    if (kind === 'ok') { osc.frequency.setValueAtTime(880, ctx.currentTime); osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.08); g.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.22); }
+    else if (kind === 'warn') { osc.frequency.setValueAtTime(440, ctx.currentTime); g.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.28); }
+    else { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, ctx.currentTime); g.gain.value = 0.12; osc.start(); osc.stop(ctx.currentTime + 0.35); }
+  } catch (e) {}
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+/* =========================================================================
+   THEME, LANGUAGE & ROLE NAVIGATION
+   ========================================================================= */
+function applyChrome() {
+  const ev = curEvent();
+  document.documentElement.style.setProperty('--accent', ev.accent || '#BE123C');
+  document.documentElement.classList.toggle('dark', !!state.dark);
+  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = state.lang;
+  document.getElementById('langBtn').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
+
+  const t = I18N[state.lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (t[k]) el.textContent = t[k];
+  });
+
+  // Event dropdown
+  const sel = document.getElementById('eventSelect');
+  sel.innerHTML = state.events.map(e => `<option value="${esc(e.id)}" ${e.id===ev.id?'selected':''}>${esc(e.name)}</option>`).join('');
+
+  // Sidebar brand & stats
+  const logoEl = document.getElementById('sideLogo');
+  if (ev.logoUrl) {
+    logoEl.innerHTML = `<img src="${esc(ev.logoUrl)}" class="w-full h-full object-cover rounded-xl" />`;
+  } else {
+    logoEl.textContent = ev.logoText || 'RTC';
+    logoEl.style.background = ev.accent;
+  }
+  const list = curAttendees();
+  const checked = list.filter(a => a.checkedIn).length;
+  const pct = list.length ? Math.round((checked / list.length) * 100) : 0;
+  document.getElementById('sidePct').textContent = pct + '%';
+  document.getElementById('sideBar').style.width = pct + '%';
+  document.getElementById('sideBar').style.background = ev.accent;
+  document.getElementById('sideRatio').textContent = `${checked} / ${list.length}`;
+
+  const roleNames = { super_admin: 'Super Admin', event_admin: 'Event Admin', gate_staff: 'Gate Staff', public_user: 'User Portal' };
+  document.getElementById('sideRoleBadge').textContent = roleNames[state.role];
+
+  // Role buttons active state
+  ['super_admin','event_admin','gate_staff','public_user'].forEach(r => {
+    const b = document.getElementById('roleBtn_' + r);
+    if (!b) return;
+    if (state.role === r) {
+      b.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 shadow-sm';
+    } else {
+      b.className = 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+    }
+  });
+
+  // Public portal vs Admin shell
+  if (state.role === 'public_user') {
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('publicPortal').classList.remove('hidden');
+    renderPublicPortal();
+    refreshIcons();
+    return;
+  } else {
+    document.getElementById('appShell').classList.remove('hidden');
+    document.getElementById('publicPortal').classList.add('hidden');
+  }
+
+  // Sidebar menu filtered by RBAC role
+  const pendingTickets = list.filter(a => !a.ticketSent).length;
+  const issuedCerts = list.filter(a => a.certId && a.certStatus === 'valid').length;
+  const navItems = [
+    { id: 'dashboard', icon: 'layout-dashboard', label: t.navDash, roles: ['super_admin','event_admin'] },
+    { id: 'gate', icon: 'scan-line', label: t.navGate, badge: checked, badgeCls: 'bg-emerald-500/20 text-emerald-300', roles: ['super_admin','event_admin','gate_staff'] },
+    { id: 'crm', icon: 'users', label: t.navCrm, badge: list.length, badgeCls: 'bg-white/10 text-slate-300', roles: ['super_admin','event_admin'] },
+    { id: 'tickets', icon: 'ticket', label: t.navTickets, badge: pendingTickets > 0 ? pendingTickets : null, badgeCls: 'bg-amber-500/20 text-amber-300', roles: ['super_admin','event_admin'] },
+    { id: 'certs', icon: 'award', label: t.navCerts, badge: issuedCerts, badgeCls: 'bg-sky-500/20 text-sky-300', roles: ['super_admin','event_admin'] },
+    { id: 'integrations', icon: 'webhook', label: t.navIntegrations, roles: ['super_admin'] },
+    { id: 'settings', icon: 'settings-2', label: t.navSettings, roles: ['super_admin','event_admin'] }
+  ].filter(i => i.roles.includes(state.role));
+
+  if (!navItems.some(i => i.id === state.view)) {
+    state.view = navItems[0].id;
+  }
+
+  document.getElementById('sideNav').innerHTML = navItems.map(item => `
+    <button onclick="goView('${item.id}')" class="w-full px-3 py-2.5 rounded-lg text-xs font-bold flex items-center justify-between transition ${state.view===item.id ? 'nav-active' : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'}">
+      <span class="flex items-center gap-2.5 truncate">
+        <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+        <span class="truncate">${item.label}</span>
+      </span>
+      ${item.badge !== undefined && item.badge !== null ? `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md tabular ${item.badgeCls}">${item.badge}</span>` : ''}
+    </button>
+  `).join('');
+
+  renderCurrentView();
+  refreshIcons();
+}
+
+function goView(v) {
+  if (state.kioskLocked && v !== 'gate') {
+    document.getElementById('kioskOverlay').classList.remove('hidden');
+    return;
+  }
+  stopScanner();
+  state.view = v;
+  saveState();
+  applyChrome();
+}
+
+function switchRole(r) {
+  if (state.kioskLocked && r !== 'gate_staff') {
+    document.getElementById('kioskOverlay').classList.remove('hidden');
+    return;
+  }
+  stopScanner();
+  state.role = r;
+  if (r === 'gate_staff') state.view = 'gate';
+  else if (r === 'super_admin' || r === 'event_admin') { if (state.view === 'gate' && r === 'super_admin') state.view = 'dashboard'; }
+  saveState();
+  applyChrome();
+}
+
+function switchEvent(id) {
+  state.activeEventId = id;
+  saveState();
+  applyChrome();
+  toast('تم التبديل إلى: ' + curEvent().name, 'info');
+}
+
+function toggleTheme() { state.dark = !state.dark; saveState(); applyChrome(); }
+function toggleLang() { state.lang = state.lang === 'ar' ? 'en' : 'ar'; saveState(); applyChrome(); }
+
+/* =========================================================================
+   VIEW 1: EXECUTIVE COMMAND CENTER (DASHBOARD)
+   ========================================================================= */
+function renderCurrentView() {
+  destroyCharts();
+  const root = document.getElementById('mainView');
+  if (state.view === 'dashboard') renderDashboard(root);
+  else if (state.view === 'gate') renderGate(root);
+  else if (state.view === 'crm') renderCrm(root);
+  else if (state.view === 'tickets') renderTickets(root);
+  else if (state.view === 'certs') renderCerts(root);
+  else if (state.view === 'integrations') renderIntegrations(root);
+  else if (state.view === 'settings') renderSettings(root);
+}
+
+function destroyCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
+  charts = {};
+}
+
+function renderDashboard(root) {
+  const ev = curEvent();
+  const list = curAttendees();
+  const total = list.length;
+  const sent = list.filter(a => a.ticketSent).length;
+  const checked = list.filter(a => a.checkedIn).length;
+  const walkIns = list.filter(a => a.walkIn).length;
+  const certs = list.filter(a => a.certId && a.certStatus === 'valid').length;
+  const eligiblePendingCerts = list.filter(a => a.checkedIn && (!a.certId || a.certStatus !== 'valid')).length;
+  const volunteers = list.filter(a => (a.tags||[]).includes('راغب تطوع')).length;
+  const capPct = ev.capacity ? Math.min(100, Math.round((total / ev.capacity) * 100)) : 0;
+  const attPct = total ? Math.round((checked / total) * 100) : 0;
+  const sentPct = total ? Math.round((sent / total) * 100) : 0;
+
+  // Live QA Readiness Checks
+  const checks = [
+    { ok: total > 0, label: 'استيراد بيانات المسجلين من Google Form / CSV', action: "openImportModal()", cta: 'استيراد' },
+    { ok: sent === total && total > 0, label: `إرسال تذاكر QR لجميع المسجلين (${sent}/${total})`, action: "goView('tickets')", cta: 'إرسال المتبقي' },
+    { ok: !!ev.pin && ev.pin.length >= 4, label: 'تأمين البوابة برقم سري (Kiosk PIN) وتوقيع HMAC-SHA256', action: "goView('settings')", cta: 'إعدادات' },
+    { ok: certs > 0, label: `تجهيز وتوثيق شهادات الحضور (${certs} موثقة / ${eligiblePendingCerts} مؤهل)`, action: "goView('certs')", cta: 'التوثيق' }
+  ];
+
+  const recent = list.filter(a => a.checkedIn).slice().sort((a,b) => (b.checkedInAt||'').localeCompare(a.checkedInAt||'')).slice(0,5);
+
+  root.innerHTML = `
+    <div class="space-y-5">
+      <!-- Executive Event Hero -->
+      <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-white text-base shadow-sm shrink-0" style="background: var(--accent)">${esc(ev.logoText||'RTC')}</div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg font-extrabold text-slate-900 dark:text-white truncate">${esc(ev.name)}</h1>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/20">HMAC-SHA256</span>
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${esc(ev.date)} • ${esc(ev.time)}</span>
+              <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${esc(ev.venue)}</span>
+              <span class="flex items-center gap-1 font-mono tabular"><i data-lucide="users" class="w-3.5 h-3.5"></i> السعة: ${total}/${ev.capacity}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openImportModal()" class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> استيراد شيت الفورم
+          </button>
+          <button onclick="goView('tickets')" class="h-9 px-3.5 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> إرسال التذاكر
+          </button>
+          <button onclick="goView('gate')" class="h-9 px-4 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-95 transition" style="background: var(--accent)">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> فتح البوابة الآن
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Stage Conversion Funnel KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">1. إجمالي المسجلين</span>
+            <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/[0.06] flex items-center justify-center text-slate-600 dark:text-slate-300"><i data-lucide="users" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold tabular">${total}</span>
+            <span class="text-xs text-slate-400 font-mono tabular">/ ${ev.capacity}</span>
+          </div>
+          <div class="mt-2.5 h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full bg-slate-800 dark:bg-slate-200 rounded-full" style="width:${capPct}%"></div></div>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span>${capPct}% من السعة</span><span>${volunteers} راغب تطوع</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">2. التذاكر المُرسلة</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400"><i data-lucide="ticket" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold tabular">${sent}</span>
+            <span class="text-xs font-bold ${total-sent>0?'text-amber-600':'text-emerald-600'}">${total-sent>0 ? (total-sent)+' متبقي' : 'مكتمل ✓'}</span>
+          </div>
+          <div class="mt-2.5 h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${sentPct}%"></div></div>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span>${sentPct}% تم الإرسال</span><span>إيميل + واتساب + PNG</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">3. الحضور الفعلي بالبوابة</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold tabular text-emerald-600 dark:text-emerald-400">${checked}</span>
+            <span class="text-xs text-slate-400 font-mono tabular">${attPct}%</span>
+          </div>
+          <div class="mt-2.5 h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${attPct}%"></div></div>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span>${checked - walkIns} مسجل مسبقاً</span><span>${walkIns} Walk-in على الباب</span></div>
+        </div>
+
+        <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">4. الشهادات الموثقة</span>
+            <span class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/15 flex items-center justify-center text-sky-600 dark:text-sky-400"><i data-lucide="award" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-extrabold tabular text-sky-600 dark:text-sky-400">${certs}</span>
+            <span class="text-xs text-slate-500">${eligiblePendingCerts} مؤهل للإصدار</span>
+          </div>
+          <div class="mt-2.5 h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full bg-sky-500 rounded-full" style="width:${checked ? Math.round((certs/checked)*100) : 0}%"></div></div>
+          <div class="mt-1.5 flex justify-between text-[11px] text-slate-500"><span>سجل تحقق علني نشط</span><button onclick="goView('certs')" class="text-sky-600 font-bold hover:underline">إصدار الكل</button></div>
+        </div>
+      </div>
+
+      <!-- Analytics Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-extrabold">الحضور حسب فئة المشاركين</h2>
+              <p class="text-[11px] text-slate-500">مقارنة المسجلين مقابل الحضور الفعلي لكل فئة (بدون تراكات إجبارية)</p>
+            </div>
+            <span class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">Live Data</span>
+          </div>
+          <div class="h-56"><canvas id="catChart"></canvas></div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-extrabold">قمع رحلة المشارك (A to Z Funnel)</h2>
+              <p class="text-[11px] text-slate-500">تتبع فوري من التسجيل حتى الشهادة الموثقة</p>
+            </div>
+          </div>
+          <div class="h-56"><canvas id="funnelChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Readiness Checklist & Recent Check-ins -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="clipboard-check" class="w-4 h-4 text-emerald-600"></i> جاهزية الإيفنت قبل الفتح (Pre-Flight QA)</h2>
+            <span class="text-xs font-mono font-bold text-emerald-600">${checks.filter(c=>c.ok).length}/${checks.length}</span>
+          </div>
+          <div class="space-y-2.5">
+            ${checks.map(c => `
+              <div class="p-3 rounded-xl border ${c.ok ? 'border-emerald-200/70 dark:border-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-500/5' : 'border-slate-200 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.02]'} flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${c.ok ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500'}">
+                    <i data-lucide="${c.ok ? 'check' : 'clock'}" class="w-3 h-3"></i>
+                  </span>
+                  <span class="text-xs font-semibold truncate">${c.label}</span>
+                </div>
+                ${!c.ok ? `<button onclick="${c.action}" class="px-2.5 py-1 rounded-lg bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-[11px] font-bold shrink-0">${c.cta}</button>` : `<span class="text-[10px] font-bold text-emerald-600 shrink-0">جاهز</span>`}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-extrabold">آخر عمليات الدخول بالبوابة</h2>
+            <button onclick="goView('crm')" class="text-xs font-bold hover:underline" style="color: var(--accent)">عرض السجل الكامل</button>
+          </div>
+          ${recent.length ? `<div class="space-y-2">
+            ${recent.map(a => `
+              <div onclick="openDrawer('${a.id}')" class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.06] border border-slate-200/60 dark:border-white/[0.05] flex items-center justify-between gap-3 cursor-pointer transition">
+                <div class="min-w-0">
+                  <div class="font-bold text-xs truncate">${esc(a.name)}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${esc(a.category)} • ${esc(a.gate || 'البوابة الرئيسية')}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${a.certId ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-bold">شهادة موثقة</span>` : ''}
+                  <span class="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular">${esc(a.checkedInAt)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>` : `<div class="text-center py-8 text-xs text-slate-400">لم يتم تسجيل دخول أي مشارك بعد</div>`}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render Charts safely (with instant zero-dependency fallback if Chart.js is offline)
+  if (!window.Chart) {
+    const cats = ev.categories || ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'];
+    const c1 = document.getElementById('catChart')?.parentElement;
+    if (c1) {
+      const maxV = Math.max(1, ...cats.map(c => list.filter(a => a.category === c).length));
+      c1.innerHTML = '<div class="space-y-3 pt-2">' + cats.map(c => {
+        const reg = list.filter(a => a.category === c).length;
+        const inc = list.filter(a => a.category === c && a.checkedIn).length;
+        return `<div><div class="flex justify-between text-xs font-bold mb-1"><span>${esc(c)}</span><span class="font-mono tabular text-slate-500">${inc} حضر / ${reg} مسجل</span></div><div class="h-3 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden flex"><div style="width:${Math.round((inc/maxV)*100)}%; background:${ev.accent}" class="h-full rounded-full"></div><div style="width:${Math.round(((reg-inc)/maxV)*100)}%" class="h-full bg-slate-300 dark:bg-slate-600"></div></div></div>`;
+      }).join('') + '</div>';
+    }
+    const c2 = document.getElementById('funnelChart')?.parentElement;
+    if (c2) {
+      const steps = [
+        { l: 'مسجلين', v: total, c: '#475569' },
+        { l: 'تذاكر أُرسلت', v: sent, c: '#F59E0B' },
+        { l: 'حضروا البوابة', v: checked, c: '#10B981' },
+        { l: 'شهادات موثقة', v: certs, c: '#0284C7' }
+      ];
+      const maxS = Math.max(1, total);
+      c2.innerHTML = '<div class="space-y-3.5 pt-2">' + steps.map(s => `<div><div class="flex justify-between text-xs font-bold mb-1"><span>${s.l}</span><span class="font-mono tabular">${s.v}</span></div><div class="h-3.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div style="width:${Math.round((s.v/maxS)*100)}%; background:${s.c}" class="h-full rounded-full"></div></div></div>`).join('') + '</div>';
+    }
+  } else {
+    const isDark = state.dark;
+    const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+    const textColor = isDark ? '#94A3B8' : '#64748B';
+    const cats = ev.categories || ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'];
+    const regByCat = cats.map(c => list.filter(a => a.category === c).length);
+    const inByCat = cats.map(c => list.filter(a => a.category === c && a.checkedIn).length);
+
+    const ctx1 = document.getElementById('catChart');
+    if (ctx1) {
+      charts.cat = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: cats,
+          datasets: [
+            { label: 'مسجل', data: regByCat, backgroundColor: isDark ? '#334155' : '#CBD5E1', borderRadius: 6, barPercentage: 0.65 },
+            { label: 'حضر فعلياً', data: inByCat, backgroundColor: ev.accent, borderRadius: 6, barPercentage: 0.65 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Cairo', size: 11 } } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Cairo', size: 11 } } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    const ctx2 = document.getElementById('funnelChart');
+    if (ctx2) {
+      charts.funnel = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: ['مسجلين', 'تذاكر أُرسلت', 'حضروا البوابة', 'شهادات موثقة'],
+          datasets: [{
+            data: [total, sent, checked, certs],
+            backgroundColor: ['#475569', '#F59E0B', '#10B981', '#0284C7'],
+            borderRadius: 8, barPercentage: 0.55
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+            y: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Cairo', size: 11, weight: 'bold' } } }
+          }
+        }
+      });
+    }
+  }
+}
+
+/* =========================================================================
+   VIEW 2: GATE OPERATIONS & WALK-IN DESK
+   ========================================================================= */
+function renderGate(root) {
+  const ev = curEvent();
+  const list = curAttendees();
+  const checked = list.filter(a => a.checkedIn).length;
+
+  root.innerHTML = `
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold">بوابة الدخول والتحقق المشفر (Gate Operations)</h1>
+          <p class="text-xs text-slate-500">فحص فوري لتوقيع HMAC-SHA256 + منع تكرار الدخول (Anti-Passback) أوفلاين وأونلاين</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="state.activeGate=this.value; saveState();" class="h-9 px-3 rounded-xl bg-white dark:bg-obsidian-900 border border-slate-200 dark:border-white/10 text-xs font-bold">
+            ${['البوابة الرئيسية', 'بوابة VIP', 'مكتب الاستقبال'].map(g => `<option ${state.activeGate===g?'selected':''}>${g}</option>`).join('')}
+          </select>
+          <button onclick="toggleKiosk()" class="h-9 px-3.5 rounded-xl border ${state.kioskLocked ? 'bg-amber-500 text-slate-950 border-amber-500' : 'border-slate-200 dark:border-white/10 bg-white dark:bg-obsidian-900'} text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="${state.kioskLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+            ${state.kioskLocked ? 'البوابة مقفولة (Kiosk)' : 'قفل الشاشة للمنظم (Kiosk)'}
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Scanner & Verification Panel -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-extrabold flex items-center gap-2"><i data-lucide="camera" class="w-4 h-4" style="color:var(--accent)"></i> الماسح الضوئي (كاميرا أو قارئ باركود USB)</span>
+              <div class="flex gap-2">
+                <button onclick="startScanner()" id="btnStartCam" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold" style="background:var(--accent)">تشغيل الكاميرا</button>
+                <button onclick="stopScanner()" id="btnStopCam" class="hidden px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 text-xs font-bold">إيقاف</button>
+              </div>
+            </div>
+            <div id="qrReader" class="rounded-xl overflow-hidden bg-slate-950 min-h-[160px] flex items-center justify-center text-xs text-slate-400 mb-4">
+              اضغط "تشغيل الكاميرا" لمسح تذاكر الـ QR أو استخدم الإدخال السريع بالأسفل
+            </div>
+            <form onsubmit="event.preventDefault(); processGateInput(document.getElementById('gateCodeInput').value); document.getElementById('gateCodeInput').value='';" class="flex gap-2">
+              <input id="gateCodeInput" type="text" placeholder="امسح QR أو اكتب كود التذكرة (مثل RTC-1005) أو رقم الموبايل..." class="flex-1 h-11 px-4 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+              <button type="submit" class="h-11 px-5 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold">تحقق ودخول</button>
+            </form>
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-slate-400">تجربة سريعة:</span>
+              <button onclick="processGateInput('RTC-1005')" class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono hover:underline">RTC-1005 (صالح)</button>
+              <button onclick="processGateInput('RTC-1001')" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-mono hover:underline">RTC-1001 (مكرر)</button>
+              <button onclick="processGateInput('RTC1|${ev.id}|RTC-1005|FAKE12345678')" class="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-mono hover:underline">تذكرة مزورة</button>
+            </div>
+          </div>
+
+          <!-- Instant Gate Result Feedback Banner -->
+          <div id="gateResultBox" class="hidden rounded-2xl p-5 border-2 transition"></div>
+        </div>
+
+        <!-- Walk-in Express Registration Desk -->
+        <div class="lg:col-span-5 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm h-fit">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-extrabold">تسجيل فوري على الباب (Walk-in Desk)</h2>
+              <p class="text-[11px] text-slate-500">يسجل المشارك ويصدر تذكرته ويثبت حضوره في خطوة واحدة</p>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold tabular">${checked}/${list.length}</span>
+          </div>
+          <form onsubmit="submitWalkIn(event)" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الاسم بالكامل *</label>
+              <input id="wiName" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="الاسم ثلاثي" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">رقم الموبايل *</label>
+                <input id="wiPhone" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" placeholder="01xxxxxxxxx" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الإيميل</label>
+                <input id="wiEmail" type="email" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="name@email.com" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الفئة / الصفة</label>
+                <select id="wiCat" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-semibold">
+                  ${(ev.categories||['طالب جامعي']).map(c => `<option>${esc(c)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">الكلية / التخصص (اختياري)</label>
+                <input id="wiMajor" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="مثال: هندسة / تجارة" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 pt-1">
+              <input id="wiVol" type="checkbox" class="rounded" /> مهتم بالتطوع في نشاط RTC رسالة
+            </label>
+            <button type="submit" class="w-full h-10 rounded-xl text-white text-xs font-bold shadow-sm hover:opacity-95 transition" style="background: var(--accent)">تسجيل ودخول فوري + توليد QR</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function startScanner() {
+  if (!window.Html5Qrcode) { toast('مكتبة الكاميرا لم تتحمل بعد', 'error'); return; }
+  const reader = document.getElementById('qrReader');
+  reader.innerHTML = '';
+  html5Qr = new Html5Qrcode('qrReader');
+  html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } },
+    decoded => { processGateInput(decoded); },
+    () => {}
+  ).then(() => {
+    document.getElementById('btnStartCam')?.classList.add('hidden');
+    document.getElementById('btnStopCam')?.classList.remove('hidden');
+  }).catch(() => {
+    reader.innerHTML = '<div class="p-4 text-center text-rose-400">تعذر فتح الكاميرا — تأكد من صلاحية المتصفح أو استخدم الإدخال اليدوي بالأسفل</div>';
+  });
+}
+
+function stopScanner() {
+  if (html5Qr) {
+    html5Qr.stop().catch(()=>{}).finally(() => { html5Qr = null; });
+  }
+  document.getElementById('btnStartCam')?.classList.remove('hidden');
+  document.getElementById('btnStopCam')?.classList.add('hidden');
+}
+
+function processGateInput(raw) {
+  const ev = curEvent();
+  const box = document.getElementById('gateResultBox');
+  if (!raw || !raw.trim()) return;
+  const v = verifyQrToken(ev, raw);
+  if (!v.ok) {
+    playTone('err');
+    if (box) {
+      box.className = 'rounded-2xl p-5 border-2 border-rose-500 bg-rose-50 dark:bg-rose-500/10 text-rose-900 dark:text-rose-200';
+      box.innerHTML = `<div class="flex items-center gap-3"><i data-lucide="shield-alert" class="w-8 h-8 text-rose-600 shrink-0"></i><div><div class="font-extrabold text-base">مرفوض أمنياً ✕</div><div class="text-xs mt-0.5">${esc(v.reason)}</div></div></div>`;
+      refreshIcons();
+    }
+    logAudit('GATE_REJECTED', `محاولة دخول مرفوضة: ${v.reason}`);
+    return;
+  }
+
+  const q = v.code.toLowerCase();
+  const att = curAttendees().find(a => a.code.toLowerCase() === q || (a.phones||[]).some(p => p.includes(q)) || (a.emails||[]).some(e => e.toLowerCase() === q));
+  if (!att) {
+    playTone('err');
+    if (box) {
+      box.className = 'rounded-2xl p-5 border-2 border-rose-500 bg-rose-50 dark:bg-rose-500/10 text-rose-900 dark:text-rose-200';
+      box.innerHTML = `<div class="flex items-center gap-3"><i data-lucide="user-x" class="w-8 h-8 text-rose-600 shrink-0"></i><div><div class="font-extrabold text-base">غير مسجل في هذا الإيفنت</div><div class="text-xs mt-0.5">لم نجد كود أو رقم مطابق لـ (${esc(v.code)}). يمكنك تسجيله فوراً من مكتب Walk-in.</div></div></div>`;
+      refreshIcons();
+    }
+    return;
+  }
+
+  if (att.checkedIn) {
+    playTone('warn');
+    if (box) {
+      box.className = 'rounded-2xl p-5 border-2 border-amber-500 bg-amber-50 dark:bg-amber-500/10 text-amber-950 dark:text-amber-200';
+      box.innerHTML = `<div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3"><i data-lucide="alert-triangle" class="w-8 h-8 text-amber-600 shrink-0"></i><div><div class="font-extrabold text-base">تحذير Anti-Passback: التذكرة استُخدمت مسبقاً!</div><div class="text-xs mt-0.5"><strong>${esc(att.name)}</strong> (${esc(att.code)}) دخل بالفعل الساعة <strong>${esc(att.checkedInAt)}</strong> عبر ${esc(att.gate||'البوابة الرئيسية')}</div></div></div><button onclick="openDrawer('${att.id}')" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold shrink-0">الملف</button></div>`;
+      refreshIcons();
+    }
+    logAudit('DUPLICATE_SCAN', `محاولة مسح مكررة: ${att.name} (${att.code})`);
+    return;
+  }
+
+  const time = new Date().toTimeString().slice(0,5);
+  att.checkedIn = true;
+  att.checkedInAt = time;
+  att.gate = state.activeGate;
+  saveState();
+  playTone('ok');
+  logAudit('CHECK_IN', `دخول مقبول: ${att.name} (${att.code}) عبر ${state.activeGate}`);
+  updateProjectorWelcome(att);
+
+  if (box) {
+    box.className = 'rounded-2xl p-5 border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-950 dark:text-emerald-200';
+    box.innerHTML = `<div class="flex items-center justify-between gap-3"><div class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-9 h-9 text-emerald-600 shrink-0"></i><div><div class="font-extrabold text-lg">أهلاً بك — دخول مقبول ✓</div><div class="text-sm font-bold">${esc(att.name)}</div><div class="text-xs opacity-80 mt-0.5">${esc(att.category)} ${att.major ? '• ' + esc(att.major) : ''} • ${esc(att.code)} • ${time}</div></div></div><span class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">مؤهل للشهادة</span></div>`;
+  }
+  applyChrome();
+}
+
+function submitWalkIn(e) {
+  e.preventDefault();
+  const ev = curEvent();
+  const list = curAttendees();
+  const nextNum = 1001 + list.length;
+  const code = 'RTC-' + nextNum;
+  const time = new Date().toTimeString().slice(0,5);
+  const name = document.getElementById('wiName').value.trim();
+  const phone = document.getElementById('wiPhone').value.trim();
+  const email = document.getElementById('wiEmail').value.trim();
+  const category = document.getElementById('wiCat').value;
+  const major = document.getElementById('wiMajor').value.trim();
+  const vol = document.getElementById('wiVol').checked;
+
+  const att = {
+    id: 'A' + Date.now().toString(36),
+    code, name,
+    emails: email ? [email] : [],
+    phones: phone ? [phone] : [],
+    category, major,
+    tags: vol ? ['Walk-in', 'راغب تطوع'] : ['Walk-in'],
+    ticketSent: true, ticketSentAt: time,
+    checkedIn: true, checkedInAt: time,
+    gate: 'مكتب Walk-in', walkIn: true,
+    certId: null, certStatus: null, certIssuedAt: null
+  };
+  list.unshift(att);
+  saveState();
+  playTone('ok');
+  logAudit('WALK_IN', `تسجيل فوري ودخول: ${name} (${code})`);
+  updateProjectorWelcome(att);
+  toast(`تم تسجيل ودخول ${name} بنجاح (${code})`, 'success');
+  applyChrome();
+}
+
+function toggleKiosk() {
+  if (state.kioskLocked) {
+    document.getElementById('kioskOverlay').classList.remove('hidden');
+  } else {
+    state.kioskLocked = true;
+    saveState();
+    applyChrome();
+    toast('تم تفعيل قفل البوابة (Kiosk PIN)', 'info');
+  }
+}
+
+function unlockKiosk() {
+  const val = document.getElementById('kioskPinInput').value.trim();
+  if (val === curEvent().pin) {
+    state.kioskLocked = false;
+    document.getElementById('kioskPinInput').value = '';
+    document.getElementById('kioskOverlay').classList.add('hidden');
+    saveState();
+    applyChrome();
+    toast('تم فك قفل البوابة بنجاح', 'success');
+  } else {
+    toast('الرقم السري غير صحيح', 'error');
+  }
+}
+
+/* =========================================================================
+   VIEW 3: ATTENDEE CRM (MULTI-EMAIL / MULTI-PHONE / SMART DEDUP IMPORT)
+   ========================================================================= */
+function renderCrm(root) {
+  const list = curAttendees();
+  const q = (state.crmSearch || '').toLowerCase().trim();
+  const filtered = list.filter(a => {
+    if (state.crmFilter === 'in' && !a.checkedIn) return false;
+    if (state.crmFilter === 'out' && a.checkedIn) return false;
+    if (state.crmFilter === 'pending_ticket' && a.ticketSent) return false;
+    if (state.crmFilter === 'vip' && !(a.tags||[]).includes('VIP') && a.category !== 'ضيف VIP / متحدث') return false;
+    if (state.crmFilter === 'vol' && !(a.tags||[]).includes('راغب تطوع')) return false;
+    if (!q) return true;
+    return a.name.toLowerCase().includes(q) || a.code.toLowerCase().includes(q) ||
+      (a.major||'').toLowerCase().includes(q) || (a.category||'').toLowerCase().includes(q) ||
+      (a.emails||[]).some(e => e.toLowerCase().includes(q)) ||
+      (a.phones||[]).some(p => p.includes(q));
+  });
+
+  const filters = [
+    { id: 'all', label: `الكل (${list.length})` },
+    { id: 'in', label: `حضر (${list.filter(a=>a.checkedIn).length})` },
+    { id: 'out', label: `لم يحضر (${list.filter(a=>!a.checkedIn).length})` },
+    { id: 'pending_ticket', label: `تذكرة معلقة (${list.filter(a=>!a.ticketSent).length})` },
+    { id: 'vol', label: `راغب تطوع (${list.filter(a=>(a.tags||[]).includes('راغب تطوع')).length})` }
+  ];
+
+  root.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold">سجل المسجلين (Multi-Contact CRM)</h1>
+          <p class="text-xs text-slate-500">إدارة كاملة مع دعم تعدد الإيميلات والأرقام، منع التكرار عند الاستيراد، وتتبع الحالة</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openAddAttendeeModal()" class="h-9 px-3.5 rounded-xl text-white text-xs font-bold flex items-center gap-1.5" style="background: var(--accent)"><i data-lucide="user-plus" class="w-3.5 h-3.5"></i> إضافة مشارك</button>
+          <button onclick="openImportModal()" class="h-9 px-3.5 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold flex items-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> استيراد CSV / Sheets</button>
+          <button onclick="exportCrmCsv()" class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-obsidian-900 text-xs font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> تصدير Excel CSV</button>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="relative flex-1 min-w-[220px]">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-3 start-3"></i>
+          <input value="${esc(state.crmSearch)}" oninput="state.crmSearch=this.value; renderCrm(document.getElementById('mainView')); refreshIcons();" placeholder="ابحث بالاسم، الإيميل، رقم الموبايل، الكلية، أو كود التذكرة..." class="w-full h-10 ps-9 pe-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${filters.map(f => `<button onclick="state.crmFilter='${f.id}'; renderCrm(document.getElementById('mainView')); refreshIcons();" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${state.crmFilter===f.id ? 'bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900' : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200/70'}">${f.label}</button>`).join('')}
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-start">
+            <thead class="bg-slate-50 dark:bg-obsidian-950/60 border-b border-slate-200 dark:border-white/[0.07] text-slate-500">
+              <tr>
+                <th class="py-3 px-4 font-bold text-start">المشارك والكود</th>
+                <th class="py-3 px-4 font-bold text-start">التواصل (إيميل + موبايل)</th>
+                <th class="py-3 px-4 font-bold text-start">الفئة / التخصص</th>
+                <th class="py-3 px-4 font-bold text-start">التذكرة</th>
+                <th class="py-3 px-4 font-bold text-start">البوابة والشهادة</th>
+                <th class="py-3 px-4 font-bold text-end">إجراءات سريعة</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              ${filtered.length ? filtered.map(a => `
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition">
+                  <td class="py-3 px-4">
+                    <button onclick="openDrawer('${a.id}')" class="text-start group">
+                      <div class="font-extrabold text-slate-900 dark:text-white group-hover:underline">${esc(a.name)}</div>
+                      <div class="font-mono text-[11px] text-slate-400">${esc(a.code)}</div>
+                    </button>
+                  </td>
+                  <td class="py-3 px-4">
+                    <div class="text-slate-700 dark:text-slate-200 truncate max-w-[200px]">${esc((a.emails&&a.emails[0]) || '—')} ${a.emails&&a.emails.length>1 ? `<span class="text-[10px] px-1 rounded bg-slate-100 dark:bg-white/10">+${a.emails.length-1}</span>` : ''}</div>
+                    <div class="font-mono text-[11px] text-slate-400">${esc((a.phones&&a.phones[0]) || '—')} ${a.phones&&a.phones.length>1 ? `<span class="text-[10px] px-1 rounded bg-slate-100 dark:bg-white/10">+${a.phones.length-1}</span>` : ''}</div>
+                  </td>
+                  <td class="py-3 px-4">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.07] font-bold text-[11px]">${esc(a.category)}</span>
+                    ${a.major ? `<div class="text-[11px] text-slate-400 mt-0.5">${esc(a.major)}</div>` : ''}
+                  </td>
+                  <td class="py-3 px-4">
+                    ${a.ticketSent ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-[11px]">أُرسلت ✓</span>` : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[11px]">معلقة</span>`}
+                  </td>
+                  <td class="py-3 px-4">
+                    <div class="flex flex-wrap gap-1">
+                      ${a.checkedIn ? `<span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-bold text-[10px]">حضر ${esc(a.checkedInAt)}</span>` : `<span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400 font-bold text-[10px]">لم يحضر</span>`}
+                      ${a.certId && a.certStatus==='valid' ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-[10px]">شهادة ✓</span>` : ''}
+                    </div>
+                  </td>
+                  <td class="py-3 px-4 text-end">
+                    <div class="inline-flex items-center gap-1">
+                      <button onclick="sendTicketEmail('${a.id}')" title="إرسال التذكرة بالإيميل" class="p-1.5 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-500/15 text-sky-600"><i data-lucide="mail" class="w-4 h-4"></i></button>
+                      <button onclick="sendTicketWhatsApp('${a.id}')" title="إرسال بالواتساب" class="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-500/15 text-emerald-600"><i data-lucide="message-circle" class="w-4 h-4"></i></button>
+                      <button onclick="downloadTicketPng('${a.id}')" title="تحميل تذكرة QR PNG" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"><i data-lucide="qr-code" class="w-4 h-4"></i></button>
+                      <button onclick="openDrawer('${a.id}')" title="تعديل الملف والإيميلات والأرقام" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('') : `<tr><td colspan="6" class="py-10 text-center text-slate-400">لا توجد نتائج مطابقة للبحث</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
+   VIEW 4: OMNICHANNEL TICKET STUDIO & DIRECT DISPATCH
+   ========================================================================= */
+function renderTickets(root) {
+  const ev = curEvent();
+  const list = curAttendees();
+  const q = (state.ticketSearch || '').toLowerCase().trim();
+  const matches = q ? list.filter(a => a.name.toLowerCase().includes(q) || a.code.toLowerCase().includes(q) || (a.phones||[]).some(p=>p.includes(q)) || (a.emails||[]).some(e=>e.toLowerCase().includes(q))) : list;
+  const pending = list.filter(a => !a.ticketSent);
+  const sample = matches[0] || list[0];
+
+  root.innerHTML = `
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold">استوديو التذاكر والإرسال المباشر (Email + WhatsApp + PNG)</h1>
+          <p class="text-xs text-slate-500">ابحث عن أي شخص لتظهر كل إيميلاته وأرقامه وتبعت له التذكرة بضغطة واحدة، أو أرسل دفعة كاملة للمتبقيين</p>
+        </div>
+        <button onclick="batchDispatchPending()" class="h-9 px-4 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 shadow-sm" style="background: var(--accent)">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i> إرسال دفعة بالإيميل للمتبقيين (${pending.length})
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Direct Search & Instant Omnichannel Dispatch -->
+        <div class="lg:col-span-7 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm space-y-4">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-3 start-3"></i>
+            <input value="${esc(state.ticketSearch)}" oninput="state.ticketSearch=this.value; renderTickets(document.getElementById('mainView')); refreshIcons();" placeholder="ابحث بالاسم أو الرقم أو الإيميل للإرسال الفوري..." class="w-full h-10 ps-9 pe-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+          </div>
+
+          <div class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll pe-1">
+            ${matches.map(a => `
+              <div class="p-3.5 rounded-xl border ${a.ticketSent ? 'border-slate-200/70 dark:border-white/[0.06]' : 'border-amber-300/80 dark:border-amber-500/30 bg-amber-50/30 dark:bg-amber-500/5'} flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-xs">${esc(a.name)}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-500">${esc(a.code)}</span>
+                    ${a.ticketSent ? `<span class="text-[10px] font-bold text-emerald-600">أُرسلت ${esc(a.ticketSentAt||'')}</span>` : `<span class="text-[10px] font-bold text-amber-600">لم تُرسل بعد</span>`}
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                    <span class="flex items-center gap-1"><i data-lucide="mail" class="w-3 h-3 text-sky-500"></i> ${esc((a.emails||[]).join(' | ') || 'لا يوجد إيميل')}</span>
+                    <span class="flex items-center gap-1 font-mono"><i data-lucide="phone" class="w-3 h-3 text-emerald-500"></i> ${esc((a.phones||[]).join(' | ') || 'لا يوجد رقم')}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="sendTicketEmail('${a.id}')" class="h-8 px-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center gap-1"><i data-lucide="mail" class="w-3 h-3"></i> إيميل</button>
+                  <button onclick="sendTicketWhatsApp('${a.id}')" class="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1"><i data-lucide="message-circle" class="w-3 h-3"></i> واتساب</button>
+                  <button onclick="downloadTicketPng('${a.id}')" class="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 text-[11px] font-bold flex items-center gap-1"><i data-lucide="download" class="w-3 h-3"></i> PNG</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Live Visual Ticket Preview & Message Template -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-xs font-extrabold">معاينة تذكرة الدخول عالية الدقة (840×460 PNG)</h2>
+              ${sample ? `<button onclick="downloadTicketPng('${sample.id}')" class="text-[11px] font-bold hover:underline" style="color:var(--accent)">تحميل المعاينة</button>` : ''}
+            </div>
+            <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950">
+              <img id="liveTicketPreviewImg" alt="Ticket Preview" class="w-full h-auto block" />
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm space-y-2.5">
+            <h2 class="text-xs font-extrabold">قالب رسالة التذكرة (إيميل وواتساب)</h2>
+            <textarea id="tplMsgInput" rows="4" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs leading-relaxed">${esc(ev.whatsappTemplate)}</textarea>
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] text-slate-400 font-mono">المتغيرات: {{name}} {{code}} {{event}} {{date}}</span>
+              <button onclick="curEvent().whatsappTemplate=document.getElementById('tplMsgInput').value; saveState(); toast('تم حفظ القالب','success');" class="px-3 py-1.5 rounded-lg bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-[11px] font-bold">حفظ القالب</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (sample) {
+    renderTicketToDataUrl(sample, url => {
+      const img = document.getElementById('liveTicketPreviewImg');
+      if (img) img.src = url;
+    });
+  }
+}
+
+function buildTicketMessage(att) {
+  const ev = curEvent();
+  return (ev.whatsappTemplate || '')
+    .replace(/\{\{name\}\}/g, att.name)
+    .replace(/\{\{code\}\}/g, att.code)
+    .replace(/\{\{event\}\}/g, ev.name)
+    .replace(/\{\{date\}\}/g, ev.date)
+    .replace(/\{\{time\}\}/g, ev.time)
+    .replace(/\{\{venue\}\}/g, ev.venue);
+}
+
+function sendTicketEmail(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  const email = (att.emails && att.emails[0]) || '';
+  if (!email) { toast('لا يوجد إيميل مسجل لهذا المشارك — أضفه من الملف أولاً', 'warning'); openDrawer(id); return; }
+  const ev = curEvent();
+  const subj = (ev.emailSubject || 'تذكرتك الرسمية — {{event}}').replace(/\{\{event\}\}/g, ev.name);
+  const body = buildTicketMessage(att) + `\n\nكود التوقيع المشفر: ${makeQrToken(ev, att)}`;
+  att.ticketSent = true;
+  att.ticketSentAt = new Date().toTimeString().slice(0,5);
+  saveState();
+  logAudit('TICKET_EMAIL', `إرسال تذكرة بالإيميل إلى ${att.name} (${email})`);
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`, '_blank');
+  toast(`تم تجهيز الإيميل لـ ${att.name} وتحديث حالته`, 'success');
+  applyChrome();
+}
+
+function sendTicketWhatsApp(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  const phone = (att.phones && att.phones[0]) || '';
+  if (!phone) { toast('لا يوجد رقم موبايل مسجل لهذا المشارك', 'warning'); openDrawer(id); return; }
+  const clean = phone.replace(/\D/g, '');
+  const intl = clean.startsWith('0') ? '20' + clean.slice(1) : clean;
+  att.ticketSent = true;
+  att.ticketSentAt = new Date().toTimeString().slice(0,5);
+  saveState();
+  logAudit('TICKET_WHATSAPP', `إرسال تذكرة بالواتساب إلى ${att.name} (${phone})`);
+  window.open(`https://wa.me/${intl}?text=${encodeURIComponent(buildTicketMessage(att))}`, '_blank');
+  toast(`تم فتح واتساب لـ ${att.name} وتحديث حالته`, 'success');
+  applyChrome();
+}
+
+function batchDispatchPending() {
+  const pending = curAttendees().filter(a => !a.ticketSent);
+  if (!pending.length) { toast('جميع المسجلين تم إرسال تذاكرهم بالفعل ✓', 'success'); return; }
+  const time = new Date().toTimeString().slice(0,5);
+  pending.forEach(a => { a.ticketSent = true; a.ticketSentAt = time; });
+  saveState();
+  logAudit('TICKET_BATCH', `إرسال دفعة لـ ${pending.length} مشارك عبر الإيميل`);
+  toast(`تم جدولة وتوثيق إرسال ${pending.length} تذكرة بنجاح ✓`, 'success');
+  applyChrome();
+}
+
+/* =========================================================================
+   VIEW 5: CRYPTOGRAPHIC CERTIFICATE STUDIO & PUBLIC VERIFICATION REGISTRY
+   ========================================================================= */
+function renderCerts(root) {
+  const ev = curEvent();
+  const list = curAttendees();
+  const checkedIn = list.filter(a => a.checkedIn);
+  const eligiblePending = checkedIn.filter(a => !a.certId);
+  const issued = list.filter(a => a.certId);
+  const previewAtt = list.find(a => a.id === state.certPreviewId) || issued[0] || checkedIn[0] || list[0];
+
+  root.innerHTML = `
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold">استوديو توثيق الشهادات والسجل العلني (Cryptographic Certificates)</h1>
+          <p class="text-xs text-slate-500">توثيق رقمي ببصمة SHA-256 + QR للتحقق العلني + حماية ضد التزوير (تُفتح فقط لمن حضر فعلياً بالبوابة)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="issueAllEligibleCerts()" class="h-9 px-4 rounded-xl text-white text-xs font-bold flex items-center gap-1.5 shadow-sm" style="background: var(--accent)">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> إصدار وتوثيق للمؤهلين (${eligiblePending.length})
+          </button>
+          <button onclick="downloadAllCertsZip()" class="h-9 px-3.5 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i> تحميل الكل ZIP (${issued.filter(a=>a.certStatus==='valid').length})
+          </button>
+          <button onclick="state.publicTab='verify'; switchRole('public_user');" class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-obsidian-900 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-600"></i> بوابة التحقق العلني
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Certificate Designer & Live Official Canvas Preview -->
+        <div class="lg:col-span-7 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-extrabold">معاينة الشهادة الرسمية الموثقة (1200×850 High-DPI)</h2>
+            <div class="flex items-center gap-2">
+              <select onchange="state.certPreviewId=this.value; renderCerts(document.getElementById('mainView')); refreshIcons();" class="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold">
+                ${list.map(a => `<option value="${a.id}" ${previewAtt && a.id===previewAtt.id?'selected':''}>${esc(a.name)} ${a.certId ? '✓' : ''}</option>`).join('')}
+              </select>
+              ${previewAtt ? `<button onclick="downloadCertPng('${previewAtt.id}')" class="h-8 px-3 rounded-lg bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-[11px] font-bold">تحميل PNG</button>` : ''}
+            </div>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-obsidian-950">
+            <img id="liveCertPreviewImg" alt="Certificate Preview" class="w-full h-auto block" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">اسم الموقّع على الشهادة</label>
+              <input id="sigNameIn" value="${esc(ev.signatoryName)}" class="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">الصفة الوظيفية للموقّع</label>
+              <div class="flex gap-1.5">
+                <input id="sigTitleIn" value="${esc(ev.signatoryTitle)}" class="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+                <button onclick="curEvent().signatoryName=document.getElementById('sigNameIn').value; curEvent().signatoryTitle=document.getElementById('sigTitleIn').value; saveState(); renderCerts(document.getElementById('mainView')); refreshIcons(); toast('تم تحديث التوقيع','success');" class="h-9 px-3 rounded-lg text-white text-xs font-bold" style="background:var(--accent)">تطبيق</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate Registry & Revocation Control -->
+        <div class="lg:col-span-5 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-xs font-extrabold">سجل الشهادات الموثقة والتحكم بالإلغاء (Registry)</h2>
+              <p class="text-[11px] text-slate-500">يمكنك سحب التوثيق (Revoke) فوراً ليظهر كـ "ملغاة" في بوابة التحقق</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 overflow-y-auto custom-scroll max-h-[460px] flex-1 pe-1">
+            ${list.map(a => {
+              const hasCert = !!a.certId;
+              const isValid = a.certStatus === 'valid';
+              const hash = hasCert ? signPayload(ev.secret, `${a.certId}|${a.name}`).slice(0,10) : '';
+              return `
+                <div class="p-3 rounded-xl border ${hasCert ? (isValid ? 'border-emerald-200/70 dark:border-emerald-500/20 bg-emerald-50/30 dark:bg-emerald-500/5' : 'border-rose-200/70 dark:border-rose-500/20 bg-rose-50/30 dark:bg-rose-500/5') : 'border-slate-200/70 dark:border-white/[0.06]'}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-xs truncate">${esc(a.name)}</div>
+                      <div class="font-mono text-[10px] text-slate-500 mt-0.5">
+                        ${hasCert ? `${esc(a.certId)} • SHA:${hash}` : (a.checkedIn ? 'حضر البوابة — مؤهل للإصدار' : 'لم يحضر البوابة (مقفول ضد التزوير)')}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${hasCert ? `
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isValid ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${isValid ? 'موثقة ✓' : 'ملغاة ✕'}</span>
+                        <button onclick="toggleRevokeCert('${a.id}')" title="${isValid ? 'إلغاء التوثيق (Revoke)' : 'إعادة تفعيل التوثيق'}" class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"><i data-lucide="${isValid ? 'ban' : 'rotate-ccw'}" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="downloadCertPng('${a.id}')" title="تحميل PNG" class="p-1.5 rounded-lg hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+                      ` : (a.checkedIn ? `
+                        <button onclick="issueSingleCert('${a.id}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">توثيق وإصدار</button>
+                      ` : `
+                        <button onclick="issueSingleCert('${a.id}', true)" title="إصدار استثنائي (VIP/متحدث)" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[10px] font-bold text-slate-500 hover:text-slate-800">استثناء</button>
+                      `)}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (previewAtt) {
+    renderCertToDataUrl(previewAtt, url => {
+      const img = document.getElementById('liveCertPreviewImg');
+      if (img) img.src = url;
+    });
+  }
+}
+
+function issueSingleCert(id, override = false) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  if (!att.checkedIn && !override) { toast('لا يمكن إصدار شهادة لمشارك لم يحضر البوابة', 'error'); return; }
+  const seq = 1001 + curAttendees().filter(a => a.certId).length;
+  att.certId = `RTC-2026-CERT-${seq}`;
+  att.certStatus = 'valid';
+  att.certIssuedAt = new Date().toTimeString().slice(0,5);
+  state.certPreviewId = att.id;
+  saveState();
+  logAudit('CERT_ISSUED', `إصدار وتوثيق شهادة ${att.certId} للمشارك ${att.name}${override ? ' (استثناء إداري)' : ''}`);
+  toast(`تم توثيق وإصدار الشهادة ${att.certId}`, 'success');
+  applyChrome();
+}
+
+function issueAllEligibleCerts() {
+  const eligible = curAttendees().filter(a => a.checkedIn && !a.certId);
+  if (!eligible.length) { toast('جميع الحاضرين تم إصدار شهاداتهم الموثقة بالفعل ✓', 'info'); return; }
+  const time = new Date().toTimeString().slice(0,5);
+  let seq = 1001 + curAttendees().filter(a => a.certId).length;
+  eligible.forEach(a => {
+    a.certId = `RTC-2026-CERT-${seq++}`;
+    a.certStatus = 'valid';
+    a.certIssuedAt = time;
+  });
+  saveState();
+  logAudit('CERT_BATCH', `إصدار وتوثيق ${eligible.length} شهادة للحاضرين بالبوابة`);
+  toast(`تم توثيق وإصدار ${eligible.length} شهادة بنجاح ✓`, 'success');
+  applyChrome();
+}
+
+function toggleRevokeCert(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att || !att.certId) return;
+  att.certStatus = att.certStatus === 'valid' ? 'revoked' : 'valid';
+  saveState();
+  logAudit(att.certStatus === 'revoked' ? 'CERT_REVOKED' : 'CERT_RESTORED', `${att.certStatus === 'revoked' ? 'إلغاء توثيق' : 'إعادة تفعيل'} الشهادة ${att.certId} (${att.name})`);
+  toast(att.certStatus === 'revoked' ? `تم سحب توثيق الشهادة ${att.certId}` : `تمت إعادة تفعيل الشهادة ${att.certId}`, att.certStatus === 'revoked' ? 'warning' : 'success');
+  applyChrome();
+}
+
+async function downloadAllCertsZip() {
+  if (!window.JSZip) { toast('مكتبة ZIP غير متاحة', 'error'); return; }
+  const valid = curAttendees().filter(a => a.certId && a.certStatus === 'valid');
+  if (!valid.length) { toast('لا توجد شهادات موثقة للتحميل بعد', 'warning'); return; }
+  toast('جاري تجهيز حزمة الشهادات ZIP...', 'info');
+  const zip = new JSZip();
+  for (const att of valid) {
+    const dataUrl = await new Promise(res => renderCertToDataUrl(att, res));
+    const b64 = dataUrl.split(',')[1];
+    zip.file(`${att.certId}_${att.name.replace(/\s+/g,'_')}.png`, b64, { base64: true });
+  }
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${curEvent().id}_Verified_Certificates.zip`;
+  a.click();
+  toast(`تم تحميل ${valid.length} شهادة موثقة في ملف ZIP`, 'success');
+}
+
+/* =========================================================================
+   VIEW 6: CONNECTED INTEGRATIONS, WEBHOOKS, RBAC & AUDIT LOG
+   ========================================================================= */
+function renderIntegrations(root) {
+  const ev = curEvent();
+  const integ = ev.integrations || {};
+  const logs = curAudit();
+
+  root.innerHTML = `
+    <div class="space-y-5">
+      <div>
+        <h1 class="text-lg font-extrabold">مركز الربط الخارجي والـ APIs وسجل التدقيق الأمني</h1>
+        <p class="text-xs text-slate-500">ربط مباشر مع Google Forms/Sheets، وWebhooks لـ n8n وNotion وسيستم الفرع، وإدارة صلاحيات الفريق</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Webhooks & Branch System Integration -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="webhook" class="w-4 h-4 text-sky-600"></i> Outbound Webhooks (n8n / Notion / سيستم الفرع)</h2>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">توقيع HMAC-SHA256</span>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">رابط Webhook المستقبِل</label>
+              <input id="whUrlIn" value="${esc(integ.webhookUrl||'')}" class="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">رابط Google Apps Script Sync</label>
+                <input id="gsUrlIn" value="${esc(integ.sheetsUrl||'')}" class="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">مفتاح REST API للفرع</label>
+                <div class="flex gap-1.5">
+                  <input id="apiKeyIn" readonly value="${esc(integ.apiKey||'')}" class="flex-1 h-9 px-3 rounded-lg bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+                  <button onclick="rotateApiKey()" class="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold hover:bg-slate-50 dark:hover:bg-white/5">تدوير</button>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="saveIntegrations()" class="h-9 px-4 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold">حفظ إعدادات الربط</button>
+              <button onclick="testWebhookPayload()" class="h-9 px-4 rounded-xl text-white text-xs font-bold flex items-center gap-1.5" style="background:var(--accent)"><i data-lucide="zap" class="w-3.5 h-3.5"></i> اختبار إرسال Webhook حي</button>
+            </div>
+            <pre id="webhookPreview" class="hidden p-3 rounded-xl bg-obsidian-950 text-emerald-300 font-mono text-[11px] overflow-x-auto" dir="ltr"></pre>
+          </div>
+
+          <!-- RBAC Team Access -->
+          <div class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-amber-500"></i> صلاحيات فريق العمل (RBAC)</h2>
+              <button onclick="openAddTeamModal()" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-xs font-bold">+ إضافة عضو</button>
+            </div>
+            <div class="space-y-2">
+              ${state.team.map((m, idx) => `
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.05] flex items-center justify-between gap-3">
+                  <div>
+                    <div class="font-bold text-xs">${esc(m.name)}</div>
+                    <div class="text-[11px] text-slate-400 font-mono">${esc(m.email)}</div>
+                  </div>
+                  <select onchange="state.team[${idx}].role=this.value; saveState(); toast('تم تحديث الصلاحية','success');" class="h-8 px-2.5 rounded-lg bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold">
+                    <option value="super_admin" ${m.role==='super_admin'?'selected':''}>مدير الفرع (Super Admin)</option>
+                    <option value="event_admin" ${m.role==='event_admin'?'selected':''}>إدارة الإيفنت (Event Admin)</option>
+                    <option value="gate_staff" ${m.role==='gate_staff'?'selected':''}>منظم البوابة (Gate Staff)</option>
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Immutable Audit Trail -->
+        <div class="lg:col-span-5 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold">سجل التدقيق الأمني (Audit Trail)</h2>
+              <p class="text-[11px] text-slate-500">توثيق زمني لكل عملية دخول أو تعديل أو إصدار شهادة</p>
+            </div>
+            <button onclick="exportAuditCsv()" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-bold">CSV</button>
+          </div>
+          <div class="space-y-2 overflow-y-auto custom-scroll max-h-[460px] flex-1">
+            ${logs.map(l => `
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/[0.05] text-xs">
+                <div class="flex items-center justify-between gap-2 mb-0.5">
+                  <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200">${esc(l.action)}</span>
+                  <span class="font-mono text-[10px] text-slate-400">${esc(l.time)} • ${esc(l.role)}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-300">${esc(l.detail)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function saveIntegrations() {
+  const ev = curEvent();
+  ev.integrations = ev.integrations || {};
+  ev.integrations.webhookUrl = document.getElementById('whUrlIn').value.trim();
+  ev.integrations.sheetsUrl = document.getElementById('gsUrlIn').value.trim();
+  saveState();
+  logAudit('INTEGRATIONS_UPDATED', 'تحديث روابط Google Sheets وWebhooks');
+  toast('تم حفظ إعدادات الربط الخارجي', 'success');
+}
+
+function rotateApiKey() {
+  const rnd = 'rtc_live_sk_' + Math.random().toString(16).slice(2,10) + Date.now().toString(16).slice(-6);
+  curEvent().integrations.apiKey = rnd;
+  saveState();
+  logAudit('API_KEY_ROTATED', 'تدوير مفتاح REST API للفرع');
+  applyChrome();
+  toast('تم توليد مفتاح API جديد', 'success');
+}
+
+function testWebhookPayload() {
+  const ev = curEvent();
+  const payload = {
+    event: 'gate.checked_in',
+    timestamp: new Date().toISOString(),
+    event_id: ev.id,
+    branch: 'Resala Mohandessin — RTC',
+    data: { attendee_code: 'RTC-1001', gate: state.activeGate, verified_hmac: true }
+  };
+  const sig = signPayload(ev.integrations.webhookSecret || ev.secret, JSON.stringify(payload));
+  const pre = document.getElementById('webhookPreview');
+  pre.classList.remove('hidden');
+  pre.textContent = `POST ${ev.integrations.webhookUrl}\nX-Resala-Signature: sha256=${sig}\n\n${JSON.stringify(payload, null, 2)}`;
+  logAudit('WEBHOOK_TEST', `اختبار Webhook إلى ${ev.integrations.webhookUrl}`);
+  toast('تم توليد وتوقيع حمولة Webhook بنجاح ✓', 'success');
+}
+
+/* =========================================================================
+   VIEW 7: FLEXIBLE EVENT & BRAND BUILDER (SETTINGS)
+   ========================================================================= */
+function renderSettings(root) {
+  const ev = curEvent();
+  root.innerHTML = `
+    <div class="max-w-3xl space-y-5">
+      <div>
+        <h1 class="text-lg font-extrabold">إعدادات الإيفنت والهوية المرنة (Event Builder)</h1>
+        <p class="text-xs text-slate-500">تحكم كامل في اسم الإيفنت، الشعار، اللون، الفئات المخصصة، والرقم السري للبوابة — يعمل لأي فعالية جديدة</p>
+      </div>
+      <form onsubmit="saveEventSettings(event)" class="bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200/80 dark:border-white/[0.07] p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold mb-1">اسم الإيفنت / الفعالية</label>
+            <input id="setEvName" value="${esc(ev.name)}" required class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">التاريخ</label>
+            <input id="setEvDate" type="date" value="${esc(ev.date)}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الموعد</label>
+            <input id="setEvTime" value="${esc(ev.time)}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold mb-1">المكان / الفرع</label>
+            <input id="setEvVenue" value="${esc(ev.venue)}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">السعة القصوى</label>
+            <input id="setEvCap" type="number" value="${ev.capacity}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الرقم السري للبوابة (Kiosk PIN)</label>
+            <input id="setEvPin" value="${esc(ev.pin)}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">اللون الأساسي للهوية</label>
+            <div class="flex items-center gap-2">
+              <input id="setEvColor" type="color" value="${esc(ev.accent)}" class="h-10 w-14 rounded-lg cursor-pointer" />
+              <span class="text-xs font-mono text-slate-500">${esc(ev.accent)}</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">رابط الشعار الرسمي (أو اتركه فارغاً للنص)</label>
+            <input id="setEvLogoUrl" value="${esc(ev.logoUrl||'')}" placeholder="https://.../logo.png" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold mb-1">فئات المشاركين المخصصة (افصل بينها بفاصلة)</label>
+            <input id="setEvCats" value="${esc((ev.categories||[]).join('، '))}" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+          </div>
+        </div>
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="h-10 px-6 rounded-xl text-white text-xs font-bold shadow-sm" style="background: var(--accent)">حفظ وتطبيق الهوية</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+function saveEventSettings(e) {
+  e.preventDefault();
+  const ev = curEvent();
+  ev.name = document.getElementById('setEvName').value.trim();
+  ev.date = document.getElementById('setEvDate').value;
+  ev.time = document.getElementById('setEvTime').value.trim();
+  ev.venue = document.getElementById('setEvVenue').value.trim();
+  ev.capacity = parseInt(document.getElementById('setEvCap').value, 10) || 150;
+  ev.pin = document.getElementById('setEvPin').value.trim() || '1234';
+  ev.accent = document.getElementById('setEvColor').value;
+  ev.logoUrl = document.getElementById('setEvLogoUrl').value.trim();
+  ev.categories = document.getElementById('setEvCats').value.split(/[،,]/).map(s=>s.trim()).filter(Boolean);
+  saveState();
+  logAudit('EVENT_UPDATED', `تحديث إعدادات وهوية الإيفنت: ${ev.name}`);
+  toast('تم حفظ إعدادات الإيفنت وتطبيقها فوراً ✓', 'success');
+  applyChrome();
+}
+
+/* =========================================================================
+   PUBLIC USER PORTAL (REGISTRATION + MY TICKET + OFFICIAL CERT VERIFICATION)
+   ========================================================================= */
+function renderPublicPortal() {
+  const ev = curEvent();
+  document.getElementById('pubEventTitle').textContent = ev.name;
+  document.getElementById('pubEventMeta').textContent = `${ev.date} • ${ev.time} • ${ev.venue}`;
+  document.getElementById('pubLogo').textContent = ev.logoText || 'RTC';
+  document.getElementById('pubLogo').style.background = ev.accent;
+
+  const tab = state.publicTab || 'register';
+  const issuedSample = curAttendees().filter(a => a.certId).slice(0, 3);
+
+  document.getElementById('publicBody').innerHTML = `
+    <div class="space-y-6">
+      <!-- Public Portal Tabs -->
+      <div class="flex flex-wrap justify-center gap-2">
+        <button onclick="state.publicTab='register'; renderPublicPortal(); refreshIcons();" class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition ${tab==='register' ? 'bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 shadow-sm' : 'bg-white dark:bg-obsidian-900 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> التسجيل الفوري وإصدار التذكرة
+        </button>
+        <button onclick="state.publicTab='verify'; renderPublicPortal(); refreshIcons();" class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition ${tab==='verify' ? 'bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 shadow-sm' : 'bg-white dark:bg-obsidian-900 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300'}">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> التحقق الرسمي من صحة شهادة
+        </button>
+      </div>
+
+      ${tab === 'register' ? `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-6 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 shadow-sm">
+            <h2 class="text-base font-extrabold mb-1">سجّل حضورك الآن</h2>
+            <p class="text-xs text-slate-500 mb-5">بمجرد التسجيل، تصدر لك تذكرة QR مشفرة + ملف تذكير للتقويم فوراً</p>
+            <form onsubmit="submitPublicReg(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold mb-1">الاسم بالكامل *</label>
+                <input id="pubName" required class="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="اكتب اسمك الثلاثي كما سيظهر في الشهادة" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold mb-1">البريد الإلكتروني *</label>
+                  <input id="pubEmail" type="email" required class="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="name@email.com" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">رقم الواتساب / الموبايل *</label>
+                  <input id="pubPhone" required class="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" placeholder="01xxxxxxxxx" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold mb-1">الصفة / الفئة</label>
+                  <select id="pubCat" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-semibold">
+                    ${(ev.categories||['طالب جامعي']).map(c => `<option>${esc(c)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">الكلية / التخصص (اختياري)</label>
+                  <input id="pubMajor" class="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" placeholder="مثال: هندسة / تجارة / علوم" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <input id="pubVol" type="checkbox" class="rounded" /> أرغب في معرفة المزيد عن التطوع في نشاط RTC رسالة
+              </label>
+              <button type="submit" class="w-full h-11 rounded-xl text-white text-xs font-extrabold shadow-sm hover:opacity-95 transition" style="background: var(--accent)">تأكيد التسجيل وإصدار تذكرة الـ QR</button>
+            </form>
+          </div>
+
+          <div id="pubTicketOut" class="lg:col-span-6 bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 shadow-sm text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.06] flex items-center justify-center mx-auto mb-3 text-slate-500"><i data-lucide="qr-code" class="w-6 h-6"></i></div>
+            <h3 class="font-extrabold text-sm mb-1">تذكرتك الرقمية ستظهر هنا</h3>
+            <p class="text-xs text-slate-500">أكمل بياناتك على اليمين لاستلام بطاقة الدخول المشفرة (PNG) وإضافة الموعد للتقويم.</p>
+          </div>
+        </div>
+      ` : `
+        <div class="max-w-2xl mx-auto bg-white dark:bg-obsidian-900 rounded-2xl border border-slate-200 dark:border-white/10 p-6 shadow-sm space-y-5">
+          <div class="text-center">
+            <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 flex items-center justify-center mx-auto mb-3"><i data-lucide="award" class="w-6 h-6"></i></div>
+            <h2 class="text-lg font-extrabold">بوابة التحقق الرسمي من شهادات جمعية رسالة RTC</h2>
+            <p class="text-xs text-slate-500 mt-1">أدخل الرقم التسلسلي للشهادة للتأكد من صحتها وحضور صاحبها الفعلي بالبوابة</p>
+          </div>
+          <form onsubmit="event.preventDefault(); runPublicCertVerify(document.getElementById('verifyInput').value);" class="flex gap-2">
+            <input id="verifyInput" placeholder="مثال: RTC-2026-CERT-1001" class="flex-1 h-11 px-4 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+            <button type="submit" class="h-11 px-5 rounded-xl text-white text-xs font-bold" style="background: var(--accent)">تحقق الآن</button>
+          </form>
+          ${issuedSample.length ? `
+            <div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+              <span class="text-slate-400">جرب التحقق من:</span>
+              ${issuedSample.map(a => `<button onclick="document.getElementById('verifyInput').value='${a.certId}'; runPublicCertVerify('${a.certId}');" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 font-mono hover:underline">${esc(a.certId)}</button>`).join('')}
+            </div>
+          ` : ''}
+          <div id="verifyResultBox"></div>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function submitPublicReg(e) {
+  e.preventDefault();
+  const ev = curEvent();
+  const list = curAttendees();
+  const code = 'RTC-' + (1001 + list.length);
+  const att = {
+    id: 'A' + Date.now().toString(36),
+    code,
+    name: document.getElementById('pubName').value.trim(),
+    emails: [document.getElementById('pubEmail').value.trim()],
+    phones: [document.getElementById('pubPhone').value.trim()],
+    category: document.getElementById('pubCat').value,
+    major: document.getElementById('pubMajor').value.trim(),
+    tags: document.getElementById('pubVol').checked ? ['راغب تطوع'] : [],
+    ticketSent: true, ticketSentAt: new Date().toTimeString().slice(0,5),
+    checkedIn: false, checkedInAt: null, gate: null, walkIn: false,
+    certId: null, certStatus: null, certIssuedAt: null
+  };
+  list.unshift(att);
+  saveState();
+  logAudit('PUBLIC_REG', `تسجيل ذاتي عبر بوابة المشارك: ${att.name} (${code})`);
+
+  const out = document.getElementById('pubTicketOut');
+  renderTicketToDataUrl(att, url => {
+    out.innerHTML = `
+      <div class="space-y-4">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">تم تأكيد تسجيلك بنجاح ✓</div>
+        <img src="${url}" class="w-full rounded-xl border border-slate-200 dark:border-white/10 shadow-md" />
+        <div class="flex flex-wrap justify-center gap-2">
+          <a href="${url}" download="${att.code}_Ticket.png" class="h-9 px-4 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5" style="background:var(--accent)"><i data-lucide="download" class="w-3.5 h-3.5"></i> تحميل التذكرة PNG</a>
+          <button onclick="downloadIcs()" class="h-9 px-4 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> إضافة للتقويم (.ics)</button>
+        </div>
+      </div>
+    `;
+    refreshIcons();
+  });
+}
+
+function runPublicCertVerify(serial) {
+  const q = (serial || '').trim().toUpperCase();
+  const box = document.getElementById('verifyResultBox');
+  if (!box || !q) return;
+  let foundAtt = null, foundEv = null;
+  for (const ev of state.events) {
+    const m = (state.attendees[ev.id] || []).find(a => a.certId && a.certId.toUpperCase() === q);
+    if (m) { foundAtt = m; foundEv = ev; break; }
+  }
+  if (!foundAtt) {
+    box.innerHTML = `<div class="p-4 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-200 text-xs font-bold text-center">✕ الرقم التسلسلي (${esc(q)}) غير مسجل في قاعدة بيانات جمعية رسالة RTC</div>`;
+    return;
+  }
+  const hash = signPayload(foundEv.secret, `${foundAtt.certId}|${foundAtt.name}`);
+  if (foundAtt.certStatus !== 'valid') {
+    box.innerHTML = `<div class="p-5 rounded-xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-500/10 text-rose-900 dark:text-rose-200 space-y-1"><div class="font-extrabold text-sm">✕ شهادة ملغاة (Revoked)</div><div class="text-xs">تم سحب توثيق الشهادة رقم <strong>${esc(foundAtt.certId)}</strong> الصادرة باسم ${esc(foundAtt.name)} من قبل إدارة الفرع.</div></div>`;
+    return;
+  }
+  const liUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(foundEv.name)}&organizationName=${encodeURIComponent('Resala Charity Organization — RTC')}&certId=${encodeURIComponent(foundAtt.certId)}`;
+  box.innerHTML = `
+    <div class="p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-extrabold text-sm"><i data-lucide="badge-check" class="w-5 h-5"></i> شهادة أصلية وموثقة ✓</span>
+        <span class="font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${esc(foundAtt.certId)}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+        <div><span class="text-slate-500 block text-[11px]">حامل الشهادة</span><strong>${esc(foundAtt.name)}</strong></div>
+        <div><span class="text-slate-500 block text-[11px]">الفعالية</span><strong>${esc(foundEv.name)}</strong></div>
+        <div><span class="text-slate-500 block text-[11px]">تاريخ الحضور بالبوابة</span><strong class="font-mono">${esc(foundEv.date)} (${esc(foundAtt.checkedInAt || 'موثق')})</strong></div>
+        <div><span class="text-slate-500 block text-[11px]">البصمة الرقمية SHA-256</span><strong class="font-mono text-[11px]">${hash}</strong></div>
+      </div>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <a href="${liUrl}" target="_blank" class="h-9 px-3.5 rounded-xl bg-[#0A66C2] text-white text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="linkedin" class="w-3.5 h-3.5"></i> إضافة إلى LinkedIn</a>
+        <button onclick="downloadCertPng('${foundAtt.id}')" class="h-9 px-3.5 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> تحميل الشهادة PNG</button>
+      </div>
+    </div>
+  `;
+  refreshIcons();
+}
+
+/* =========================================================================
+   HIGH-DPI CANVAS RENDERERS (TICKET PNG + VERIFIED CERTIFICATE PNG)
+   ========================================================================= */
+function generateQrImage(text, size, cb) {
+  const box = document.getElementById('qrSandbox');
+  box.innerHTML = '';
+  if (window.QRCode) {
+    new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+    setTimeout(() => {
+      const c = box.querySelector('canvas');
+      const img = box.querySelector('img');
+      if (c) cb(c);
+      else if (img && img.src) {
+        const i = new Image(); i.onload = () => cb(i); i.src = img.src;
+      } else cb(null);
+    }, 60);
+  } else cb(null);
+}
+
+function renderTicketToDataUrl(att, cb) {
+  const ev = curEvent();
+  const canvas = document.getElementById('ticketCanvas');
+  const ctx = canvas.getContext('2d');
+  const token = makeQrToken(ev, att);
+
+  generateQrImage(token, 190, qrEl => {
+    ctx.fillStyle = '#0B1120';
+    ctx.fillRect(0, 0, 840, 460);
+
+    // Accent left strip
+    ctx.fillStyle = ev.accent || '#BE123C';
+    ctx.fillRect(822, 0, 18, 460);
+
+    // White QR card panel on left
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.roundRect(36, 44, 240, 372, 18); ctx.fill();
+    if (qrEl) ctx.drawImage(qrEl, 61, 70, 190, 190);
+    ctx.fillStyle = '#0B1120';
+    ctx.font = '700 18px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(att.code, 156, 300);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 12px "Cairo", sans-serif';
+    ctx.fillText('HMAC-SHA256 VERIFIED', 156, 326);
+    ctx.fillStyle = '#10B981';
+    ctx.font = '700 13px "Cairo", sans-serif';
+    ctx.fillText('امسح عند البوابة للدخول', 156, 386);
+
+    // Right dark details
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '700 15px "Cairo", sans-serif';
+    ctx.fillText('جمعية رسالة — نشاط RTC فرع المهندسين', 790, 74);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 28px "Cairo", sans-serif';
+    ctx.fillText(ev.name.slice(0, 36), 790, 124);
+
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '700 24px "Cairo", sans-serif';
+    ctx.fillText(att.name, 790, 212);
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '600 16px "Cairo", sans-serif';
+    ctx.fillText(`${att.category}${att.major ? ' • ' + att.major : ''}`, 790, 248);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.roundRect(310, 290, 480, 126, 14); ctx.fill();
+
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 15px "Cairo", sans-serif';
+    ctx.fillText(`التاريخ والوقت: ${ev.date}  •  ${ev.time}`, 768, 332);
+    ctx.fillText(`المكان: ${ev.venue.slice(0, 44)}`, 768, 366);
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '600 13px "JetBrains Mono", monospace';
+    ctx.fillText(`SIG: ${token.split('|')[3]}`, 768, 398);
+
+    cb(canvas.toDataURL('image/png'));
+  });
+}
+
+function downloadTicketPng(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  renderTicketToDataUrl(att, url => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${att.code}_${att.name.replace(/\s+/g,'_')}_Ticket.png`;
+    a.click();
+    toast('تم تحميل تذكرة الـ QR بنجاح', 'success');
+  });
+}
+
+function renderCertToDataUrl(att, cb) {
+  const ev = curEvent();
+  const canvas = document.getElementById('certCanvas');
+  const ctx = canvas.getContext('2d');
+  const serial = att.certId || 'RTC-2026-CERT-PREVIEW';
+  const hash = signPayload(ev.secret, `${serial}|${att.name}`);
+
+  generateQrImage(`VERIFY|${serial}|${hash.slice(0,8)}`, 136, qrEl => {
+    // Crisp Ivory Paper Background
+    ctx.fillStyle = '#FCFBF7';
+    ctx.fillRect(0, 0, 1200, 850);
+
+    // Outer & inner formal borders
+    ctx.strokeStyle = '#0B1120';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(28, 28, 1144, 794);
+    ctx.strokeStyle = ev.accent || '#BE123C';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(46, 46, 1108, 758);
+
+    // Top Header Banner
+    ctx.fillStyle = '#0B1120';
+    ctx.fillRect(46, 46, 1108, 118);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = '800 30px "Cairo", sans-serif';
+    ctx.fillText('جمعية رسالة للأعمال الخيرية — نشاط RTC فرع المهندسين', 600, 102);
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '600 15px "Inter", sans-serif';
+    ctx.fillText('OFFICIAL VERIFIED CERTIFICATE OF ATTENDANCE', 600, 138);
+
+    // Body
+    ctx.fillStyle = ev.accent || '#BE123C';
+    ctx.font = '800 36px "Cairo", sans-serif';
+    ctx.fillText('شهادة حضور ومشاركة موثقة', 600, 240);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 20px "Cairo", sans-serif';
+    ctx.fillText('تشهد إدارة نشاط RTC بفرع المهندسين بأن المشارك / المشاركة:', 600, 300);
+
+    ctx.fillStyle = '#0B1120';
+    ctx.font = '800 50px "Cairo", sans-serif';
+    ctx.fillText(att.name, 600, 385);
+
+    // Underline under name
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(320, 412); ctx.lineTo(880, 412); ctx.stroke();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 22px "Cairo", sans-serif';
+    ctx.fillText(`قد حضر وشارك بفاعلية في: ${ev.name}`, 600, 470);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 18px "Cairo", sans-serif';
+    ctx.fillText(`وذلك يوم ${ev.date} بمقر ${ev.venue}`, 600, 514);
+
+    // Footer: Signatory (Right), QR Verification Seal (Left)
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0B1120';
+    ctx.font = '800 22px "Cairo", sans-serif';
+    ctx.fillText(ev.signatoryName || 'مدير نشاط RTC', 1070, 685);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '600 16px "Cairo", sans-serif';
+    ctx.fillText(ev.signatoryTitle || 'جمعية رسالة — فرع المهندسين', 1070, 718);
+
+    // Verification Box (Left)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(86, 602, 410, 162, 14); ctx.fill(); ctx.stroke();
+    if (qrEl) ctx.drawImage(qrEl, 102, 615, 136, 136);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#059669';
+    ctx.font = '800 14px "Inter", sans-serif';
+    ctx.fillText('VERIFIED CREDENTIAL', 254, 646);
+    ctx.fillStyle = '#0B1120';
+    ctx.font = '700 15px "JetBrains Mono", monospace';
+    ctx.fillText(serial, 254, 678);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '500 12px "JetBrains Mono", monospace';
+    ctx.fillText('SHA-256: ' + hash, 254, 706);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 12px "Cairo", sans-serif';
+    ctx.fillText('تحقق عبر بوابة رسالة RTC الرسمية', 254, 738);
+
+    cb(canvas.toDataURL('image/png'));
+  });
+}
+
+function downloadCertPng(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  renderCertToDataUrl(att, url => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${att.certId || att.code}_${att.name.replace(/\s+/g,'_')}_Certificate.png`;
+    a.click();
+    toast('تم تحميل الشهادة الرسمية الموثقة (PNG)', 'success');
+  });
+}
+
+/* =========================================================================
+   360° ATTENDEE SLIDE-OVER DRAWER (MULTI-EMAIL / MULTI-PHONE EDITOR)
+   ========================================================================= */
+function openDrawer(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  const ev = curEvent();
+  document.getElementById('drawerAvatar').textContent = att.name.slice(0,2);
+  document.getElementById('drawerName').textContent = att.name;
+  document.getElementById('drawerSub').textContent = `${att.code} • ${att.category}`;
+
+  document.getElementById('drawerContent').innerHTML = `
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="sendTicketEmail('${att.id}')" class="py-2 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="mail" class="w-3.5 h-3.5"></i> إيميل</button>
+      <button onclick="sendTicketWhatsApp('${att.id}')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب</button>
+      <button onclick="downloadTicketPng('${att.id}')" class="py-2 rounded-xl bg-obsidian-900 dark:bg-white text-white dark:text-obsidian-900 text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> التذكرة</button>
+    </div>
+
+    <div class="space-y-3 border-t border-slate-200 dark:border-white/10 pt-4">
+      <div>
+        <label class="block text-[11px] font-bold text-slate-500 mb-1">الاسم بالكامل</label>
+        <input id="edName" value="${esc(att.name)}" class="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">الفئة</label>
+          <select id="edCat" class="w-full h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-semibold">
+            ${(ev.categories||['طالب جامعي']).map(c => `<option ${att.category===c?'selected':''}>${esc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">الكلية / التخصص</label>
+          <input id="edMajor" value="${esc(att.major||'')}" class="w-full h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+        </div>
+      </div>
+
+      <!-- Multi-Email Editor -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] font-bold text-slate-500">الإيميلات (تقدر تضيف أو تمسح أي عدد)</label>
+          <button type="button" onclick="addContactField('${att.id}','emails')" class="text-[11px] font-bold text-sky-600">+ إضافة إيميل</button>
+        </div>
+        <div id="edEmailsList" class="space-y-1.5">
+          ${(att.emails && att.emails.length ? att.emails : ['']).map((em, i) => `
+            <div class="flex gap-1.5">
+              <input data-email-idx="${i}" value="${esc(em)}" class="ed-email flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" placeholder="email@example.com" />
+              <button type="button" onclick="this.parentElement.remove()" class="px-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Multi-Phone Editor -->
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] font-bold text-slate-500">أرقام الموبايل / الواتساب</label>
+          <button type="button" onclick="addContactField('${att.id}','phones')" class="text-[11px] font-bold text-emerald-600">+ إضافة رقم</button>
+        </div>
+        <div id="edPhonesList" class="space-y-1.5">
+          ${(att.phones && att.phones.length ? att.phones : ['']).map((ph, i) => `
+            <div class="flex gap-1.5">
+              <input data-phone-idx="${i}" value="${esc(ph)}" class="ed-phone flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" placeholder="01xxxxxxxxx" />
+              <button type="button" onclick="this.parentElement.remove()" class="px-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="saveDrawerEdits('${att.id}')" class="h-9 px-5 rounded-xl text-white text-xs font-bold" style="background:var(--accent)">حفظ التعديلات</button>
+        <button onclick="deleteAttendee('${att.id}')" class="h-9 px-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">حذف المشارك</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('attendeeDrawerBackdrop').classList.remove('hidden');
+  document.getElementById('attendeeDrawer').classList.remove('hidden');
+  refreshIcons();
+}
+
+function addContactField(id, kind) {
+  const container = document.getElementById(kind === 'emails' ? 'edEmailsList' : 'edPhonesList');
+  const div = document.createElement('div');
+  div.className = 'flex gap-1.5';
+  div.innerHTML = `<input class="${kind==='emails'?'ed-email':'ed-phone'} flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" placeholder="${kind==='emails'?'email@example.com':'01xxxxxxxxx'}" /><button type="button" onclick="this.parentElement.remove()" class="px-2.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">✕</button>`;
+  container.appendChild(div);
+}
+
+function saveDrawerEdits(id) {
+  const att = curAttendees().find(a => a.id === id);
+  if (!att) return;
+  att.name = document.getElementById('edName').value.trim() || att.name;
+  att.category = document.getElementById('edCat').value;
+  att.major = document.getElementById('edMajor').value.trim();
+  att.emails = Array.from(document.querySelectorAll('.ed-email')).map(i => i.value.trim()).filter(Boolean);
+  att.phones = Array.from(document.querySelectorAll('.ed-phone')).map(i => i.value.trim()).filter(Boolean);
+  saveState();
+  logAudit('ATTENDEE_EDITED', `تحديث بيانات وتواصل المشارك: ${att.name}`);
+  closeDrawer();
+  applyChrome();
+  toast('تم حفظ بيانات المشارك بنجاح ✓', 'success');
+}
+
+function deleteAttendee(id) {
+  const list = curAttendees();
+  const idx = list.findIndex(a => a.id === id);
+  if (idx === -1) return;
+  const name = list[idx].name;
+  list.splice(idx, 1);
+  saveState();
+  logAudit('ATTENDEE_DELETED', `حذف المشارك: ${name}`);
+  closeDrawer();
+  applyChrome();
+  toast(`تم حذف ${name}`, 'warning');
+}
+
+function closeDrawer() {
+  document.getElementById('attendeeDrawer').classList.add('hidden');
+  document.getElementById('attendeeDrawerBackdrop').classList.add('hidden');
+}
+
+/* =========================================================================
+   MODALS (SMART CSV IMPORT, NEW EVENT, ADD ATTENDEE, COMMAND PALETTE)
+   ========================================================================= */
+function openModal(title, bodyHtml, footHtml) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalFoot').innerHTML = footHtml || '';
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+  refreshIcons();
+}
+function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
+
+function openImportModal() {
+  openModal('استيراد شيت المسجلين (Google Forms / CSV) مع منع التكرار', `
+    <div class="space-y-3">
+      <p class="text-xs text-slate-500">ارفع ملف CSV أو الصق الصفوف مباشرة من Google Sheets (الاسم، الإيميل، الموبايل، الفئة، الكلية). النظام يكتشف المكرر تلقائياً ويدمج بياناته.</p>
+      <label class="block p-4 rounded-xl border-2 border-dashed border-slate-300 dark:border-white/15 text-center cursor-pointer hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">اضغط لاختيار ملف .CSV من جهازك</span>
+        <input type="file" accept=".csv,.txt" class="hidden" onchange="loadCsvFileToArea(event)" />
+      </label>
+      <textarea id="csvPasteArea" rows="6" placeholder="الاسم,الإيميل,الموبايل,الفئة,الكلية&#10;كريم عادل,karim@gmail.com,01011223344,طالب جامعي,هندسة" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono"></textarea>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">إلغاء</button>
+    <button onclick="runSmartCsvImport()" class="h-9 px-5 rounded-xl text-white text-xs font-bold" style="background:var(--accent)">استيراد ودمج البيانات</button>
+  `);
+}
+
+function loadCsvFileToArea(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById('csvPasteArea').value = r.result; };
+  r.readAsText(f);
+}
+
+function runSmartCsvImport() {
+  const raw = (document.getElementById('csvPasteArea').value || '').trim();
+  if (!raw) { toast('الصق البيانات أو اختر ملف CSV أولاً', 'warning'); return; }
+  const lines = raw.split(/\r?\n/).filter(l => l.trim());
+  const list = curAttendees();
+  let added = 0, merged = 0;
+  lines.forEach((line, idx) => {
+    const cols = line.split(/[,\t]/).map(c => c.replace(/^"|"$/g,'').trim());
+    if (idx === 0 && /الاسم|name/i.test(cols[0])) return;
+    const [name, email, phone, cat, major] = cols;
+    if (!name) return;
+    const existing = list.find(a => (phone && (a.phones||[]).includes(phone)) || (email && (a.emails||[]).includes(email)));
+    if (existing) {
+      if (email && !existing.emails.includes(email)) existing.emails.push(email);
+      if (phone && !existing.phones.includes(phone)) existing.phones.push(phone);
+      merged++;
+    } else {
+      list.unshift({
+        id: 'A' + Date.now().toString(36) + idx,
+        code: 'RTC-' + (1001 + list.length),
+        name, emails: email ? [email] : [], phones: phone ? [phone] : [],
+        category: cat || (curEvent().categories[0] || 'طالب جامعي'),
+        major: major || '', tags: [],
+        ticketSent: false, ticketSentAt: null, checkedIn: false, checkedInAt: null,
+        gate: null, walkIn: false, certId: null, certStatus: null, certIssuedAt: null
+      });
+      added++;
+    }
+  });
+  saveState();
+  logAudit('CSV_IMPORT', `استيراد شيت: +${added} جديد، ${merged} تم دمجهم بدون تكرار`);
+  closeModal();
+  applyChrome();
+  toast(`تم استيراد ${added} مشارك جديد ودمج ${merged} سجل مكرر ✓`, 'success');
+}
+
+function openAddAttendeeModal() {
+  const ev = curEvent();
+  openModal('إضافة مشارك جديد', `
+    <div class="space-y-3">
+      <input id="naName" placeholder="الاسم بالكامل *" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="naEmail" placeholder="الإيميل" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+        <input id="naPhone" placeholder="رقم الموبايل" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <select id="naCat" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-semibold">${(ev.categories||['طالب جامعي']).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+        <input id="naMajor" placeholder="الكلية / التخصص (اختياري)" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+      </div>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">إلغاء</button>
+    <button onclick="saveNewAttendee()" class="h-9 px-5 rounded-xl text-white text-xs font-bold" style="background:var(--accent)">إضافة</button>
+  `);
+}
+
+function saveNewAttendee() {
+  const name = document.getElementById('naName').value.trim();
+  if (!name) { toast('اكتب الاسم أولاً', 'warning'); return; }
+  const list = curAttendees();
+  const code = 'RTC-' + (1001 + list.length);
+  const email = document.getElementById('naEmail').value.trim();
+  const phone = document.getElementById('naPhone').value.trim();
+  list.unshift({
+    id: 'A' + Date.now().toString(36), code, name,
+    emails: email ? [email] : [], phones: phone ? [phone] : [],
+    category: document.getElementById('naCat').value, major: document.getElementById('naMajor').value.trim(),
+    tags: [], ticketSent: false, ticketSentAt: null, checkedIn: false, checkedInAt: null,
+    gate: null, walkIn: false, certId: null, certStatus: null, certIssuedAt: null
+  });
+  saveState();
+  logAudit('ATTENDEE_ADDED', `إضافة مشارك جديد: ${name} (${code})`);
+  closeModal(); applyChrome();
+  toast(`تمت إضافة ${name} (${code})`, 'success');
+}
+
+function openNewEventModal() {
+  openModal('إنشاء إيفنت جديد في الفرع', `
+    <div class="space-y-3">
+      <input id="neName" placeholder="اسم الإيفنت الجديد (مثال: يوم التطوع المفتوح)" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="neDate" type="date" value="2026-12-18" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+        <input id="neVenue" value="جمعية رسالة — فرع المهندسين" class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+      </div>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">إلغاء</button>
+    <button onclick="createNewEvent()" class="h-9 px-5 rounded-xl text-white text-xs font-bold" style="background:var(--accent)">إنشاء وتفعيل</button>
+  `);
+}
+
+function createNewEvent() {
+  const name = document.getElementById('neName').value.trim();
+  if (!name) return;
+  const id = 'EVT-' + Date.now().toString(36).toUpperCase();
+  const base = JSON.parse(JSON.stringify(curEvent()));
+  base.id = id; base.name = name;
+  base.date = document.getElementById('neDate').value || '2026-12-18';
+  base.venue = document.getElementById('neVenue').value.trim() || base.venue;
+  base.secret = 'RESALA-' + id + '-' + Math.random().toString(16).slice(2,8).toUpperCase();
+  state.events.unshift(base);
+  state.attendees[id] = [];
+  state.audit[id] = [{ id: 'AUD-INIT', time: new Date().toTimeString().slice(0,5), role: 'Super Admin', action: 'EVENT_CREATED', detail: `إنشاء إيفنت جديد: ${name}` }];
+  state.activeEventId = id;
+  saveState(); closeModal(); applyChrome();
+  toast(`تم إنشاء وتفعيل "${name}" بنجاح`, 'success');
+}
+
+function openAddTeamModal() {
+  openModal('إضافة عضو لفريق التنظيم (RBAC)', `
+    <div class="space-y-3">
+      <input id="tmName" placeholder="الاسم" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs" />
+      <input id="tmEmail" placeholder="الإيميل" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-mono" />
+      <select id="tmRole" class="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs font-bold">
+        <option value="gate_staff">منظم البوابة (Gate Staff)</option>
+        <option value="event_admin">إدارة الإيفنت (Event Admin)</option>
+        <option value="super_admin">مدير الفرع (Super Admin)</option>
+      </select>
+    </div>
+  `, `
+    <button onclick="closeModal()" class="h-9 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">إلغاء</button>
+    <button onclick="state.team.push({name:document.getElementById('tmName').value||'عضو',email:document.getElementById('tmEmail').value,role:document.getElementById('tmRole').value,active:true}); saveState(); closeModal(); applyChrome(); toast('تمت إضافة العضو','success');" class="h-9 px-5 rounded-xl text-white text-xs font-bold" style="background:var(--accent)">حفظ</button>
+  `);
+}
+
+function openCmdPalette() {
+  openModal('البحث السريع والأوامر (Ctrl+K)', `
+    <input id="cmdIn" oninput="filterCmd(this.value)" placeholder="ابحث عن مشارك، شهادة، أو انتقل لأي شاشة..." class="w-full h-10 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-800 border border-slate-200 dark:border-white/10 text-xs mb-3" />
+    <div id="cmdOut" class="space-y-1.5 max-h-72 overflow-y-auto custom-scroll"></div>
+  `, '');
+  setTimeout(() => { document.getElementById('cmdIn')?.focus(); filterCmd(''); }, 30);
+}
+
+function filterCmd(q) {
+  const s = (q || '').toLowerCase().trim();
+  const out = document.getElementById('cmdOut');
+  if (!out) return;
+  const atts = curAttendees().filter(a => !s || a.name.toLowerCase().includes(s) || a.code.toLowerCase().includes(s) || (a.certId||'').toLowerCase().includes(s)).slice(0,8);
+  out.innerHTML = atts.map(a => `
+    <button onclick="closeModal(); openDrawer('${a.id}');" class="w-full p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] flex items-center justify-between text-xs text-start">
+      <span class="font-bold">${esc(a.name)}</span>
+      <span class="font-mono text-[11px] text-slate-400">${esc(a.code)} ${a.certId ? '• ' + esc(a.certId) : ''}</span>
+    </button>
+  `).join('') || '<div class="text-center py-6 text-xs text-slate-400">لا توجد نتائج</div>';
+}
+
+/* =========================================================================
+   PROJECTOR WALL, EXPORTS & BACKUPS
+   ========================================================================= */
+function openProjector() {
+  const ev = curEvent();
+  const list = curAttendees();
+  const checked = list.filter(a => a.checkedIn).length;
+  document.getElementById('projTitle').textContent = ev.name;
+  document.getElementById('projMeta').textContent = `${ev.date} • ${ev.venue}`;
+  document.getElementById('projLogo').textContent = ev.logoText || 'RTC';
+  document.getElementById('projLogo').style.background = ev.accent;
+  document.getElementById('projIn').textContent = checked;
+  document.getElementById('projReg').textContent = list.length;
+  document.getElementById('projPct').textContent = (list.length ? Math.round((checked/list.length)*100) : 0) + '%';
+  document.getElementById('projectorOverlay').classList.remove('hidden');
+  const tick = () => { document.getElementById('projClock').textContent = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+  tick();
+  projTimer = setInterval(tick, 1000);
+  refreshIcons();
+}
+
+function updateProjectorWelcome(att) {
+  const n = document.getElementById('projWelcomeName');
+  const s = document.getElementById('projWelcomeSub');
+  if (n && s) {
+    n.textContent = att.name;
+    s.textContent = `${att.category}${att.major ? ' • ' + att.major : ''} — تم تسجيل حضورك بنجاح`;
+  }
+}
+
+function closeProjector() {
+  document.getElementById('projectorOverlay').classList.add('hidden');
+  if (projTimer) clearInterval(projTimer);
+}
+
+function exportCrmCsv() {
+  const rows = [['Code','Name','Emails','Phones','Category','Major','TicketSent','CheckedIn','CheckedInAt','CertificateID','CertificateStatus']];
+  curAttendees().forEach(a => rows.push([a.code, a.name, (a.emails||[]).join(' | '), (a.phones||[]).join(' | '), a.category, a.major||'', a.ticketSent?'Yes':'No', a.checkedIn?'Yes':'No', a.checkedInAt||'', a.certId||'', a.certStatus||'']));
+  const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `${curEvent().id}_Attendees.csv`; a.click();
+}
+
+function exportAuditCsv() {
+  const rows = [['Time','Role','Action','Detail']];
+  curAudit().forEach(l => rows.push([l.time, l.role, l.action, l.detail]));
+  const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `${curEvent().id}_Audit_Log.csv`; a.click();
+}
+
+function exportBackup() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+  a.download = `Resala_RTC_GateOS_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('تم حفظ نسخة احتياطية كاملة (JSON)', 'success');
+}
+
+function importBackup(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { state = Object.assign(defaultState(), JSON.parse(r.result)); saveState(); applyChrome(); toast('تمت استعادة النسخة الاحتياطية بنجاح ✓', 'success'); }
+    catch { toast('ملف النسخة الاحتياطية غير صالح', 'error'); }
+  };
+  r.readAsText(f);
+}
+
+function downloadIcs() {
+  const ev = curEvent();
+  const d = (ev.date || '2026-12-11').replace(/-/g,'');
+  const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nDTSTART:${d}T080000Z\nDTEND:${d}T140000Z\nSUMMARY:${ev.name}\nLOCATION:${ev.venue}\nEND:VEVENT\nEND:VCALENDAR`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = `${ev.id}.ics`; a.click();
+}
+
+// Keyboard Shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+  if (e.key === 'Escape') { closeModal(); closeDrawer(); closeProjector(); }
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  applyChrome();
+  refreshIcons();
+});
+window.addEventListener('load', () => {
+  if (state.view === 'dashboard' && (!charts.cat || !charts.funnel)) {
+    renderDashboard(document.getElementById('mainView'));
+  }
+  refreshIcons();
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

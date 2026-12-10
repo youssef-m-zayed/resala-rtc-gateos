@@ -1,0 +1,18 @@
+{
+  "name": "RTC GateOS — جمعية رسالة نشاط RTC فرع المهندسين",
+  "short_name": "RTC GateOS",
+  "description": "نظام إدارة فعاليات وتسجيل حضور QR واستوديو شهادات — جمعية رسالة نشاط RTC فرع المهندسين",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B213E",
+  "theme_color": "#0B213E",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
