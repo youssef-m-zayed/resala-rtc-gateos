@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { signTicket } from '@/lib/crypto';
+import { normalizeEmail, normalizePhone } from '@/lib/phone';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
 
 export async function POST(req: NextRequest) {
@@ -25,8 +26,8 @@ export async function POST(req: NextRequest) {
 
     const ticketCode = `RTC-${crypto.randomInt(1000, 9999)}-${Date.now().toString().slice(-3)}`;
     const qrToken = signTicket(ev.hmac_secret, ev.id, ticketCode);
-    const cleanEmail = email ? String(email).trim().toLowerCase() : null;
-    const cleanPhone = phone ? String(phone).trim() : null;
+    const cleanEmail = email ? normalizeEmail(String(email)) : null;
+    const cleanPhone = phone ? normalizePhone(String(phone)) || null : null;
     const resolvedCategory = String(category || track || 'طالب جامعي');
 
     const { data, error } = await sb
@@ -49,13 +50,17 @@ export async function POST(req: NextRequest) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    await dispatchBranchWebhook('attendee.registered', {
-      eventId: ev.id,
-      ticketCode,
-      fullName,
-      category: resolvedCategory,
-      volunteerInterest,
-    });
+    await dispatchBranchWebhook(
+      'attendee.registered',
+      {
+        eventId: ev.id,
+        ticketCode,
+        fullName,
+        category: resolvedCategory,
+        volunteerInterest,
+      },
+      ev.organization_id
+    );
 
     return NextResponse.json({ ok: true, ticketCode, qrToken, attendee: data }, { status: 201 });
   } catch {

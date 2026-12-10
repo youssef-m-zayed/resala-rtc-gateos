@@ -26,6 +26,21 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+export async function getPendingOfflineCount(): Promise<number> {
+  if (typeof indexedDB === 'undefined') return 0;
+  try {
+    const db = await openDb();
+    return await new Promise<number>((resolve) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).count();
+      req.onsuccess = () => resolve(req.result || 0);
+      req.onerror = () => resolve(0);
+    });
+  } catch {
+    return 0;
+  }
+}
+
 export async function enqueueOfflineScan(scan: Omit<QueuedScan, 'id'>): Promise<QueuedScan> {
   const db = await openDb();
   const item: QueuedScan = { ...scan, id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}` };
@@ -38,6 +53,7 @@ export async function enqueueOfflineScan(scan: Omit<QueuedScan, 'id'>): Promise<
 }
 
 export async function flushOfflineQueue(): Promise<{ synced: number; remaining: number }> {
+  if (typeof indexedDB === 'undefined') return { synced: 0, remaining: 0 };
   const db = await openDb();
   const items: QueuedScan[] = await new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly');
@@ -56,7 +72,7 @@ export async function flushOfflineQueue(): Promise<{ synced: number; remaining: 
 
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
-    items.forEach(i => tx.objectStore(STORE).delete(i.id));
+    items.forEach((i) => tx.objectStore(STORE).delete(i.id));
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });

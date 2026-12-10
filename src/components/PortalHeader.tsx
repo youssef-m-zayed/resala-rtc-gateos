@@ -1,0 +1,84 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Languages, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { usePreferences } from '@/components/AppPreferencesProvider';
+
+export function PortalHeader({ eventName, accentColor }: { eventName?: string; accentColor?: string }) {
+  const pathname = usePathname();
+  const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
+  const accent = accentColor || '#BE123C';
+
+  const links = [
+    { href: '/', label: t('الرئيسية', 'Home') },
+    { href: '/claim', label: t('استلام التذكرة', 'Claim Ticket') },
+    { href: '/verify', label: t('توثيق الشهادات', 'Verify Cert') },
+    { href: '/gate', label: t('بوابة الدخول', 'Gate') },
+    { href: '/projector', label: t('البروجكتور', 'Projector') },
+    { href: '/admin', label: t('لوحة الإدارة', 'Admin') },
+  ];
+
+  return (
+    <header className="h-14 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <span
+            className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center"
+            style={{ background: accent }}
+          >
+            RTC
+          </span>
+          <span className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+            {eventName || 'GateOS Cloud'}
+          </span>
+        </Link>
+      </div>
+
+      <nav aria-label="Primary" className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/70 dark:border-white/10">
+        {links.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                active
+                  ? 'bg-white dark:bg-[#131C31] text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={toggleLang}
+          className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-1.5"
+        >
+          <Languages className="w-3.5 h-3.5" />
+          {lang === 'ar' ? 'EN' : 'AR'}
+        </button>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label="Toggle theme"
+          className="h-9 w-9 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-center"
+        >
+          {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+        </button>
+        <Link
+          href="/login"
+          className="h-9 px-3 rounded-lg bg-[#0B1120] dark:bg-white/10 text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition"
+        >
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          <span className="hidden sm:inline">{t('الدخول', 'Sign In')}</span>
+        </Link>
+      </div>
+    </header>
+  );
+}

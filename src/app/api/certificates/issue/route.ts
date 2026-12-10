@@ -1,42 +1,131 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { computeCertificateDigest } from '@/lib/crypto';
+import { getAdminSessionFromRequest } from '@/lib/session';
+import { logAudit } from '@/lib/realtime';
+import { dispatchBranchWebhook } from '@/lib/webhooks';
 
 export async function POST(req: NextRequest) {
   try {
-    const { eventId, attendeeId, overrideReason } = await req.json();
-    const sb = getAdminSupabase();
-    const { data: ev } = await sb.from('events').select('*').eq('id', eventId).single();
-    if (!ev) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
-
-    const { data: att } = await sb.from('attendees').select('*').eq('id', attendeeId).single();
-    if (!att) return NextResponse.json({ error: 'Attendee not found' }, { status: 404 });
-
-    if (!overrideReason) {
-      const { data: chk } = await sb.from('checkins').select('id').eq('event_id', eventId).eq('attendee_id', attendeeId).single();
-      if (!chk) return NextResponse.json({ error: 'Attendee did not check in at gate' }, { status: 403 });
+    const admin = await getAdminSessionFromRequest(req);
+    if (!admin) {
+      return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
 
-    const serial = `RTC-${new Date().getFullYear()}-CERT-${att.ticket_code.replace(/\D/g, '') || Date.now().toString().slice(-4)}`;
-    const hash = computeCertificateDigest(ev.hmac_secret, serial, att.full_name);
+    const body = await req.json();
+    const { eventId, attendeeId, attendeeIds, overrideReason, signatoryName, signatoryTitle } = body;
 
-    const { data: cert, error } = await sb
-      .from('certificates')
-      .upsert({
+    const targetIds: string[] = Array.isArray(attendeeIds)
+      ? attendeeIds.map(String)
+      : attendeeId
+        ? [String(attendeeId)]
+        : [];
+
+    if (!targetIds.length) {
+      return NextResponse.json({ error: 'attendeeId or attendeeIds[] required' }, { status: 400 });
+    }
+
+    const sb = getAdminSupabase();
+    let evQuery = sb.from('events').select('*').limit(1);
+    if (eventId) evQuery = evQuery.eq('id', String(eventId));
+    const { data: events } = await evQuery;
+    const ev = events?.[0];
+    if (!ev) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
+
+    if (signatoryName || signatoryTitle) {
+      await sb
+        .from('events')
+        .update({
+          signatory_name: signatoryName || ev.signatory_name,
+          signatory_title: signatoryTitle || ev.signatory_title,
+        })
+        .eq('id', ev.id);
+    }
+
+    const { data: attendees } = await sb
+      .from('attendees')
+      .select('id, ticket_code, full_name')
+      .eq('event_id', ev.id)
+      .in('id', targetIds);
+
+    if (!attendees?.length) {
+      return NextResponse.json({ error: 'Attendee not found' }, { status: 404 });
+    }
+
+    const { data: checkins } = await sb
+      .from('checkins')
+      .select('attendee_id')
+      .eq('event_id', ev.id)
+      .in('attendee_id', targetIds);
+
+    const checkedSet = new Set((checkins || []).map((c) => c.attendee_id));
+
+    if (targetIds.length === 1 && !overrideReason && !checkedSet.has(attendees[0].id)) {
+      return NextResponse.json({ error: 'Attendee did not check in at gate' }, { status: 403 });
+    }
+
+    const year = new Date().getFullYear();
+    const upserts = [];
+    const skipped: string[] = [];
+
+    for (const att of attendees) {
+      if (!overrideReason && !checkedSet.has(att.id)) {
+        skipped.push(att.id);
+        continue;
+      }
+      const numPart = att.ticket_code.replace(/\D/g, '') || Date.now().toString().slice(-4);
+      const serial = `RTC-${year}-CERT-${numPart}`;
+      const hash = computeCertificateDigest(ev.hmac_secret, serial, att.full_name);
+      upserts.push({
         organization_id: ev.organization_id,
         event_id: ev.id,
         attendee_id: att.id,
         serial_number: serial,
         sha256_hash: hash,
         status: 'valid',
-        override_reason: overrideReason || null,
-      }, { onConflict: 'event_id,attendee_id' })
-      .select()
-      .single();
+        override_reason: overrideReason ? String(overrideReason).trim() : null,
+      });
+    }
+
+    if (!upserts.length) {
+      return NextResponse.json(
+        { error: 'No eligible checked-in attendees selected', skipped },
+        { status: 403 }
+      );
+    }
+
+    const { data: certs, error } = await sb
+      .from('certificates')
+      .upsert(upserts, { onConflict: 'event_id,attendee_id' })
+      .select();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ certificate: cert });
+
+    await logAudit({
+      organizationId: ev.organization_id,
+      eventId: ev.id,
+      actorRole: admin.role,
+      action: overrideReason ? 'certificate.issued_override' : 'certificate.issued',
+      detail: `Issued ${certs?.length || 0} certificate(s)${overrideReason ? ` [Override: ${overrideReason}]` : ''}`,
+      metadata: { count: certs?.length || 0, overrideReason: overrideReason || null, skipped },
+    });
+
+    await dispatchBranchWebhook(
+      'certificate.issued',
+      { eventId: ev.id, count: certs?.length || 0, serials: (certs || []).map((c) => c.serial_number) },
+      ev.organization_id
+    );
+
+    return NextResponse.json({
+      certificate: certs?.[0] || null,
+      certificates: certs || [],
+      issued: certs?.length || 0,
+      skipped: skipped.length,
+    });
   } catch (err: unknown) {
-    return NextResponse.json({ error: err instanceof Error ? err.message : 'Issue error' }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Issue error' },
+      { status: 500 }
+    );
   }
 }

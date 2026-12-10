@@ -3,9 +3,16 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { signTicket } from '@/lib/crypto';
 import { sendEmailWithFallback } from '@/lib/email-router';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
+import { getAdminSessionFromRequest } from '@/lib/session';
+import { logAudit } from '@/lib/realtime';
 
 export async function POST(req: NextRequest) {
   try {
+    const admin = await getAdminSessionFromRequest(req);
+    if (!admin) {
+      return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { eventId, eventName, eventDate, venue, ticketCode, fullName, email, category, track } = body;
 
@@ -14,8 +21,8 @@ export async function POST(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb.from('events').select('id, name, event_date, venue, hmac_secret').limit(1);
-    if (eventId) evQuery = evQuery.eq('id', eventId);
+    let evQuery = sb.from('events').select('id, organization_id, name, event_date, venue, hmac_secret').limit(1);
+    if (eventId) evQuery = evQuery.eq('id', String(eventId));
     const { data: events, error: evErr } = await evQuery;
     const ev = events?.[0];
 
@@ -36,14 +43,14 @@ export async function POST(req: NextRequest) {
       subject: `تذكرتك الرسمية: ${resolvedName} — جمعية رسالة نشاط RTC فرع المهندسين`,
       html: `
         <div dir="rtl" style="font-family:Cairo,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e4e4e7;border-radius:14px;overflow:hidden;">
-          <div style="background:#0F172A;color:#fff;padding:24px;text-align:center;">
+          <div style="background:#0B1120;color:#fff;padding:24px;text-align:center;">
             <div style="color:#FBBF24;font-size:12px;font-weight:700;">جمعية رسالة للأعمال الخيرية — نشاط RTC فرع المهندسين</div>
             <h2 style="margin:8px 0 0;">${resolvedName}</h2>
           </div>
           <div style="padding:24px;text-align:center;color:#09090B;">
             <h3>أهلاً ${fullName || 'ضيفنا الكريم'}</h3>
             <p>تم تأكيد تسجيلك بنجاح في فئة <b>${displayCategory}</b>. اعرض هذا الكود المشفّر على بوابة الدخول:</p>
-            <img src="${qrImgUrl}" alt="QR Ticket" style="border:6px solid #0F172A;border-radius:12px;margin:12px 0;" />
+            <img src="${qrImgUrl}" alt="QR Ticket" style="border:6px solid #0B1120;border-radius:12px;margin:12px 0;" />
             <p style="font-family:monospace;font-weight:700;color:#059669;">${ticketCode} • ${qrPayload.split('|')[3]}</p>
             <p style="font-size:13px;color:#52525B;">${resolvedDate} — ${resolvedVenue}</p>
           </div>
@@ -52,7 +59,10 @@ export async function POST(req: NextRequest) {
     });
 
     if (!emailResult.ok) {
-      return NextResponse.json({ error: emailResult.error || 'DISPATCH_FAILED', provider: emailResult.provider }, { status: 502 });
+      return NextResponse.json(
+        { error: emailResult.error || 'DISPATCH_FAILED', provider: emailResult.provider },
+        { status: 502 }
+      );
     }
 
     await sb
@@ -61,12 +71,19 @@ export async function POST(req: NextRequest) {
       .eq('event_id', ev.id)
       .eq('ticket_code', String(ticketCode));
 
-    await dispatchBranchWebhook('ticket.dispatched', {
+    await logAudit({
+      organizationId: ev.organization_id,
       eventId: ev.id,
-      ticketCode,
-      email,
-      provider: emailResult.provider,
+      actorRole: admin.role,
+      action: 'ticket.dispatched',
+      detail: `Ticket ${ticketCode} dispatched to ${email} via ${emailResult.provider}`,
     });
+
+    await dispatchBranchWebhook(
+      'ticket.dispatched',
+      { eventId: ev.id, ticketCode, email, provider: emailResult.provider },
+      ev.organization_id
+    );
 
     return NextResponse.json({ ok: true, provider: emailResult.provider, ticketCode });
   } catch (err: unknown) {

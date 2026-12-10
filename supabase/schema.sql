@@ -137,17 +137,120 @@ alter table public.certificates enable row level security;
 alter table public.webhook_endpoints enable row level security;
 alter table public.audit_logs enable row level security;
 
+-- Covering indexes for foreign keys
+create index if not exists idx_attendees_org on public.attendees (organization_id);
+create index if not exists idx_audit_logs_org on public.audit_logs (organization_id);
+create index if not exists idx_audit_logs_event on public.audit_logs (event_id);
+create index if not exists idx_certificates_org on public.certificates (organization_id);
+create index if not exists idx_certificates_attendee on public.certificates (attendee_id);
+create index if not exists idx_checkins_org on public.checkins (organization_id);
+create index if not exists idx_checkins_attendee on public.checkins (attendee_id);
+create index if not exists idx_webhook_endpoints_org on public.webhook_endpoints (organization_id);
+
 -- Public read policy ONLY for certificate verification by exact serial number
+drop policy if exists "Public can verify certificates" on public.certificates;
 create policy "Public can verify certificates" on public.certificates
   for select using (true);
+
+-- Scoped authenticated-only RLS policies (anon remains strictly blocked on all private tables)
+drop policy if exists "Org members can view own organizations" on public.organizations;
+create policy "Org members can view own organizations" on public.organizations
+  for select to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = organizations.id and m.user_id = (select auth.uid())
+  ));
+
+drop policy if exists "Members can view own membership" on public.organization_members;
+create policy "Members can view own membership" on public.organization_members
+  for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Org members can manage events" on public.events;
+create policy "Org members can manage events" on public.events
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = events.organization_id and m.user_id = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = events.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+drop policy if exists "Org members can access attendees" on public.attendees;
+create policy "Org members can access attendees" on public.attendees
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = attendees.organization_id and m.user_id = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = attendees.organization_id and m.user_id = (select auth.uid())
+  ));
+
+drop policy if exists "Org members can access checkins" on public.checkins;
+create policy "Org members can access checkins" on public.checkins
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = checkins.organization_id and m.user_id = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = checkins.organization_id and m.user_id = (select auth.uid())
+  ));
+
+drop policy if exists "Admins can manage webhooks" on public.webhook_endpoints;
+create policy "Admins can manage webhooks" on public.webhook_endpoints
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = webhook_endpoints.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = webhook_endpoints.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+drop policy if exists "Admins can view audit logs" on public.audit_logs;
+create policy "Admins can view audit logs" on public.audit_logs
+  for select to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = audit_logs.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin')
+  ));
+
+-- Enable Supabase Realtime on checkins & attendees
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'checkins') then
+    alter publication supabase_realtime add table public.checkins;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'attendees') then
+    alter publication supabase_realtime add table public.attendees;
+  end if;
+end $$;
 
 -- Seed default Resala RTC Mohandessin Organization & Live Event (Idempotent)
 insert into public.organizations (slug, name, accent_color)
 values ('resala-rtc-mohandessin', 'جمعية رسالة — نشاط RTC فرع المهندسين', '#BE123C')
 on conflict (slug) do nothing;
 
-insert into public.events (organization_id, slug, name, event_date, event_time, venue, capacity, accent_color)
-select id, 'rtc-mohandessin-2026', 'ملتقى RTC المهندسين التقني', '2026-12-11', '10:00 AM', 'جمعية رسالة للأعمال الخيرية — فرع المهندسين', 1000, '#BE123C'
+insert into public.events (organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, categories, signatory_name, signatory_title)
+select id, 'rtc-mohandessin-2026', 'ملتقى جمعية رسالة RTC — فرع المهندسين', '2026-12-11', '10:00 AM', 'جمعية رسالة للأعمال الخيرية — فرع المهندسين', 1000, '#BE123C', '["طالب جامعي","خريج / موظف","متطوع رسالة","ضيف VIP / متحدث"]'::jsonb, 'إدارة نشاط RTC', 'جمعية رسالة — فرع المهندسين'
 from public.organizations
 where slug = 'resala-rtc-mohandessin'
 on conflict (organization_id, slug) do nothing;
