@@ -63,12 +63,13 @@ export async function POST(req: NextRequest) {
       primary_phone: string | null;
       phones: unknown;
       tags: unknown;
+      pass_token?: string | null;
     } | null = null;
 
     if (cleanEmail) {
       const { data } = await sb
         .from('attendees')
-        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags')
+        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags, pass_token')
         .eq('event_id', ev.id)
         .or(`primary_email.eq.${cleanEmail},emails.cs.${JSON.stringify([cleanEmail])}`)
         .limit(1);
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
     } else if (cleanCode) {
       const { data } = await sb
         .from('attendees')
-        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags')
+        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags, pass_token')
         .eq('event_id', ev.id)
         .ilike('ticket_code', cleanCode)
         .limit(1);
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
     } else if (cleanPhone && cleanPhone.length >= 8) {
       const { data } = await sb
         .from('attendees')
-        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags')
+        .select('id, full_name, ticket_code, category, major, primary_phone, phones, tags, pass_token')
         .eq('event_id', ev.id)
         .or(`primary_phone.eq.${cleanPhone},phones.cs.${JSON.stringify([cleanPhone])}`)
         .limit(1);
@@ -145,7 +146,9 @@ export async function POST(req: NextRequest) {
         category: att.category,
         major: att.major,
         waitlist: isWaitlist,
+        passToken: att.pass_token || null,
       },
+      passUrl: att.pass_token ? `/pass/${att.pass_token}` : null,
       qrToken,
     });
   } catch (err: unknown) {

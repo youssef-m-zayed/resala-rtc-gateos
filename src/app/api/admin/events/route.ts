@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const name = String(body.name || '').trim();
     const eventDate = String(body.event_date || '2026-12-18').trim();
     const eventTime = String(body.event_time || '10:00 AM').trim();
-    const venue = String(body.venue || 'جمعية رسالة للأعمال الخيرية — فرع المهندسين').trim();
+    const venue = String(body.venue || 'Main Conference Center').trim();
     const capacity = Math.max(1, Number(body.capacity || 1000));
     const accentColor =
       typeof body.accent_color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(body.accent_color)
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const categories =
       Array.isArray(body.categories) && body.categories.length > 0
         ? body.categories.map((c: unknown) => String(c).trim()).filter(Boolean)
-        : ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'];
+        : ['مشارك عام', 'طالب', 'ضيف VIP', 'شريك / عارض'];
 
     if (!name) {
       return NextResponse.json({ error: 'EVENT_NAME_REQUIRED' }, { status: 400 });
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     const sb = getAdminSupabase();
     const { data: org } = await sb
       .from('organizations')
-      .select('logo_url, accent_color')
+      .select('name, logo_url, accent_color')
       .eq('id', admin.organizationId)
       .maybeSingle();
 
@@ -73,8 +73,8 @@ export async function POST(req: NextRequest) {
         logo_url: body.logo_url ?? org?.logo_url ?? null,
         kiosk_pin: kioskPin,
         categories,
-        signatory_name: String(body.signatory_name || 'إدارة نشاط RTC').trim(),
-        signatory_title: String(body.signatory_title || 'جمعية رسالة — فرع المهندسين').trim(),
+        signatory_name: String(body.signatory_name || org?.name || 'Event Director').trim(),
+        signatory_title: String(body.signatory_title || 'Organizing Committee').trim(),
         status: 'active',
         allow_public_registration: body.allow_public_registration !== false,
       })

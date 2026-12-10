@@ -3,16 +3,21 @@
 import {
   Activity,
   Award,
+  BellRing,
+  Building2,
   CheckCircle2,
   Clock,
   DoorOpen,
+  Gauge,
   Mail,
   Radio,
   ShieldCheck,
   Ticket,
   UserCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
+import { useState } from 'react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import type { AdminEmailCampaign, AdminEvent, AdminStats } from './AdminTypes';
 
@@ -32,6 +37,29 @@ export function DashboardTab({
   onNavigateTab?: (tab: 'dashboard' | 'crm' | 'tickets' | 'certificates' | 'settings') => void;
 }) {
   const { t } = usePreferences();
+  const [cronBusy, setCronBusy] = useState(false);
+  const [cronNotice, setCronNotice] = useState('');
+
+  async function triggerRemindersNow() {
+    setCronBusy(true);
+    setCronNotice('');
+    try {
+      const res = await fetch('/api/cron/reminders', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setCronNotice(
+          t(
+            `تم فحص ${data.eventsChecked} فعاليات وإرسال ${data.sentCount} تذكير بنجاح`,
+            `Checked ${data.eventsChecked} event(s), sent ${data.sentCount} reminders`
+          )
+        );
+      } else {
+        setCronNotice(data.error || 'Reminder trigger failed');
+      }
+    } finally {
+      setCronBusy(false);
+    }
+  }
 
   const total = stats?.totalRegistered || 0;
   const sent = stats?.ticketsSent || 0;
@@ -351,8 +379,122 @@ export function DashboardTab({
               </div>
             ))}
           </div>
+
+          <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <button
+              type="button"
+              disabled={cronBusy}
+              onClick={triggerRemindersNow}
+              className="w-full h-9 px-3 rounded-xl bg-[#0B1120] dark:bg-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50"
+            >
+              <BellRing className="w-3.5 h-3.5 text-amber-400" />
+              <span>{cronBusy ? t('جاري الإرسال...', 'Running...') : t('تشغيل تذكيرات الـ 24 ساعة الآن', 'Send 24h Event Reminders Now')}</span>
+            </button>
+            {cronNotice && <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">{cronNotice}</div>}
+          </div>
         </div>
       </div>
+
+      {/* SaaS Executive BI Row */}
+      {stats?.bi && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Gate Velocity + Revenue Breakdown */}
+          <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-extrabold">
+                <Gauge className="w-4 h-4 text-[#BE123C]" />
+                <span>{t('سرعة البوابات والإيرادات', 'Gate Velocity & Net Revenue')}</span>
+              </div>
+              <span className="font-mono text-xs font-bold text-emerald-600 tabular">
+                {stats.bi.gateVelocityPerMin}/min
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+                <div className="text-slate-500">{t('مسحات آخر 15 دقيقة', 'Last 15m Scans')}</div>
+                <div className="text-lg font-extrabold font-sans tabular mt-0.5">{stats.bi.scansLast15Min}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+                <div className="text-slate-500 flex items-center gap-1">
+                  <Wallet className="w-3 h-3 text-emerald-500" />
+                  <span>{t('صافي المبيعات', 'Net Paid')}</span>
+                </div>
+                <div className="text-lg font-extrabold font-sans tabular text-emerald-600 mt-0.5">
+                  {(stats.bi.netRevenueCents / 100).toLocaleString()} EGP
+                </div>
+              </div>
+            </div>
+            {stats.bi.revenueByTier.length > 0 && (
+              <div className="space-y-1.5 text-xs pt-1">
+                {stats.bi.revenueByTier.map((tr) => (
+                  <div key={tr.name} className="flex items-center justify-between">
+                    <span className="font-semibold truncate">{tr.name}</span>
+                    <span className="font-sans tabular text-slate-600 dark:text-slate-300 shrink-0">
+                      {tr.soldCount} • {(tr.revenueCents / 100).toLocaleString()} {tr.currency}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sponsor Lead Footfall */}
+          <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-sm font-extrabold">
+              <Building2 className="w-4 h-4 text-sky-500" />
+              <span>{t('تفاعل أجنحة الرعاة (Lead Footfall)', 'Sponsor Booth Performance')}</span>
+            </div>
+            {stats.bi.sponsorFootfall.length === 0 ? (
+              <div className="text-xs text-slate-400 py-5 text-center">
+                {t('أضف رعاة وسجّل مسحات /exhibitor لمتابعة أداء الأجنحة.', 'Add sponsors & capture booth leads in /exhibitor.')}
+              </div>
+            ) : (
+              <div className="space-y-2 text-xs">
+                {stats.bi.sponsorFootfall.map((sp) => (
+                  <div key={sp.name} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold">{sp.name}</div>
+                      <div className="text-[10px] uppercase text-slate-400">{sp.tier}</div>
+                    </div>
+                    <div className="text-end font-sans tabular">
+                      <div className="font-extrabold">{sp.leadsCount} leads</div>
+                      {sp.avgRating !== null && <div className="text-[11px] text-amber-500">{sp.avgRating} ★</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Workshop Session Occupancy */}
+          <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-sm font-extrabold">
+              <Users className="w-4 h-4 text-amber-500" />
+              <span>{t('حضور وإشغال الورش الفرعية', 'Session Attendance & Occupancy')}</span>
+            </div>
+            {stats.bi.sessionOccupancy.length === 0 ? (
+              <div className="text-xs text-slate-400 py-5 text-center">
+                {t('تظهر معدلات حضور الورش عند إضافة فقرات الأجندة والمسح في /gate.', 'Agenda session check-in metrics appear here.')}
+              </div>
+            ) : (
+              <div className="space-y-2 text-xs">
+                {stats.bi.sessionOccupancy.slice(0, 5).map((ss) => (
+                  <div key={ss.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{ss.title}</div>
+                      {ss.hall && <div className="text-[10px] text-slate-400">{ss.hall}</div>}
+                    </div>
+                    <div className="font-sans tabular shrink-0 text-end">
+                      <span className="font-extrabold text-emerald-600">{ss.insideCount}</span>{' '}
+                      <span className="text-slate-400">({ss.totalEntered} total)</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

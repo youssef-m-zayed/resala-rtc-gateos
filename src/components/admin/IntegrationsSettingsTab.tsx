@@ -64,6 +64,7 @@ export function IntegrationsSettingsTab({
   const [kioskPin, setKioskPin] = useState(event?.kiosk_pin || '1234');
   const [categoriesText, setCategoriesText] = useState((event?.categories || []).join(', '));
   const [allowPublicReg, setAllowPublicReg] = useState(event?.allow_public_registration !== false);
+  const [networkingEnabled, setNetworkingEnabled] = useState(Boolean(event?.networking_enabled));
   const [routingStrategy, setRoutingStrategy] = useState<'round_robin' | 'least_used' | 'priority_failover'>(
     event?.email_routing_strategy || 'round_robin'
   );
@@ -73,7 +74,7 @@ export function IntegrationsSettingsTab({
   // Multi-Account Email Pool State
   const [senderProvider, setSenderProvider] = useState<'smtp_gmail' | 'apps_script' | 'brevo' | 'resend' | 'smtp_custom'>('smtp_gmail');
   const [senderLabel, setSenderLabel] = useState('');
-  const [fromName, setFromName] = useState('Resala RTC GateOS');
+  const [fromName, setFromName] = useState('GateOS Tickets');
   const [fromEmail, setFromEmail] = useState('');
   const [smtpHost, setSmtpHost] = useState('smtp.gmail.com');
   const [smtpPort, setSmtpPort] = useState('465');
@@ -93,7 +94,7 @@ export function IntegrationsSettingsTab({
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
   const [memberRole, setMemberRole] = useState<
-    'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team'
+    'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team' | 'exhibitor'
   >('gate_staff');
   const [memberCommittee, setMemberCommittee] = useState('');
   const [memberZone, setMemberZone] = useState('');
@@ -149,6 +150,7 @@ export function IntegrationsSettingsTab({
           kiosk_pin: kioskPin,
           categories,
           allow_public_registration: allowPublicReg,
+          networking_enabled: networkingEnabled,
           email_routing_strategy: routingStrategy,
         }),
       });
@@ -852,17 +854,30 @@ export function IntegrationsSettingsTab({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
-          <label className="flex items-center gap-2 cursor-pointer font-bold">
-            <input
-              type="checkbox"
-              checked={allowPublicReg}
-              onChange={(e) => setAllowPublicReg(e.target.checked)}
-            />
-            <span>
-              {t('تفعيل بوابة التسجيل الذاتي العامة', 'Enable Public Self-Registration')}{' '}
-              (<span dir="ltr" className="inline-block font-mono">/register</span>)
-            </span>
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 cursor-pointer font-bold">
+              <input
+                type="checkbox"
+                checked={allowPublicReg}
+                onChange={(e) => setAllowPublicReg(e.target.checked)}
+              />
+              <span>
+                {t('تفعيل بوابة التسجيل الذاتي العامة', 'Enable Public Self-Registration')}{' '}
+                (<span dir="ltr" className="inline-block font-mono">/register</span>)
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer font-bold">
+              <input
+                type="checkbox"
+                checked={networkingEnabled}
+                onChange={(e) => setNetworkingEnabled(e.target.checked)}
+              />
+              <span>
+                {t('تفعيل دليل التشبيك بين الحضور', 'Enable Attendee Networking')}{' '}
+                (<span dir="ltr" className="inline-block font-mono">/network</span>)
+              </span>
+            </label>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-white/10 font-bold flex items-center gap-2 cursor-pointer">
               <ImagePlus className="w-4 h-4" />
@@ -910,7 +925,7 @@ export function IntegrationsSettingsTab({
               type="email"
               value={memberEmail}
               onChange={(e) => setMemberEmail(e.target.value)}
-              placeholder="member@resala.org"
+              placeholder="member@company.com"
               dir="ltr"
               className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans"
             />
@@ -926,17 +941,19 @@ export function IntegrationsSettingsTab({
                     | 'gate_staff'
                     | 'cert_officer'
                     | 'media_team'
+                    | 'exhibitor'
                 )
               }
               className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
             >
-              <option value="super_admin">Super Admin — مدير الفرع</option>
+              <option value="super_admin">Super Admin — مدير المنظمة</option>
               <option value="event_admin">Event Admin — مدير الفعالية</option>
               <option value="pr_coordinator">PR Coordinator — منسق العلاقات العامة</option>
               <option value="logistics_lead">Logistics Lead — مسؤول اللوجستيات</option>
               <option value="gate_staff">Gate Staff — منظم البوابة</option>
               <option value="media_team">Media Team — فريق الميديا</option>
               <option value="cert_officer">Cert Officer — مسؤول الشهادات</option>
+              <option value="exhibitor">Exhibitor — عارض / راعي (/exhibitor)</option>
             </select>
             <input
               value={memberCommittee}

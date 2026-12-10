@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { getGateOrAdminFromRequest } from '@/lib/session';
-import { resolvePublicEvent } from '@/lib/admin-helpers';
+import { resolveOrgEvent, resolvePublicEvent } from '@/lib/admin-helpers';
 import { signTicket } from '@/lib/crypto';
 import { normalizePhone, toAsciiDigits } from '@/lib/phone';
 
@@ -24,7 +24,10 @@ export async function GET(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    const ev = await resolvePublicEvent(sb, eventIdParam);
+    const ev =
+      session.type === 'admin'
+        ? await resolveOrgEvent(sb, session.organizationId, eventIdParam)
+        : await resolvePublicEvent(sb, eventIdParam);
     if (!ev) {
       return NextResponse.json({ error: 'EVENT_NOT_FOUND' }, { status: 404 });
     }

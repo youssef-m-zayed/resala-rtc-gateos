@@ -23,6 +23,7 @@ export interface CertificateCanvasOptions {
   logoUrl?: string | null;
   attendeeName: string;
   category?: string;
+  accreditedHours?: number;
   serialNumber: string;
   sha256Hash: string;
   signatoryName?: string;
@@ -102,7 +103,7 @@ export async function renderBoardingPassCanvas(
     ctx.font = '800 22px Cairo, Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('RTC', 74, 59);
+    ctx.fillText('GO', 74, 59);
   }
 
   // Event Heading
@@ -219,11 +220,11 @@ export function downloadEventIcs(opts: {
   ticketCode: string;
 }): void {
   const cleanDate = (opts.eventDate || '2026-12-11').replace(/-/g, '');
-  const uid = `${opts.ticketCode}-${cleanDate}@gateos.resala-rtc.org`;
+  const uid = `${opts.ticketCode}-${cleanDate}@gateos.app`;
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Resala RTC GateOS//Cloud Event OS//EN',
+    'PRODID:-//GateOS//Cloud Event OS//EN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${cleanDate}T080000Z`,
@@ -257,7 +258,7 @@ export async function renderCertificateCanvas(
   if (!ctx) return;
 
   const accent = opts.accentColor || '#BE123C';
-  const orgName = opts.organizationName || 'جمعية رسالة — نشاط RTC فرع المهندسين';
+  const orgName = opts.organizationName || 'GateOS Official Credential';
 
   // Crisp Executive Cream/Porcelain Certificate Background
   ctx.fillStyle = '#FCFBF7';
@@ -337,10 +338,15 @@ export async function renderCertificateCanvas(
   ctx.font = '600 18px Cairo, Inter, sans-serif';
   ctx.fillText(`${opts.eventDate}  •  ${opts.venue}`, width / 2, 518);
 
-  if (opts.category) {
+  if (opts.category || (typeof opts.accreditedHours === 'number' && opts.accreditedHours > 0)) {
     ctx.fillStyle = '#0F172A';
     ctx.font = '700 16px Cairo, Inter, sans-serif';
-    ctx.fillText(`الفئة / Category: ${opts.category}`, width / 2, 554);
+    const parts: string[] = [];
+    if (opts.category) parts.push(`الفئة / Track: ${opts.category}`);
+    if (typeof opts.accreditedHours === 'number' && opts.accreditedHours > 0) {
+      parts.push(`ساعات الاعتماد / Accredited Hours: ${opts.accreditedHours}h`);
+    }
+    ctx.fillText(parts.join('  •  '), width / 2, 554);
   }
 
   // Footer: Signatory Left, Verification QR Right, Crypto Digest Center
@@ -407,7 +413,7 @@ export function buildLinkedInCertUrl(opts: {
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: `${opts.eventName} — Certificate of Attendance`,
-    organizationName: opts.organizationName || 'Resala Charity Organization — RTC Mohandessin',
+    organizationName: opts.organizationName || 'GateOS Event Platform',
     issueYear: String(d.getFullYear()),
     issueMonth: String(d.getMonth() + 1),
     certId: opts.serialNumber,
@@ -417,6 +423,7 @@ export function buildLinkedInCertUrl(opts: {
 }
 
 export interface SocialAttendingCardOptions {
+  organizationName?: string;
   eventName: string;
   eventDate: string;
   eventTime?: string;
@@ -473,7 +480,7 @@ export async function renderSocialAttendingCard(
     ctx.font = '800 32px Cairo, Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('RTC', 144, 160);
+    ctx.fillText('GO', 144, 160);
   }
 
   ctx.textAlign = 'left';
@@ -526,7 +533,7 @@ export async function renderSocialAttendingCard(
 
   ctx.fillStyle = '#64748B';
   ctx.font = '600 20px Inter, Cairo, sans-serif';
-  ctx.fillText('Resala Charity Organization — RTC Mohandessin', size / 2, 916);
+  ctx.fillText(opts.organizationName || 'Powered by GateOS Event OS', size / 2, 916);
 }
 
 export async function downloadSocialAttendingCardPng(opts: SocialAttendingCardOptions): Promise<void> {

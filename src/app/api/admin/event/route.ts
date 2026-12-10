@@ -31,6 +31,12 @@ export async function PATCH(req: NextRequest) {
       email_subject_template,
       email_body_template,
       whatsapp_template,
+      networking_enabled,
+      instapay_handle,
+      vodafone_cash_number,
+      payment_instructions,
+      org_name,
+      custom_domain,
     } = body;
 
     const sb = getAdminSupabase();
@@ -68,22 +74,36 @@ export async function PATCH(req: NextRequest) {
     if (typeof email_subject_template === 'string') updates.email_subject_template = email_subject_template;
     if (typeof email_body_template === 'string') updates.email_body_template = email_body_template;
     if (typeof whatsapp_template === 'string') updates.whatsapp_template = whatsapp_template;
+    if (typeof networking_enabled === 'boolean') updates.networking_enabled = networking_enabled;
+    if (instapay_handle !== undefined) {
+      updates.instapay_handle = instapay_handle ? String(instapay_handle).trim() : null;
+    }
+    if (vodafone_cash_number !== undefined) {
+      updates.vodafone_cash_number = vodafone_cash_number ? String(vodafone_cash_number).trim() : null;
+    }
+    if (payment_instructions !== undefined) {
+      updates.payment_instructions = payment_instructions ? String(payment_instructions).trim() : null;
+    }
 
     const { data: updated, error } = await sb
       .from('events')
       .update(updates)
       .eq('id', ev.id)
       .select(
-        'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template'
+        'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template, networking_enabled, instapay_handle, vodafone_cash_number, payment_instructions'
       )
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    if (updates.logo_url !== undefined || updates.accent_color !== undefined) {
-      const orgPatch: Record<string, unknown> = {};
-      if (updates.logo_url !== undefined) orgPatch.logo_url = updates.logo_url;
-      if (updates.accent_color !== undefined) orgPatch.accent_color = updates.accent_color;
+    const orgPatch: Record<string, unknown> = {};
+    if (updates.logo_url !== undefined) orgPatch.logo_url = updates.logo_url;
+    if (updates.accent_color !== undefined) orgPatch.accent_color = updates.accent_color;
+    if (typeof org_name === 'string' && org_name.trim()) orgPatch.name = org_name.trim();
+    if (custom_domain !== undefined) {
+      orgPatch.custom_domain = custom_domain ? String(custom_domain).trim().toLowerCase() : null;
+    }
+    if (Object.keys(orgPatch).length > 0) {
       await sb.from('organizations').update(orgPatch).eq('id', ev.organization_id);
     }
 

@@ -26,6 +26,7 @@ export async function PATCH(req: NextRequest) {
         revoke_reason: reason || null,
       })
       .eq('serial_number', String(serialNumber).trim())
+      .eq('organization_id', admin.organizationId)
       .select()
       .single();
 

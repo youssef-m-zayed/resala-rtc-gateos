@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { normalizeEmail, normalizePhone, parseCsvRecords, splitContacts } from '@/lib/phone';
 import { getAdminSessionFromRequest } from '@/lib/session';
+import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
 
 const BATCH_SIZE = 200;
@@ -41,10 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb.from('events').select('id, organization_id').limit(1);
-    if (eventId) evQuery = evQuery.eq('id', String(eventId));
-    const { data: events } = await evQuery;
-    const ev = events?.[0];
+    const ev = await resolveOrgEvent(sb, admin.organizationId, eventId ? String(eventId) : null);
     if (!ev) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
 
     const { data: existing } = await sb

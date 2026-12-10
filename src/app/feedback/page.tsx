@@ -87,7 +87,7 @@ function FeedbackContent() {
           <div className="text-xs font-bold text-amber-400">
             {t('تقييم الفعالية واستلام شهادة الحضور', 'Event Feedback & Certificate Unlock')}
           </div>
-          <h1 className="text-xl font-extrabold">{ev?.name || t('تقييم فعالية جمعية رسالة RTC', 'Event Feedback')}</h1>
+          <h1 className="text-xl font-extrabold">{ev?.name || t('تقييم الفعالية', 'Event Feedback')}</h1>
           <p className="text-xs text-slate-300 tabular">
             {ev?.event_date} • {ev?.venue}
           </p>

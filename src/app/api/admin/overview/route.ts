@@ -4,6 +4,7 @@ import { getAdminSessionFromRequest } from '@/lib/session';
 import { signTicket } from '@/lib/crypto';
 import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { loadOrganizationSenders } from '@/lib/email-router';
+import { computeSessionStatsAndHours } from '@/lib/sessions-cme';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,13 +21,13 @@ export async function GET(req: NextRequest) {
     const [{ data: org }, { data: allEventsRaw }] = await Promise.all([
       sb
         .from('organizations')
-        .select('id, slug, name, logo_url, accent_color, plan')
+        .select('id, slug, name, logo_url, accent_color, custom_domain, plan')
         .eq('id', admin.organizationId)
         .maybeSingle(),
       sb
         .from('events')
         .select(
-          'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template, custom_fields, live_announcement, projector_show_counts, social_share_template, created_at'
+          'id, organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, logo_url, kiosk_pin, categories, signatory_name, signatory_title, status, allow_public_registration, email_routing_strategy, email_subject_template, email_body_template, whatsapp_template, custom_fields, live_announcement, projector_show_counts, social_share_template, networking_enabled, instapay_handle, vodafone_cash_number, payment_instructions, created_at'
         )
         .eq('organization_id', admin.organizationId)
         .order('created_at', { ascending: true }),
@@ -63,6 +64,13 @@ export async function GET(req: NextRequest) {
       { data: emailLogs },
       { data: teamMembers },
       { data: apiKeys },
+      { data: ticketTiers },
+      { data: promoCodes },
+      { data: paidOrders },
+      { data: sponsors },
+      { data: exhibitorLeads },
+      { data: agendaRows },
+      { data: sessionLogs },
     ] = await Promise.all([
       sb
         .from('attendees')
@@ -118,6 +126,13 @@ export async function GET(req: NextRequest) {
         .select('id, name, key_prefix, scopes, last_used_at, revoked_at, created_at')
         .eq('organization_id', ev.organization_id)
         .order('created_at', { ascending: false }),
+      sb.from('ticket_tiers').select('id, name, price_cents, currency, sold_count').eq('event_id', ev.id).order('sort_order', { ascending: true }),
+      sb.from('promo_codes').select('id, code, used_count, max_uses').eq('event_id', ev.id),
+      sb.from('orders').select('id, tier_id, promo_code_id, total_cents, discount_cents, currency').eq('event_id', ev.id).eq('status', 'paid'),
+      sb.from('sponsors').select('id, name, tier').eq('event_id', ev.id).order('sort_order', { ascending: true }),
+      sb.from('exhibitor_leads').select('sponsor_id, rating').eq('event_id', ev.id),
+      sb.from('agenda_items').select('id, title, start_time, end_time, hall').eq('event_id', ev.id).order('sort_order', { ascending: true }),
+      sb.from('session_checkins').select('attendee_id, agenda_item_id, direction, scanned_at').eq('event_id', ev.id),
     ]);
 
     const checkinMap = new Map((checkins || []).map((c) => [c.attendee_id, c]));
@@ -203,6 +218,49 @@ export async function GET(req: NextRequest) {
     const emailSentTotal = (emailLogs || []).filter((l) => l.status === 'sent').length;
     const emailFailedTotal = (emailLogs || []).filter((l) => l.status === 'failed').length;
 
+    // Advanced SaaS BI Calculations
+    const cutoff15m = Date.now() - 15 * 60_000;
+    const scansLast15Min = (checkins || []).filter((c) => new Date(c.scanned_at).getTime() >= cutoff15m).length;
+    const peakHourMax = Math.max(0, ...Object.values(hourlyBreakdown));
+    const gateVelocityPerMin = Number(Math.max(scansLast15Min / 15, peakHourMax / 60).toFixed(2));
+
+    const orderRows = paidOrders || [];
+    const netRevenueCents = orderRows.reduce((sum, o) => sum + Number(o.total_cents || 0), 0);
+    const promoDiscountCents = orderRows.reduce((sum, o) => sum + Number(o.discount_cents || 0), 0);
+    const revenueByTier = (ticketTiers || []).map((tItem) => {
+      const matching = orderRows.filter((o) => o.tier_id === tItem.id);
+      return {
+        name: tItem.name,
+        soldCount: tItem.sold_count || matching.length,
+        revenueCents: matching.reduce((s, o) => s + Number(o.total_cents || 0), 0),
+        currency: tItem.currency || 'EGP',
+      };
+    });
+    const promoUsage = (promoCodes || []).map((p) => ({
+      code: p.code,
+      usedCount: p.used_count || 0,
+      maxUses: p.max_uses || 0,
+    }));
+
+    const leadList = exhibitorLeads || [];
+    const sponsorFootfall = (sponsors || []).map((sp) => {
+      const spLeads = leadList.filter((l) => l.sponsor_id === sp.id);
+      const avgRating =
+        spLeads.length > 0
+          ? Number((spLeads.reduce((s, l) => s + Number(l.rating || 0), 0) / spLeads.length).toFixed(1))
+          : null;
+      return { name: sp.name, tier: sp.tier, leadsCount: spLeads.length, avgRating };
+    });
+
+    const { bySession } = computeSessionStatsAndHours(sessionLogs || [], agendaRows || []);
+    const sessionOccupancy = (agendaRows || []).map((a) => ({
+      id: a.id,
+      title: a.title,
+      hall: a.hall,
+      insideCount: bySession.get(a.id)?.insideCount || 0,
+      totalEntered: bySession.get(a.id)?.totalEntered || 0,
+    }));
+
     const { hmac_secret: _secret, ...safeEvent } = ev;
     void _secret;
 
@@ -236,6 +294,16 @@ export async function GET(req: NextRequest) {
           poolRemainingToday: Math.max(0, poolDailyCapacity - poolSentToday),
           recentSent: emailSentTotal,
           recentFailed: emailFailedTotal,
+        },
+        bi: {
+          gateVelocityPerMin,
+          scansLast15Min,
+          netRevenueCents,
+          promoDiscountCents,
+          revenueByTier,
+          promoUsage,
+          sponsorFootfall,
+          sessionOccupancy,
         },
       },
     });

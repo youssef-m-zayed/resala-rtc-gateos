@@ -4,6 +4,7 @@ export interface AdminOrganization {
   name: string;
   logo_url: string | null;
   accent_color: string;
+  custom_domain?: string | null;
   plan: string;
 }
 
@@ -31,6 +32,7 @@ export interface AdminEvent {
   live_announcement?: string | null;
   projector_show_counts?: boolean;
   social_share_template?: string | null;
+  networking_enabled?: boolean;
 }
 
 export interface AdminCertificate {
@@ -144,7 +146,7 @@ export interface AdminTeamMember {
   id: string;
   email: string;
   full_name: string | null;
-  role: 'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team';
+  role: 'super_admin' | 'event_admin' | 'pr_coordinator' | 'logistics_lead' | 'gate_staff' | 'cert_officer' | 'media_team' | 'exhibitor';
   committee?: string | null;
   assigned_zone?: string | null;
   shift_start?: string | null;
@@ -181,6 +183,16 @@ export interface AdminStats {
     poolRemainingToday: number;
     recentSent: number;
     recentFailed: number;
+  };
+  bi?: {
+    gateVelocityPerMin: number;
+    scansLast15Min: number;
+    netRevenueCents: number;
+    promoDiscountCents: number;
+    revenueByTier: Array<{ name: string; soldCount: number; revenueCents: number; currency: string }>;
+    promoUsage: Array<{ code: string; usedCount: number; maxUses: number }>;
+    sponsorFootfall: Array<{ name: string; tier: string; leadsCount: number; avgRating: number | null }>;
+    sessionOccupancy: Array<{ id: string; title: string; hall?: string | null; insideCount: number; totalEntered: number }>;
   };
 }
 

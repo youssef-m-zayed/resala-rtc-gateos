@@ -5,6 +5,38 @@ import { getAdminSupabase } from '@/lib/supabase';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export async function resolveOrganizationBySlugOrDomain(
+  sb: SupabaseClient,
+  opts: { orgSlug?: string | null; host?: string | null }
+) {
+  const cleanSlug = opts.orgSlug?.trim().toLowerCase();
+  if (cleanSlug) {
+    const { data } = await sb
+      .from('organizations')
+      .select('id, slug, name, logo_url, accent_color, custom_domain, plan')
+      .eq('slug', cleanSlug)
+      .maybeSingle();
+    if (data) return data;
+  }
+
+  const cleanHost = opts.host?.trim().toLowerCase().split(':')[0];
+  if (
+    cleanHost &&
+    !cleanHost.includes('localhost') &&
+    !cleanHost.startsWith('127.') &&
+    !cleanHost.endsWith('.vercel.app')
+  ) {
+    const { data } = await sb
+      .from('organizations')
+      .select('id, slug, name, logo_url, accent_color, custom_domain, plan')
+      .eq('custom_domain', cleanHost)
+      .maybeSingle();
+    if (data) return data;
+  }
+
+  return null;
+}
+
 export async function resolveOrgEvent(
   sb: SupabaseClient,
   organizationId: string,
@@ -33,30 +65,38 @@ export async function resolveOrgEvent(
 
 export async function resolvePublicEvent(
   sb: SupabaseClient,
-  eventRef?: string | null
+  eventRef?: string | null,
+  orgSlug?: string | null
 ) {
+  let scopedOrgId: string | null = null;
+  if (orgSlug && orgSlug.trim()) {
+    const { data: orgRow } = await sb
+      .from('organizations')
+      .select('id')
+      .eq('slug', orgSlug.trim().toLowerCase())
+      .maybeSingle();
+    if (!orgRow) return null;
+    scopedOrgId = orgRow.id;
+  }
+
   if (eventRef && eventRef.trim()) {
     const clean = eventRef.trim();
-    const q = UUID_RE.test(clean)
-      ? sb.from('events').select('*').eq('id', clean).limit(1)
-      : sb.from('events').select('*').eq('slug', clean).limit(1);
-    const { data } = await q;
+    let q = UUID_RE.test(clean)
+      ? sb.from('events').select('*').eq('id', clean)
+      : sb.from('events').select('*').eq('slug', clean);
+    if (scopedOrgId) q = q.eq('organization_id', scopedOrgId);
+    const { data } = await q.limit(1);
     if (data?.[0]) return data[0];
   }
 
-  const { data } = await sb
-    .from('events')
-    .select('*')
-    .eq('status', 'active')
-    .order('created_at', { ascending: true })
-    .limit(1);
+  let activeQ = sb.from('events').select('*').eq('status', 'active').order('created_at', { ascending: true }).limit(1);
+  if (scopedOrgId) activeQ = activeQ.eq('organization_id', scopedOrgId);
+  const { data } = await activeQ;
   if (data?.[0]) return data[0];
 
-  const { data: fallback } = await sb
-    .from('events')
-    .select('*')
-    .order('created_at', { ascending: true })
-    .limit(1);
+  let fbQ = sb.from('events').select('*').order('created_at', { ascending: true }).limit(1);
+  if (scopedOrgId) fbQ = fbQ.eq('organization_id', scopedOrgId);
+  const { data: fallback } = await fbQ;
   return fallback?.[0] || null;
 }
 

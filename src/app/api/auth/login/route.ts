@@ -33,22 +33,15 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const mode = String(body.mode || 'code');
+    const orgSlug = body.orgSlug ? String(body.orgSlug).trim().toLowerCase() : '';
     const sb = getAdminSupabase();
 
-    const { data: org } = await sb
-      .from('organizations')
-      .select('id, name, slug')
-      .limit(1)
-      .single();
-
-    if (!org) {
-      return NextResponse.json({ error: 'ORGANIZATION_NOT_CONFIGURED' }, { status: 500 });
-    }
-
+    let organizationId = '';
     let role: OrgRole = 'super_admin';
-    let email = 'admin@resala-rtc.org';
+    let email = 'admin@gateos.app';
     let name = 'Admin';
     let memberId: string | undefined;
+    let sponsorId: string | undefined;
     const extraCookies: Array<{ name: string; value: string; options: Record<string, unknown> }> = [];
 
     if (mode === 'supabase' || mode === 'member') {
@@ -58,18 +51,32 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'EMAIL_AND_PASSWORD_REQUIRED' }, { status: 400 });
       }
 
-      const { data: member } = await sb
+      let memQuery = sb
         .from('organization_members')
-        .select('id, role, full_name, email, access_pin_hash')
-        .eq('organization_id', org.id)
-        .ilike('email', userEmail)
-        .maybeSingle();
+        .select('id, organization_id, role, full_name, email, access_pin_hash, sponsor_id, organizations(id, slug, name)')
+        .ilike('email', userEmail);
+
+      if (orgSlug) {
+        const { data: scopedOrg } = await sb
+          .from('organizations')
+          .select('id')
+          .eq('slug', orgSlug)
+          .maybeSingle();
+        if (!scopedOrg) {
+          return NextResponse.json({ error: 'ORGANIZATION_NOT_FOUND' }, { status: 404 });
+        }
+        memQuery = memQuery.eq('organization_id', scopedOrg.id);
+      }
+
+      const { data: candidates } = await memQuery.order('created_at', { ascending: false }).limit(5);
+      const member = (candidates || []).find(
+        (m) => Boolean(m.access_pin_hash) && safeEquals(hashApiKey(passwordOrPin), String(m.access_pin_hash))
+      ) || candidates?.[0];
 
       if (!member) {
         return NextResponse.json({ error: 'INVALID_CREDENTIALS' }, { status: 401 });
       }
 
-      // Check personal access_pin_hash first, otherwise validate via Supabase Auth
       const pinHashMatch =
         Boolean(member.access_pin_hash) &&
         safeEquals(hashApiKey(passwordOrPin), String(member.access_pin_hash));
@@ -99,47 +106,66 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      organizationId = member.organization_id;
       role = member.role as OrgRole;
       email = member.email;
       name = member.full_name || member.email;
       memberId = member.id;
+      sponsorId = member.sponsor_id || undefined;
     } else {
       const accessCode = String(body.accessCode || '').trim();
       const expectedCode = process.env.ADMIN_ACCESS_CODE || 'RTC-ADMIN-2026';
       if (!accessCode || !safeEquals(accessCode, expectedCode)) {
         return NextResponse.json({ error: 'INVALID_ACCESS_CODE' }, { status: 401 });
       }
+
+      let orgQuery = sb.from('organizations').select('id, name, slug').limit(1);
+      if (orgSlug) {
+        orgQuery = sb.from('organizations').select('id, name, slug').eq('slug', orgSlug).limit(1);
+      } else {
+        orgQuery = sb.from('organizations').select('id, name, slug').order('created_at', { ascending: true }).limit(1);
+      }
+      const { data: orgRows } = await orgQuery;
+      const org = orgRows?.[0];
+      if (!org) {
+        return NextResponse.json({ error: 'ORGANIZATION_NOT_CONFIGURED' }, { status: 500 });
+      }
+      organizationId = org.id;
       role = 'super_admin';
-      email = 'superadmin@resala-rtc.org';
+      email = `superadmin@${org.slug || 'gateos'}.app`;
       name = 'Super Admin';
     }
 
     const token = await signSessionToken({
       type: 'admin',
       role,
-      organizationId: org.id,
+      organizationId,
       memberId,
+      sponsorId,
       email,
       name,
       exp: Date.now() + 1000 * 60 * 60 * 12,
     });
 
     await logAudit({
-      organizationId: org.id,
+      organizationId,
       actorRole: role,
       action: 'staff.login',
       detail: `Session started (${mode}) for ${email} [${role}]`,
       metadata: { ip, email, role },
     });
 
-    const redirectTo = isFullAdminRole(role) ? '/admin' : '/staff';
+    const redirectTo =
+      role === 'exhibitor' ? '/exhibitor' : isFullAdminRole(role) ? '/admin' : '/staff';
+
     const res = NextResponse.json({
       ok: true,
       role,
       name,
       email,
       memberId,
-      organizationId: org.id,
+      sponsorId,
+      organizationId,
       redirectTo,
     });
     res.cookies.set(ADMIN_COOKIE, token, {
@@ -150,7 +176,7 @@ export async function POST(req: NextRequest) {
       maxAge: 60 * 60 * 12,
     });
     for (const c of extraCookies) {
-      res.cookies.set(c.name, c.value, c.options);
+      res.cookies.set(c.name, c.value, c.options as Record<string, unknown>);
     }
     return res;
   } catch (err: unknown) {

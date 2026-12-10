@@ -13,6 +13,7 @@ const VALID_ROLES = [
   'gate_staff',
   'cert_officer',
   'media_team',
+  'exhibitor',
 ] as const;
 
 export async function GET(req: NextRequest) {
@@ -44,6 +45,7 @@ export async function POST(req: NextRequest) {
     const assignedZone = body.assignedZone ? String(body.assignedZone).trim() : null;
     const shiftStart = body.shiftStart ? String(body.shiftStart).trim() : null;
     const shiftEnd = body.shiftEnd ? String(body.shiftEnd).trim() : null;
+    const sponsorId = body.sponsorId ? String(body.sponsorId).trim() : null;
 
     if (!email || !email.includes('@')) {
       return NextResponse.json({ error: 'VALID_EMAIL_REQUIRED' }, { status: 400 });
@@ -84,13 +86,14 @@ export async function POST(req: NextRequest) {
       assigned_zone: assignedZone,
       shift_start: shiftStart,
       shift_end: shiftEnd,
+      sponsor_id: sponsorId,
     };
     if (accessPinHash) rowPayload.access_pin_hash = accessPinHash;
 
     const { data, error } = await sb
       .from('organization_members')
       .upsert(rowPayload, { onConflict: 'organization_id,email' })
-      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
+      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, sponsor_id, created_at')
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

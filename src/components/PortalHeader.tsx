@@ -5,7 +5,15 @@ import { usePathname } from 'next/navigation';
 import { Languages, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 
-export function PortalHeader({ eventName, accentColor }: { eventName?: string; accentColor?: string }) {
+export function PortalHeader({
+  eventName,
+  accentColor,
+  logoUrl,
+}: {
+  eventName?: string;
+  accentColor?: string;
+  logoUrl?: string | null;
+}) {
   const pathname = usePathname();
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
   const accent = accentColor || '#BE123C';
@@ -24,14 +32,24 @@ export function PortalHeader({ eventName, accentColor }: { eventName?: string; a
       <header className="h-14 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 shrink">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <span
-              className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center shrink-0"
-              style={{ background: accent }}
-            >
-              RTC
-            </span>
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={eventName || 'GateOS'}
+                width={32}
+                height={32}
+                className="w-8 h-8 rounded-lg object-cover bg-white p-0.5 border border-slate-200 dark:border-white/10 shrink-0"
+              />
+            ) : (
+              <span
+                className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center shrink-0"
+                style={{ background: accent }}
+              >
+                GO
+              </span>
+            )}
             <span className="font-extrabold text-sm text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-[280px]">
-              {eventName || t('جمعية رسالة RTC', 'Resala RTC')}
+              {eventName || 'GateOS'}
             </span>
           </Link>
         </div>

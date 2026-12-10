@@ -145,6 +145,14 @@ export default function CloudGatePage() {
   const [lookupLoading, setLookupLoading] = useState(false);
   const [undoLoadingId, setUndoLoadingId] = useState<string | null>(null);
 
+  // Session / Workshop CME Tracking Mode
+  const [scanMode, setScanMode] = useState<'main' | 'session'>('main');
+  const [sessionsList, setSessionsList] = useState<
+    Array<{ id: string; title: string; start_time: string; hall?: string; insideCount: number; totalEntered: number }>
+  >([]);
+  const [selectedSessionId, setSelectedSessionId] = useState('');
+  const [sessionDirection, setSessionDirection] = useState<'in' | 'out'>('in');
+
   // Walk-in form
   const [walkName, setWalkName] = useState('');
   const [walkPhone, setWalkPhone] = useState('');
@@ -158,6 +166,23 @@ export default function CloudGatePage() {
     const count = await getPendingOfflineCount();
     setPendingOffline(count);
   }, []);
+
+  const refreshSessions = useCallback(async (evId?: string) => {
+    try {
+      const qs = evId ? `?eventId=${encodeURIComponent(evId)}` : '';
+      const r = await fetch(`/api/gate/sessions${qs}`, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        const list = d.sessions || [];
+        setSessionsList(list);
+        if (list.length > 0 && !selectedSessionId) {
+          setSelectedSessionId(list[0].id);
+        }
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [selectedSessionId]);
 
   const refreshRecentScans = useCallback(async (evId?: string) => {
     try {
@@ -215,8 +240,10 @@ export default function CloudGatePage() {
           if (d.event) {
             setEventMeta(d.event);
             refreshRecentScans(d.event.id);
+            refreshSessions(d.event.id);
           } else {
             refreshRecentScans();
+            refreshSessions();
           }
           if (d.gateName) setGateName(d.gateName);
           if (d.event?.categories?.[0]) setWalkCategory(d.event.categories[0]);
@@ -272,6 +299,54 @@ export default function CloudGatePage() {
             detail: t('سيتم الرفع التلقائي فور عودة الإنترنت.', 'Will sync automatically when online.'),
           });
           setToken('');
+          return;
+        }
+
+        if (scanMode === 'session') {
+          if (!selectedSessionId) {
+            setFeedback({
+              kind: 'error',
+              title: t('اختر ورشة العمل أولاً', 'Select a Workshop Session First'),
+              detail: t('حدد الجلسة الفرعية لتسجيل الدخول أو الخروج.', 'Select a session above.'),
+            });
+            return;
+          }
+          const sRes = await fetch('/api/gate/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              eventId: eventMeta?.id || '',
+              agendaItemId: selectedSessionId,
+              qrToken: cleanToken,
+              direction: sessionDirection,
+              gateName,
+            }),
+          });
+          const sOut = await sRes.json();
+          if (sRes.ok) {
+            playGateTone('ok');
+            setFeedback({
+              kind: 'ok',
+              title:
+                sessionDirection === 'in'
+                  ? t(`دخول للورشة ✓ (${sOut.insideCount} بالداخل)`, `Session IN Approved ✓ (${sOut.insideCount} inside)`)
+                  : t(`تسجيل خروج من الورشة ✓ (${sOut.insideCount} بالداخل)`, `Session OUT Recorded ✓ (${sOut.insideCount} inside)`),
+              detail: `${sOut.sessionTitle} • ${sOut.attendee?.full_name}`,
+              attendeeName: sOut.attendee?.full_name,
+              ticketCode: sOut.attendee?.ticket_code,
+              category: sOut.attendee?.category,
+            });
+            refreshSessions(eventMeta?.id);
+          } else {
+            playGateTone('error');
+            setFeedback({
+              kind: 'error',
+              title: sRes.status === 403 ? t('غير مسموح بهذه الورشة (403)', 'Session Access Denied (403)') : t('مرفوض', 'Rejected'),
+              detail: sOut.error || 'Session check-in denied',
+            });
+          }
+          setToken('');
+          tokenInputRef.current?.focus();
           return;
         }
 
@@ -344,7 +419,7 @@ export default function CloudGatePage() {
         setScanning(false);
       }
     },
-    [eventMeta?.id, gateName, refreshPending, t]
+    [eventMeta?.id, gateName, refreshPending, refreshSessions, scanMode, selectedSessionId, sessionDirection, t]
   );
 
   async function startCamera() {
@@ -397,6 +472,7 @@ export default function CloudGatePage() {
       setUnlocked(true);
       setPinInput('');
       refreshRecentScans(data.event?.id);
+      refreshSessions(data.event?.id);
     } catch {
       setPinError(t('تعذر الاتصال بالخادم', 'Server connection error'));
     } finally {
@@ -686,6 +762,29 @@ export default function CloudGatePage() {
                 <ScanLine className="w-5 h-5 text-rose-400" />
                 <h1 className="text-base font-extrabold">{t('ماسح التذاكر السحابي', 'Smart QR Gate Scanner')}</h1>
               </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setScanMode('main')}
+                  className={`h-8 px-2.5 rounded-lg text-[11px] font-bold ${
+                    scanMode === 'main' ? 'bg-[#BE123C] text-white' : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  {t('البوابة الرئيسية', 'Main Gate')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanMode('session');
+                    refreshSessions(eventMeta?.id);
+                  }}
+                  className={`h-8 px-2.5 rounded-lg text-[11px] font-bold ${
+                    scanMode === 'session' ? 'bg-amber-500 text-black' : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  {t('الورش والجلسات IN/OUT', 'Sessions IN/OUT')}
+                </button>
+              </div>
               {cameraActive ? (
                 <button
                   type="button"
@@ -711,6 +810,59 @@ export default function CloudGatePage() {
             <div className={cameraActive ? 'block' : 'hidden'}>
               <div id="gate-qr-reader" className="w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-white/15 bg-black" />
             </div>
+
+            {scanMode === 'session' && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-amber-300">
+                    {t('وضع تتبع الورش وساعات الاعتماد (CME)', 'Session Attendance & Accredited Hours Mode')}
+                  </span>
+                  {selectedSessionId && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-black/40 text-emerald-300 font-bold tabular">
+                      {t('متواجدون الآن:', 'Occupancy:')}{' '}
+                      {sessionsList.find((s) => s.id === selectedSessionId)?.insideCount || 0}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select
+                    value={selectedSessionId}
+                    onChange={(e) => setSelectedSessionId(e.target.value)}
+                    className="sm:col-span-2 h-10 px-3 rounded-xl bg-[#131C31] border border-white/15 text-white font-bold"
+                  >
+                    {sessionsList.length === 0 ? (
+                      <option value="">{t('لا توجد جلسات في الأجندة بعد', 'No agenda sessions yet')}</option>
+                    ) : (
+                      sessionsList.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.title} ({s.insideCount} inside)
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <div className="grid grid-cols-2 gap-1 bg-black/40 p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setSessionDirection('in')}
+                      className={`rounded-lg font-bold ${
+                        sessionDirection === 'in' ? 'bg-emerald-600 text-white' : 'text-slate-300'
+                      }`}
+                    >
+                      IN ({t('دخول', 'IN')})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSessionDirection('out')}
+                      className={`rounded-lg font-bold ${
+                        sessionDirection === 'out' ? 'bg-amber-500 text-black' : 'text-slate-300'
+                      }`}
+                    >
+                      OUT ({t('خروج', 'OUT')})
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {cameraError && (
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
@@ -990,7 +1142,7 @@ export default function CloudGatePage() {
                   onChange={(e) => setWalkVol(e.target.checked)}
                   className="rounded"
                 />
-                <span>{t('راغب في التطوع بنشاط RTC رسالة فرع المهندسين', 'Interested in volunteering with Resala RTC Mohandessin')}</span>
+                <span>{t('أرغب في التطوع والمشاركة في تنظيم الفعاليات القادمة', 'Interested in volunteering for upcoming events')}</span>
               </label>
               <button
                 type="submit"

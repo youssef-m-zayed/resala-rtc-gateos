@@ -11,13 +11,15 @@ export type OrgRole =
   | 'logistics_lead'
   | 'gate_staff'
   | 'cert_officer'
-  | 'media_team';
+  | 'media_team'
+  | 'exhibitor';
 
 export interface AdminSessionPayload {
   type: 'admin';
   role: OrgRole;
   organizationId: string;
   memberId?: string;
+  sponsorId?: string;
   email: string;
   name: string;
   exp: number;
@@ -41,11 +43,17 @@ export function isFullAdminRole(role: string): boolean {
 export function canAccessScopedApi(role: OrgRole, pathname: string): boolean {
   if (isFullAdminRole(role)) return true;
   if (pathname.startsWith('/api/staff')) return true;
+  if (pathname.startsWith('/api/exhibitor')) {
+    return role === 'exhibitor' || role === 'logistics_lead' || role === 'pr_coordinator';
+  }
   if (pathname.startsWith('/api/admin/pr')) {
     return role === 'pr_coordinator' || role === 'media_team';
   }
   if (pathname.startsWith('/api/admin/ops')) {
     return role === 'logistics_lead';
+  }
+  if (pathname.startsWith('/api/admin/commerce')) {
+    return isFullAdminRole(role);
   }
   if (pathname.startsWith('/api/certificates/')) {
     return role === 'cert_officer';

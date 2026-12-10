@@ -714,6 +714,130 @@ begin
   end if;
 end $$;
 
+-- 17. SaaS White-Label Paid Ticketing, Exhibitors & Multi-Session CME Tracking (Waves 1-3)
+alter table public.events
+  add column if not exists networking_enabled boolean not null default false,
+  add column if not exists instapay_handle text,
+  add column if not exists vodafone_cash_number text,
+  add column if not exists payment_instructions text;
+
+alter table public.attendees
+  add column if not exists pass_token text unique default encode(gen_random_bytes(16), 'hex'),
+  add column if not exists tier_id uuid,
+  add column if not exists networking_opt_in boolean not null default false,
+  add column if not exists networking_headline text,
+  add column if not exists networking_company text,
+  add column if not exists networking_linkedin text,
+  add column if not exists networking_bio text,
+  add column if not exists reminder_24h_sent_at timestamptz;
+
+create table if not exists public.ticket_tiers (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  name text not null,
+  description text,
+  price_cents integer not null default 0 check (price_cents >= 0),
+  currency text not null default 'EGP',
+  quota integer not null default 500 check (quota >= 1),
+  sold_count integer not null default 0 check (sold_count >= 0),
+  sale_starts_at timestamptz,
+  sale_ends_at timestamptz,
+  allowed_sessions jsonb not null default '[]'::jsonb,
+  active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  code text not null,
+  discount_type text not null check (discount_type in ('percent','fixed')),
+  discount_value integer not null default 0 check (discount_value >= 0),
+  max_uses integer not null default 100 check (max_uses >= 1),
+  used_count integer not null default 0 check (used_count >= 0),
+  expires_at timestamptz,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique (event_id, code)
+);
+
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  attendee_id uuid references public.attendees(id) on delete set null,
+  tier_id uuid references public.ticket_tiers(id) on delete set null,
+  promo_code_id uuid references public.promo_codes(id) on delete set null,
+  buyer_name text not null,
+  buyer_email text,
+  buyer_phone text,
+  buyer_category text,
+  buyer_major text,
+  networking_opt_in boolean not null default false,
+  networking_headline text,
+  networking_company text,
+  networking_linkedin text,
+  ref_source text,
+  subtotal_cents integer not null default 0,
+  discount_cents integer not null default 0,
+  total_cents integer not null default 0,
+  currency text not null default 'EGP',
+  payment_method text not null default 'free' check (payment_method in ('free','instapay','vodafone_cash','paymob','stripe')),
+  payment_reference text,
+  payment_proof_url text,
+  status text not null default 'pending_review' check (status in ('pending_review','paid','rejected','refunded')),
+  reject_reason text,
+  reviewed_by text,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+alter table public.organization_members
+  add column if not exists sponsor_id uuid references public.sponsors(id) on delete set null;
+
+alter table public.certificates
+  add column if not exists accredited_hours numeric(5,2) not null default 0;
+
+create table if not exists public.exhibitor_leads (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  sponsor_id uuid references public.sponsors(id) on delete set null,
+  attendee_id uuid not null references public.attendees(id) on delete cascade,
+  rating integer not null default 5 check (rating >= 1 and rating <= 5),
+  interest_tags jsonb not null default '[]'::jsonb,
+  notes text,
+  captured_by text,
+  captured_at timestamptz not null default now()
+);
+
+create table if not exists public.session_checkins (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  agenda_item_id uuid not null references public.agenda_items(id) on delete cascade,
+  attendee_id uuid not null references public.attendees(id) on delete cascade,
+  direction text not null check (direction in ('in','out')),
+  gate_name text not null default 'Workshop Door',
+  scanned_by text,
+  scanned_at timestamptz not null default now()
+);
+
+create table if not exists public.networking_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  from_attendee_id uuid not null references public.attendees(id) on delete cascade,
+  to_attendee_id uuid not null references public.attendees(id) on delete cascade,
+  message text,
+  status text not null default 'pending' check (status in ('pending','accepted','declined')),
+  created_at timestamptz not null default now(),
+  unique (event_id, from_attendee_id, to_attendee_id)
+);
+
 -- Seed default Resala RTC Mohandessin Organization & Live Event (Idempotent)
 insert into public.organizations (slug, name, accent_color)
 values ('resala-rtc-mohandessin', 'جمعية رسالة — نشاط RTC فرع المهندسين', '#BE123C')

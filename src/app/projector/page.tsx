@@ -53,6 +53,7 @@ interface ProjectorState {
     id: string;
     slug?: string;
     name: string;
+    organization_name?: string;
     event_date: string;
     event_time?: string;
     venue: string;
@@ -188,12 +189,12 @@ export default function ProjectorWallPage() {
               className="w-14 h-14 rounded-2xl font-extrabold text-xl flex items-center justify-center"
               style={{ background: accent }}
             >
-              RTC
+              GO
             </div>
           )}
           <div>
             <div className="text-xs font-bold text-amber-400">
-              {t('جمعية رسالة للأعمال الخيرية — نشاط RTC فرع المهندسين', 'Resala Charity Organization — RTC Mohandessin')}
+              {ev?.organization_name || 'GateOS Live Event Platform'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
               {ev?.name || t('بوابة العرض اللحظي بالقاعة', 'Live Hall Display')}
@@ -273,7 +274,7 @@ export default function ProjectorWallPage() {
             ) : (
               <div className="space-y-2 py-4">
                 <div className="text-3xl sm:text-4xl font-extrabold text-white">
-                  {t('أهلاً بضيوف فعالية رسالة RTC', 'Welcome to Resala RTC')}
+                  {t(`أهلاً بضيوف ${ev?.name || 'الفعالية'}`, `Welcome to ${ev?.name || 'the Event'}`)}
                 </div>
                 <p className="text-sm text-slate-400">
                   {t(
@@ -463,7 +464,7 @@ export default function ProjectorWallPage() {
         )}
 
         <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>{t('منصة تنظيم فعاليات رسالة RTC — فرع المهندسين', 'Resala RTC Event Portal — Mohandessin')}</span>
+          <span>{ev?.organization_name || 'GateOS'} • {t('البث اللحظي للقاعة', 'Live Hall Display')}</span>
           <div className="flex items-center gap-4">
             <Link href="/live" className="hover:text-white">
               <span dir="ltr" className="inline-block">/live</span>

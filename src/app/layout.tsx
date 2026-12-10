@@ -22,9 +22,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Resala RTC GateOS — منصة إدارة الفعاليات والشهادات',
+  title: 'GateOS — منصة إدارة الفعاليات والتذاكر والشهادات',
   description:
-    'منصة متكاملة لإدارة الفعاليات والتسجيل وبوابات الدخول وإصدار وتوثيق الشهادات.',
+    'منصة متكاملة لإدارة الفعاليات والتذاكر المدفوعة وبوابات الدخول وإصدار وتوثيق الشهادات.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,26 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
-import { resolvePublicEvent } from '@/lib/admin-helpers';
+import { resolveOrganizationBySlugOrDomain, resolvePublicEvent } from '@/lib/admin-helpers';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
     const eventRef = req.nextUrl.searchParams.get('event') || req.nextUrl.searchParams.get('eventId');
+    const orgParam = req.nextUrl.searchParams.get('org') || req.nextUrl.searchParams.get('orgSlug');
     const sb = getAdminSupabase();
-    const ev = await resolvePublicEvent(sb, eventRef);
 
-    const { data: org } = await sb
-      .from('organizations')
-      .select('name, logo_url, accent_color')
-      .limit(1)
-      .maybeSingle();
-
-    if (!ev) {
-      return NextResponse.json({ organization: org, event: null, speakers: [], agenda: [], sponsors: [], waitlistActive: false });
+    let resolvedOrgSlug = orgParam;
+    if (!resolvedOrgSlug) {
+      const hostOrg = await resolveOrganizationBySlugOrDomain(sb, { host: req.headers.get('host') });
+      if (hostOrg) resolvedOrgSlug = hostOrg.slug;
     }
 
-    const [{ data: speakers }, { data: agenda }, { data: sponsors }, { count: registeredCount }] =
+    const ev = await resolvePublicEvent(sb, eventRef, resolvedOrgSlug);
+
+    const org = ev
+      ? (
+          await sb
+            .from('organizations')
+            .select('id, slug, name, logo_url, accent_color')
+            .eq('id', ev.organization_id)
+            .maybeSingle()
+        ).data
+      : resolvedOrgSlug
+        ? await resolveOrganizationBySlugOrDomain(sb, { orgSlug: resolvedOrgSlug })
+        : (
+            await sb
+              .from('organizations')
+              .select('id, slug, name, logo_url, accent_color')
+              .order('created_at', { ascending: true })
+              .limit(1)
+              .maybeSingle()
+          ).data;
+
+    if (!ev) {
+      return NextResponse.json({
+        organization: org || null,
+        event: null,
+        speakers: [],
+        agenda: [],
+        sponsors: [],
+        tiers: [],
+        waitlistActive: false,
+      });
+    }
+
+    const [{ data: speakers }, { data: agenda }, { data: sponsors }, { data: tiers }, { count: registeredCount }] =
       await Promise.all([
         sb
           .from('speakers')
@@ -37,6 +66,12 @@ export async function GET(req: NextRequest) {
           .from('sponsors')
           .select('id, name, tier, logo_url, website_url')
           .eq('event_id', ev.id)
+          .order('sort_order', { ascending: true }),
+        sb
+          .from('ticket_tiers')
+          .select('id, name, description, price_cents, currency, quota, sold_count, active')
+          .eq('event_id', ev.id)
+          .eq('active', true)
           .order('sort_order', { ascending: true }),
         sb.from('attendees').select('id', { count: 'exact', head: true }).eq('event_id', ev.id),
       ]);
@@ -57,10 +92,12 @@ export async function GET(req: NextRequest) {
         logo_url: ev.logo_url || org?.logo_url || null,
         allow_public_registration: ev.allow_public_registration !== false,
         live_announcement: ev.live_announcement || null,
+        networking_enabled: Boolean(ev.networking_enabled),
       },
       speakers: speakers || [],
       agenda: agenda || [],
       sponsors: sponsors || [],
+      tiers: tiers || [],
       waitlistActive,
     });
   } catch (err: unknown) {

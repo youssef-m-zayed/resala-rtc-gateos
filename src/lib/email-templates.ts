@@ -49,9 +49,9 @@ export function buildEventIcsContent(params: {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Resala RTC GateOS//GateOS Cloud//AR',
+    'PRODID:-//GateOS//Cloud Event OS//AR',
     'BEGIN:VEVENT',
-    `UID:${params.ticketCode}@gateos-resala-rtc`,
+    `UID:${params.ticketCode}@gateos.app`,
     `DTSTAMP:${dateCompact}T080000Z`,
     `DTSTART:${dateCompact}T100000`,
     `DTEND:${dateCompact}T170000`,
@@ -83,7 +83,7 @@ export function buildExecutiveEmailHtml(params: {
   sha256Hash?: string;
 }): string {
   const accent = /^#[0-9A-Fa-f]{6}$/.test(params.accentColor || '') ? params.accentColor! : '#BE123C';
-  const org = escapeHtml(params.orgName || 'جمعية رسالة — نشاط RTC فرع المهندسين');
+  const org = escapeHtml(params.orgName || 'GateOS');
   const eventName = escapeHtml(params.eventName);
   const recipient = escapeHtml(params.recipientName || 'ضيفنا الكريم');
   const dateStr = escapeHtml(params.eventDate);
@@ -161,7 +161,7 @@ export function buildExecutiveEmailHtml(params: {
         ${certBlock}
         ${claimCta}
         <div style="margin-top:24px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">
-          منصة إدارة وتوثيق فعاليات جمعية رسالة RTC — التوقيع التشفيري HMAC-SHA256 يحمي هذا التصريح من التكرار أو التزوير.
+          منصة GateOS لإدارة الفعاليات والتذاكر — التوقيع التشفيري HMAC-SHA256 يحمي هذا التصريح من التكرار أو التزوير.
         </div>
       </div>
     </div>

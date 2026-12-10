@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { logAudit } from '@/lib/realtime';
-import { resolvePublicEvent } from '@/lib/admin-helpers';
+import { resolveOrgEvent, resolvePublicEvent } from '@/lib/admin-helpers';
 import {
   GATE_COOKIE,
   GATE_LOCKED_COOKIE,
@@ -33,7 +33,10 @@ export async function GET(req: NextRequest) {
     req.nextUrl.searchParams.get('eventId') ||
     (session.type === 'gate' ? session.eventId : null);
 
-  const ev = await resolvePublicEvent(sb, eventRef);
+  const ev =
+    session.type === 'admin' && !req.nextUrl.searchParams.get('event') && !req.nextUrl.searchParams.get('eventId')
+      ? await resolveOrgEvent(sb, session.organizationId, null)
+      : await resolvePublicEvent(sb, eventRef);
   const safeEvent = ev
     ? {
         id: ev.id,

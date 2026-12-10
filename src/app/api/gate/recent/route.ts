@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { getGateOrAdminFromRequest } from '@/lib/session';
-import { resolvePublicEvent } from '@/lib/admin-helpers';
+import { resolveOrgEvent, resolvePublicEvent } from '@/lib/admin-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,10 @@ export async function GET(req: NextRequest) {
       (session.type === 'gate' ? session.eventId : null);
 
     const sb = getAdminSupabase();
-    const ev = await resolvePublicEvent(sb, eventIdParam);
+    const ev =
+      session.type === 'admin'
+        ? await resolveOrgEvent(sb, session.organizationId, eventIdParam)
+        : await resolvePublicEvent(sb, eventIdParam);
     if (!ev) return NextResponse.json({ totalRegistered: 0, totalCheckedIn: 0, recent: [] });
 
     const [{ count: totalRegistered }, { count: totalCheckedIn }, { data: recent }] =

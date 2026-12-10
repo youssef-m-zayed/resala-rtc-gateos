@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import QRCode from 'qrcode';
 import { getAdminSupabase } from '@/lib/supabase';
-import { resolvePublicEvent } from '@/lib/admin-helpers';
+import { resolveOrganizationBySlugOrDomain, resolvePublicEvent } from '@/lib/admin-helpers';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
     const eventRef = req.nextUrl.searchParams.get('event') || req.nextUrl.searchParams.get('eventId');
+    const orgParam = req.nextUrl.searchParams.get('org');
     const sb = getAdminSupabase();
-    const ev = await resolvePublicEvent(sb, eventRef);
+    let resolvedOrgSlug = orgParam;
+    if (!resolvedOrgSlug) {
+      const hostOrg = await resolveOrganizationBySlugOrDomain(sb, { host: req.headers.get('host') });
+      if (hostOrg) resolvedOrgSlug = hostOrg.slug;
+    }
+    const ev = await resolvePublicEvent(sb, eventRef, resolvedOrgSlug);
 
     if (!ev) {
       return NextResponse.json({
@@ -117,16 +123,23 @@ export async function GET(req: NextRequest) {
       color: { dark: '#0B1120', light: '#FFFFFF' },
     });
 
+    const orgRes = await sb
+      .from('organizations')
+      .select('name, logo_url, accent_color')
+      .eq('id', ev.organization_id)
+      .maybeSingle();
+
     return NextResponse.json({
       event: {
         id: ev.id,
         slug: ev.slug,
         name: ev.name,
+        organization_name: orgRes.data?.name || 'GateOS',
         event_date: ev.event_date,
         event_time: ev.event_time,
         venue: ev.venue,
-        accent_color: ev.accent_color,
-        logo_url: ev.logo_url,
+        accent_color: ev.accent_color || orgRes.data?.accent_color || '#BE123C',
+        logo_url: ev.logo_url || orgRes.data?.logo_url || null,
         live_announcement: ev.live_announcement || '',
         projector_show_counts: showCounts,
       },

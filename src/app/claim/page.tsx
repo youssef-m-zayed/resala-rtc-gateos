@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { CalendarPlus, Download, QrCode, Search, ShieldCheck, Ticket, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
 import { SocialShareCardPanel } from '@/components/SocialShareCardPanel';
@@ -40,6 +41,7 @@ interface ClaimResult {
     major?: string | null;
   };
   qrToken: string;
+  passUrl?: string | null;
 }
 
 export default function ClaimTicketPage() {
@@ -251,6 +253,15 @@ export default function ClaimTicketPage() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {result.passUrl && (
+                    <Link
+                      href={result.passUrl}
+                      className="h-9 px-4 rounded-lg bg-[#BE123C] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      {t('بطاقة المحفظة الذكية', 'Smart Pass')}
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() =>

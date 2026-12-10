@@ -8,6 +8,9 @@ export type WebhookEventType =
   | 'ticket.dispatched'
   | 'certificate.issued'
   | 'certificate.revoked'
+  | 'order.paid'
+  | 'exhibitor.lead_captured'
+  | 'session.checked_in'
   | 'volunteer.opted_in'
   | 'webhook.test';
 
@@ -20,7 +23,7 @@ export async function dispatchBranchWebhook(
   const body = JSON.stringify({
     event: eventType,
     timestamp,
-    source: 'resala-rtc-gateos',
+    source: 'gateos-saas',
     data: payload,
   });
 

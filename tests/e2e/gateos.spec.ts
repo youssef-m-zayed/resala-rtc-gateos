@@ -11,7 +11,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     expect(health.status).toBe('ok');
     expect(health.db).toBe('connected');
 
-    for (const path of ['/', '/register', '/claim', '/verify', '/live', '/feedback', '/gate', '/projector', '/login']) {
+    for (const path of ['/', '/signup', '/register', '/claim', '/verify', '/live', '/feedback', '/network', '/gate', '/projector', '/login']) {
       const res = await page.goto(path);
       expect(res?.status()).toBeLessThan(400);
       await expect(page.locator('h1')).toBeVisible();
@@ -653,6 +653,205 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
         })
         .catch(() => {});
       await adminCtx.close();
+    }
+  });
+
+  test('SaaS Waves 1-3: /signup tenant -> /[org]/[event] -> Paid Tier + Promo + InstaPay Approval -> /pass & /network -> /exhibitor -> /gate Sessions IN/OUT -> CME Cert -> BI & Cron', async ({
+    browser,
+    request,
+  }) => {
+    test.setTimeout(60_000);
+    const runId = Date.now().toString();
+    const orgSlug = `acme-e2e-${runId.slice(-6)}`;
+    const orgEmail = `founder.${runId}@acme-e2e.test`;
+    const orgPass = `Pass!${runId.slice(-4)}`;
+
+    // Cron endpoint must block unauthenticated requests
+    expect((await request.get('/api/cron/reminders')).status()).toBe(401);
+
+    const orgCtx = await browser.newContext();
+    const orgPage = await orgCtx.newPage();
+
+    try {
+      // 1. Self-service Org Signup (/signup) -> lands directly on /admin scoped to new tenant
+      await orgPage.goto('/signup');
+      await orgPage.locator('input').nth(0).fill(`Acme Summits ${runId.slice(-4)}`);
+      await orgPage.locator('input').nth(1).fill(orgSlug);
+      await orgPage.locator('input').nth(2).fill('Founder E2E');
+      await orgPage.locator('input[type="email"]').fill(orgEmail);
+      await orgPage.locator('input[type="password"]').fill(orgPass);
+      await orgPage.locator('button[type="submit"]').click();
+      await orgPage.waitForURL('**/admin', { timeout: 20_000 });
+
+      const ovRes = await orgCtx.request.get('/api/admin/overview');
+      expect(ovRes.ok()).toBeTruthy();
+      const ov = await ovRes.json();
+      expect(ov.organization.slug).toBe(orgSlug);
+      const eventId = ov.event.id as string;
+      const eventSlug = ov.event.slug as string;
+
+      // Verify Multi-Tenant white-label page /[orgSlug]/[eventSlug] & enable networking + InstaPay handle
+      await orgCtx.request.patch('/api/admin/event', {
+        data: {
+          eventId,
+          networking_enabled: true,
+          instapay_handle: 'acme@instapay',
+        },
+      });
+
+      const pubCtx = await browser.newContext();
+      const tenantPage = await pubCtx.newPage();
+      await tenantPage.goto(`/${orgSlug}/${eventSlug}`);
+      await expect(tenantPage.locator('h1')).toContainText(`Acme Summits ${runId.slice(-4)}`, { timeout: 15_000 });
+
+      // 2. Finance: Create Paid Tier (500 EGP) + 50% Promo Code (SAVE50) + Workshop Session + Sponsor
+      const spRes = await orgCtx.request.post('/api/admin/pr', {
+        data: { eventId, kind: 'sponsor', name: `SponsorHub ${runId.slice(-4)}`, tier: 'platinum' },
+      });
+      expect(spRes.status()).toBe(201);
+      const sponsorId = (await spRes.json()).sponsor.id as string;
+
+      const agRes = await orgCtx.request.post('/api/admin/pr', {
+        data: { eventId, kind: 'agenda', title: 'CME Hands-on AI Workshop', startTime: '11:00 AM', endTime: '01:00 PM', hall: 'Lab B' },
+      });
+      expect(agRes.status()).toBe(201);
+      const agendaItemId = (await agRes.json()).agendaItem.id as string;
+
+      const tierRes = await orgCtx.request.post('/api/admin/commerce', {
+        data: {
+          kind: 'tier',
+          eventId,
+          name: 'VIP Summit Pass',
+          priceEgp: 500,
+          quota: 100,
+          allowedSessions: [agendaItemId],
+        },
+      });
+      expect(tierRes.status()).toBe(201);
+      const vipTierId = (await tierRes.json()).tier.id as string;
+
+      const promoRes = await orgCtx.request.post('/api/admin/commerce', {
+        data: { kind: 'promo', eventId, code: 'SAVE50', discountType: 'percent', discountValue: 50, maxUses: 20 },
+      });
+      expect(promoRes.status()).toBe(201);
+
+      // 3. Checkout with Promo SAVE50 (500 -> 250 EGP) + InstaPay Proof + Networking Opt-in
+      const quoteRes = await pubCtx.request.get(
+        `/api/public/checkout?event=${encodeURIComponent(eventSlug)}&org=${encodeURIComponent(orgSlug)}&tierId=${vipTierId}&promoCode=SAVE50`
+      );
+      expect(quoteRes.ok()).toBeTruthy();
+      const quote = await quoteRes.json();
+      expect(quote.totalCents).toBe(25000);
+
+      const orderRes = await pubCtx.request.post('/api/public/checkout', {
+        data: {
+          eventId,
+          orgSlug,
+          tierId: vipTierId,
+          promoCode: 'SAVE50',
+          fullName: `Buyer E2E ${runId.slice(-4)}`,
+          phone: `0107${runId.slice(-7)}`,
+          email: `buyer.${runId}@acme-e2e.test`,
+          paymentMethod: 'instapay',
+          paymentReference: `IPA-${runId.slice(-6)}`,
+          networkingOptIn: true,
+          networkingHeadline: 'Staff Architect',
+          networkingCompany: 'Acme Corp',
+        },
+      });
+      expect(orderRes.status()).toBe(201);
+      const orderJson = await orderRes.json();
+      expect(orderJson.status).toBe('pending_review');
+
+      // 4. Admin Approves Order in Finance -> Auto-provisions Attendee, Pass Token, Invoice HTML
+      const approveRes = await orgCtx.request.patch('/api/admin/commerce', {
+        data: { kind: 'order', id: orderJson.order.id, action: 'approve' },
+      });
+      expect(approveRes.ok()).toBeTruthy();
+      const approveJson = await approveRes.json();
+      expect(approveJson.attendee?.id).toBeTruthy();
+      expect(approveJson.passUrl).toBeTruthy();
+      expect(approveJson.invoiceHtml).toContain('250 EGP');
+
+      // 5. Smart Wallet Pass /pass/[token] + Opt-In Networking /network (Zero PII leak)
+      const passPage = await pubCtx.newPage();
+      await passPage.goto(approveJson.passUrl);
+      await expect(passPage.getByTestId('smart-wallet-pass')).toBeVisible({ timeout: 15_000 });
+      await expect(passPage.getByTestId('smart-wallet-pass')).toContainText(`Buyer E2E ${runId.slice(-4)}`);
+
+      const netRes = await pubCtx.request.get(`/api/public/network?org=${encodeURIComponent(orgSlug)}&event=${encodeURIComponent(eventSlug)}`);
+      expect(netRes.ok()).toBeTruthy();
+      const netJson = await netRes.json();
+      const netRaw = JSON.stringify(netJson.attendees);
+      expect(netRaw).toContain(`Buyer E2E ${runId.slice(-4)}`);
+      expect(netRaw).not.toContain(`buyer.${runId}@acme-e2e.test`);
+      expect(netRaw).not.toContain(`0107${runId.slice(-7)}`);
+
+      // 6. Wave 2 Exhibitor Booth Lead Capture UI (/exhibitor) + CSV Export
+      const exhPage = await orgCtx.newPage();
+      await exhPage.goto('/exhibitor');
+      const sponsorSelect = exhPage.locator('select');
+      await expect(sponsorSelect).toBeVisible({ timeout: 10_000 });
+      await sponsorSelect.selectOption(sponsorId);
+      const qrToken = approveJson.qrToken as string;
+      await exhPage.getByPlaceholder(/RTC1\|/).fill(qrToken);
+      await exhPage.locator('textarea').fill('Hot enterprise lead from UI');
+      await exhPage.locator('button[type="submit"]').click();
+      await expect(exhPage.getByTestId('exhibitor-lead-saved')).toBeVisible({ timeout: 15_000 });
+      const csvRes = await orgCtx.request.get(`/api/exhibitor/leads?eventId=${eventId}&format=csv`);
+      expect(csvRes.ok()).toBeTruthy();
+      expect(await csvRes.text()).toContain(`Buyer E2E ${runId.slice(-4)}`);
+
+      // 7. Wave 2 Multi-Session Workshop IN/OUT via /gate UI + CME Accredited Hours on /verify
+      const orgGatePage = await orgCtx.newPage();
+      await orgGatePage.goto('/gate');
+      await orgGatePage.getByRole('button', { name: /Sessions IN\/OUT|الورش والجلسات/ }).click();
+      await expect(orgGatePage.locator('select').nth(1)).toContainText('CME Hands-on AI Workshop', { timeout: 10_000 });
+      await orgGatePage.getByPlaceholder('RTC1|...').fill(qrToken);
+      await orgGatePage.locator('button[type="submit"]').first().click();
+      await expect(orgGatePage.getByTestId('gate-feedback-ok')).toBeVisible({ timeout: 15_000 });
+
+      // Record OUT scan after workshop & verify CME hours
+      const sOut = await orgCtx.request.post('/api/gate/sessions', {
+        data: { eventId, agendaItemId, qrToken, direction: 'out', gateName: 'Lab B' },
+      });
+      expect(sOut.ok()).toBeTruthy();
+      expect((await sOut.json()).insideCount).toBe(0);
+
+      const certIssueRes = await orgCtx.request.post('/api/certificates/issue', {
+        data: { eventId, attendeeId: approveJson.attendee.id, overrideReason: 'Completed Workshop' },
+      });
+      expect(certIssueRes.ok()).toBeTruthy();
+      const serial = (await certIssueRes.json()).certificate.serial_number as string;
+
+      const verifyRes = await pubCtx.request.get(`/api/verify/${encodeURIComponent(serial)}`);
+      expect(verifyRes.ok()).toBeTruthy();
+      const verifyJson = await verifyRes.json();
+      expect(verifyJson.organization).toContain('Acme Summits');
+      expect(verifyJson.accreditedHours).toBeGreaterThanOrEqual(0.25);
+
+      // 8. Wave 3 BI Overview & Admin Cron Trigger check
+      const biOverview = await (await orgCtx.request.get(`/api/admin/overview?eventId=${eventId}`)).json();
+      expect(biOverview.stats.bi.netRevenueCents).toBe(25000);
+      expect(biOverview.stats.bi.sponsorFootfall[0]?.leadsCount).toBe(1);
+      expect(biOverview.stats.bi.sessionOccupancy[0]?.totalEntered).toBe(1);
+      expect((await orgCtx.request.post('/api/cron/reminders')).ok()).toBeTruthy();
+
+      // Verify newly signed up Org Admin can re-authenticate via /login Organizer Email+Password
+      const reLoginCtx = await browser.newContext();
+      const reLoginRes = await reLoginCtx.request.post('/api/auth/login', {
+        data: { mode: 'member', email: orgEmail, password: orgPass },
+      });
+      expect(reLoginRes.ok()).toBeTruthy();
+      expect((await reLoginRes.json()).organizationId).toBe(ov.organization.id);
+      await reLoginCtx.close();
+
+      await pubCtx.close();
+    } finally {
+      await orgCtx.request
+        .delete('/api/admin/organization', { data: { confirmSlug: orgSlug } })
+        .catch(() => {});
+      await orgCtx.close();
     }
   });
 });

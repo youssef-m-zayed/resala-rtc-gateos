@@ -108,10 +108,10 @@ function LoginContent() {
         <div className="space-y-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#BE123C] text-white font-extrabold text-sm flex items-center justify-center">
-              RTC
+              GO
             </div>
             <div>
-              <div className="text-white font-extrabold text-sm">Resala RTC GateOS</div>
+              <div className="text-white font-extrabold text-sm">GateOS</div>
               <div className="text-xs text-slate-400">{t('بوابة دخول فريق التنظيم والإدارة', 'Team & Organizer Access Portal')}</div>
             </div>
           </div>
@@ -138,13 +138,15 @@ function LoginContent() {
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="text-xs text-slate-400 hover:text-white flex items-center gap-2 transition"
-        >
-          <ArrowRight className="w-3.5 h-3.5" />
-          {t('العودة للصفحة الرئيسية', 'Back to Event Home')}
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <Link href="/" className="text-slate-400 hover:text-white flex items-center gap-2 transition">
+            <ArrowRight className="w-3.5 h-3.5" />
+            {t('الرئيسية', 'Event Home')}
+          </Link>
+          <Link href="/signup" className="text-amber-400 hover:underline font-bold">
+            {t('منظمة جديدة؟ سجّل هنا', 'New Org? Sign Up')}
+          </Link>
+        </div>
       </aside>
 
       {/* Main Auth Area */}
@@ -152,7 +154,7 @@ function LoginContent() {
         <header className="h-14 px-6 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1120] flex items-center justify-between">
           <Link href="/" className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#BE123C]" />
-            <span>Resala RTC</span>
+            <span>GateOS</span>
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -278,7 +280,7 @@ function LoginContent() {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                       dir="ltr"
-                      placeholder="name@resala-rtc.org"
+                      placeholder="name@company.com"
                       className="w-full h-11 ps-10 pe-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans"
                     />
                   </div>

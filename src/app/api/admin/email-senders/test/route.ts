@@ -25,10 +25,10 @@ export async function POST(req: NextRequest) {
 
     const html = buildExecutiveEmailHtml({
       type: 'ticket',
-      eventName: ev?.name || 'اختبار محرك البريد — رسالة RTC',
-      eventDate: ev?.event_date || '2026-12-11',
+      eventName: ev?.name || 'اختبار محرك البريد — GateOS',
+      eventDate: ev?.event_date || '2026-12-20',
       eventTime: ev?.event_time || '10:00 AM',
-      venue: ev?.venue || 'Resala Mohandessin',
+      venue: ev?.venue || 'Main Conference Center',
       accentColor: ev?.accent_color || '#BE123C',
       recipientName: 'مدير النظام (اختبار الإرسال)',
       category: 'Diagnostic Test',
@@ -42,10 +42,10 @@ export async function POST(req: NextRequest) {
 
     const fallbackHtml = buildExecutiveEmailHtml({
       type: 'ticket',
-      eventName: ev?.name || 'اختبار محرك البريد — رسالة RTC',
-      eventDate: ev?.event_date || '2026-12-11',
+      eventName: ev?.name || 'اختبار محرك البريد — GateOS',
+      eventDate: ev?.event_date || '2026-12-20',
       eventTime: ev?.event_time || '10:00 AM',
-      venue: ev?.venue || 'Resala Mohandessin',
+      venue: ev?.venue || 'Main Conference Center',
       accentColor: ev?.accent_color || '#BE123C',
       recipientName: 'مدير النظام (اختبار الإرسال)',
       category: 'Diagnostic Test',
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     const result = await sendEmailWithFallback({
       organizationId: admin.organizationId,
       to,
-      subject: `[GateOS Test] التحقق من اتصال البريد — ${ev?.name || 'Resala RTC'}`,
+      subject: `[GateOS Test] التحقق من اتصال البريد — ${ev?.name || 'GateOS'}`,
       html,
       fallbackRemoteImgHtml: fallbackHtml,
       qrPayload: samplePayload,

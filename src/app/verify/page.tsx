@@ -16,6 +16,8 @@ interface VerifyPayload {
   status: 'valid' | 'revoked' | 'unissued' | 'not_found' | 'error';
   organization?: string;
   error?: string;
+  accreditedHours?: number;
+  sessionCheckinsCount?: number;
   checkin?: { scanned_at: string; gate_name: string } | null;
   certificate?: {
     serial_number: string;
@@ -124,6 +126,7 @@ function VerifyContent() {
       logoUrl: cert.events?.logo_url,
       attendeeName: cert.attendees?.full_name || 'Participant',
       category: cert.attendees?.category,
+      accreditedHours: data.accreditedHours || 0,
       serialNumber: cert.serial_number,
       sha256Hash: cert.sha256_hash,
       signatoryName: cert.events?.signatory_name,
@@ -145,6 +148,7 @@ function VerifyContent() {
         logoUrl: cert.events?.logo_url,
         attendeeName: cert.attendees?.full_name || 'Participant',
         category: cert.attendees?.category,
+        accreditedHours: data.accreditedHours || 0,
         serialNumber: cert.serial_number,
         sha256Hash: cert.sha256_hash,
         signatoryName: cert.events?.signatory_name,
@@ -411,6 +415,11 @@ function VerifyContent() {
                         : cert.override_reason
                           ? `${t('استثناء إداري:', 'Admin Override:')} ${cert.override_reason}`
                           : t('موثق', 'Verified')}
+                      {(data.accreditedHours || 0) > 0 && (
+                        <div className="text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold mt-0.5">
+                          {t(`الساعات المعتمدة (CME): ${data.accreditedHours} ساعة`, `Accredited Hours: ${data.accreditedHours}h`)}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div>

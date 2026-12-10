@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CalendarPlus, CheckCircle2, Clock, Download, ShieldAlert, UserPlus } from 'lucide-react';
+import {
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Download,
+  QrCode,
+  ShieldAlert,
+  Tag,
+  Ticket,
+  Upload,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
 import { SocialShareCardPanel } from '@/components/SocialShareCardPanel';
 import { usePreferences } from '@/components/AppPreferencesProvider';
@@ -11,6 +23,16 @@ import {
   downloadEventIcs,
   renderBoardingPassCanvas,
 } from '@/lib/canvas-assets';
+
+interface TierItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  price_cents: number;
+  currency: string;
+  quota: number;
+  sold_count: number;
+}
 
 interface PublicEventMeta {
   id: string;
@@ -23,11 +45,20 @@ interface PublicEventMeta {
   logo_url?: string | null;
   categories?: string[];
   allow_public_registration?: boolean;
+  networking_enabled?: boolean;
+  instapay_handle?: string | null;
+  vodafone_cash_number?: string | null;
+  payment_instructions?: string | null;
 }
 
 interface RegisterResult {
-  alreadyRegistered: boolean;
+  alreadyRegistered?: boolean;
   waitlist?: boolean;
+  pendingReview?: boolean;
+  orderId?: string;
+  passUrl?: string;
+  totalCents?: number;
+  currency?: string;
   event: {
     id: string;
     slug?: string;
@@ -51,7 +82,11 @@ interface RegisterResult {
 export default function PublicRegisterPage() {
   const { t } = usePreferences();
   const [eventMeta, setEventMeta] = useState<PublicEventMeta | null>(null);
+  const [orgName, setOrgName] = useState('GateOS');
+  const [tiers, setTiers] = useState<TierItem[]>([]);
+  const [selectedTierId, setSelectedTierId] = useState('');
   const [metaLoading, setMetaLoading] = useState(true);
+  const [orgParam, setOrgParam] = useState('');
   const [eventParam, setEventParam] = useState('');
   const [refCode, setRefCode] = useState('');
   const [waitlistActive, setWaitlistActive] = useState(false);
@@ -59,9 +94,32 @@ export default function PublicRegisterPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [category, setCategory] = useState('طالب جامعي');
+  const [category, setCategory] = useState('مشارك عام');
   const [major, setMajor] = useState('');
   const [volunteerInterest, setVolunteerInterest] = useState(false);
+
+  // Networking opt-in
+  const [networkingOptIn, setNetworkingOptIn] = useState(false);
+  const [networkingHeadline, setNetworkingHeadline] = useState('');
+  const [networkingCompany, setNetworkingCompany] = useState('');
+  const [networkingLinkedin, setNetworkingLinkedin] = useState('');
+
+  // Promo + Payment proof
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
+  const [quote, setQuote] = useState<{
+    subtotalCents: number;
+    discountCents: number;
+    totalCents: number;
+    currency: string;
+    promoValid: boolean;
+    promoError?: string | null;
+  } | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'instapay' | 'vodafone_cash'>('instapay');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentProofUrl, setPaymentProofUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<RegisterResult | null>(null);
@@ -70,15 +128,21 @@ export default function PublicRegisterPage() {
   useEffect(() => {
     const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const evParam = sp?.get('event') || '';
+    const oParam = sp?.get('org') || '';
+    const tierParam = sp?.get('tier') || '';
     const refVal = sp?.get('ref') || sp?.get('utm_source') || '';
     setEventParam(evParam);
+    setOrgParam(oParam);
     setRefCode(refVal);
 
-    const qs = evParam ? `?event=${encodeURIComponent(evParam)}` : '';
+    const q = new URLSearchParams();
+    if (oParam) q.set('org', oParam);
+    if (evParam) q.set('event', evParam);
+    const qs = q.toString() ? `?${q.toString()}` : '';
+
     fetch(`/api/public/showcase${qs}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.event) setEventMeta(d.event);
         if (d.waitlistActive) setWaitlistActive(true);
       })
       .catch(() => {});
@@ -86,17 +150,48 @@ export default function PublicRegisterPage() {
     fetch(`/api/public/event${qs}`)
       .then((r) => r.json())
       .then((d) => {
+        if (d.organization?.name) setOrgName(d.organization.name);
         if (d.event) {
           setEventMeta(d.event);
           if (d.event.categories?.[0]) setCategory(d.event.categories[0]);
+        }
+        const loadedTiers: TierItem[] = d.tiers || [];
+        setTiers(loadedTiers);
+        if (tierParam && loadedTiers.some((x) => x.id === tierParam)) {
+          setSelectedTierId(tierParam);
+        } else if (loadedTiers.length > 0) {
+          const freeFirst = loadedTiers.find((x) => x.price_cents === 0) || loadedTiers[0];
+          setSelectedTierId(freeFirst.id);
         }
       })
       .catch(() => {})
       .finally(() => setMetaLoading(false));
   }, []);
 
+  const selectedTier = tiers.find((tItem) => tItem.id === selectedTierId) || null;
+  const effectiveSubtotalCents = quote ? quote.subtotalCents : selectedTier?.price_cents || 0;
+  const effectiveDiscountCents = quote ? quote.discountCents : 0;
+  const effectiveTotalCents = quote ? quote.totalCents : selectedTier?.price_cents || 0;
+  const currency = quote?.currency || selectedTier?.currency || 'EGP';
+  const requiresPayment = effectiveTotalCents > 0;
+
   useEffect(() => {
-    if (!result || result.waitlist || !canvasRef.current) return;
+    if (!selectedTierId || !eventMeta?.id) {
+      setQuote(null);
+      return;
+    }
+    const q = new URLSearchParams({ eventId: eventMeta.id, tierId: selectedTierId });
+    if (appliedPromoCode) q.set('promoCode', appliedPromoCode);
+    fetch(`/api/public/checkout?${q.toString()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setQuote(d);
+      })
+      .catch(() => {});
+  }, [selectedTierId, appliedPromoCode, eventMeta?.id]);
+
+  useEffect(() => {
+    if (!result || result.waitlist || result.pendingReview || !canvasRef.current) return;
     renderBoardingPassCanvas(canvasRef.current, {
       eventName: result.event.name,
       eventDate: result.event.date,
@@ -112,31 +207,109 @@ export default function PublicRegisterPage() {
     }).catch(() => {});
   }, [result]);
 
+  async function handleProofUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadingProof(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/public/upload-proof', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t('تعذر رفع صورة الإيصال', 'Failed to upload payment receipt'));
+        return;
+      }
+      setPaymentProofUrl(data.url);
+    } catch {
+      setError(t('تعذر رفع الملف', 'Upload network error'));
+    } finally {
+      setUploadingProof(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError('');
     try {
-      const res = await fetch('/api/public/register', {
+      // Use commercial checkout whenever tiers are configured or payment/promo is engaged; otherwise keep lightweight /api/public/register
+      const useCheckout = Boolean(selectedTier || appliedPromoCode || requiresPayment || networkingOptIn);
+      const endpoint = useCheckout ? '/api/public/checkout' : '/api/public/register';
+      const payload = useCheckout
+        ? {
+            eventId: eventMeta?.id || '',
+            eventSlug: eventParam,
+            orgSlug: orgParam,
+            fullName,
+            phone,
+            email,
+            category: selectedTier?.name || category,
+            major,
+            tierId: selectedTier?.id || null,
+            promoCode: appliedPromoCode || promoCodeInput || '',
+            paymentMethod: requiresPayment ? paymentMethod : 'free',
+            paymentReference: requiresPayment ? paymentReference : null,
+            paymentProofUrl: requiresPayment ? paymentProofUrl : null,
+            networkingOptIn,
+            networkingHeadline,
+            networkingCompany,
+            networkingLinkedin,
+            ref: refCode,
+          }
+        : {
+            eventId: eventMeta?.id || '',
+            eventSlug: eventParam,
+            fullName,
+            phone,
+            email,
+            category,
+            major,
+            volunteerInterest,
+            ref: refCode,
+          };
+
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: eventMeta?.id || undefined,
-          eventSlug: eventParam || undefined,
-          ref: refCode || undefined,
-          fullName,
-          phone,
-          email,
-          category,
-          major,
-          volunteerInterest,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) setError(data.error || t('تعذر إتمام التسجيل', 'Registration failed'));
-      else setResult(data);
+      if (!res.ok) {
+        setError(data.error || t('تعذر إتمام التسجيل', 'Registration failed'));
+        return;
+      }
+
+      if (data.status === 'pending_review') {
+        setResult({
+          pendingReview: true,
+          orderId: data.order?.id,
+          totalCents: data.order?.total_cents,
+          currency: data.order?.currency,
+          event: {
+            id: eventMeta?.id || '',
+            slug: eventMeta?.slug,
+            name: eventMeta?.name || 'Event',
+            date: eventMeta?.event_date || '',
+            time: eventMeta?.event_time,
+            venue: eventMeta?.venue || '',
+            accent: eventMeta?.accent_color,
+            logoUrl: eventMeta?.logo_url,
+          },
+          attendee: {
+            name: fullName,
+            code: data.order?.id?.slice(0, 8)?.toUpperCase() || 'PENDING',
+            category: selectedTier?.name || category,
+            major,
+          },
+          qrToken: '',
+        });
+        return;
+      }
+
+      setResult(data);
     } catch {
-      setError(t('تعذر الاتصال بالخادم', 'Server error'));
+      setError(t('تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى', 'Network error — please try again'));
     } finally {
       setSubmitting(false);
     }
@@ -145,99 +318,89 @@ export default function PublicRegisterPage() {
   const accent = eventMeta?.accent_color || '#BE123C';
   const categories = eventMeta?.categories?.length
     ? eventMeta.categories
-    : ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'];
+    : ['مشارك عام', 'طالب', 'ضيف VIP', 'شريك / عارض'];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
-      <PortalHeader eventName={eventMeta?.name} accentColor={accent} />
+      <PortalHeader eventName={eventMeta?.name || orgName} accentColor={accent} logoUrl={eventMeta?.logo_url} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
         <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 shadow-sm">
           {metaLoading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-4 w-36 bg-white/10 rounded" />
-              <div className="h-7 w-72 bg-white/10 rounded" />
-            </div>
+            <div className="h-14 animate-pulse bg-white/10 rounded-xl" />
           ) : (
-            <div className="flex items-center gap-4">
-              {eventMeta?.logo_url ? (
-                <img src={eventMeta.logo_url} alt={eventMeta.name} width={52} height={52} className="w-13 h-13 rounded-xl bg-white p-1 object-cover shrink-0" />
-              ) : (
-                <div className="w-13 h-13 rounded-xl flex items-center justify-center font-extrabold text-white text-base shrink-0 px-3 py-3" style={{ background: accent }}>
-                  RTC
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                {eventMeta?.logo_url ? (
+                  <img src={eventMeta.logo_url} alt={eventMeta.name} width={48} height={48} className="w-12 h-12 rounded-xl bg-white p-1 object-cover" />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-sm" style={{ background: accent }}>
+                    GO
+                  </div>
+                )}
+                <div>
+                  <div className="text-xs font-bold text-amber-400">{orgName}</div>
+                  <h1 className="text-xl font-extrabold">{eventMeta?.name || t('التسجيل في الفعالية', 'Event Registration')}</h1>
+                  <p className="text-xs text-slate-300 mt-1 tabular">
+                    {eventMeta?.event_date} • <span dir="ltr" className="inline-block">{eventMeta?.event_time || '10:00 AM'}</span> — {eventMeta?.venue}
+                  </p>
                 </div>
-              )}
-              <div>
-                <div className="text-xs font-bold text-amber-400">
-                  {waitlistActive
-                    ? t('اكتملت السعة — التسجيل متاح في قائمة الانتظار', 'Capacity Full — Auto Waitlist Open')
-                    : t('التسجيل الذاتي واستخراج بطاقة الدخول', 'Self-Registration & Entry Pass')}
-                </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold mt-0.5">
-                  {eventMeta?.name || t('التسجيل في الفعالية', 'Event Registration')}
-                </h1>
-                <p className="text-xs text-slate-300 mt-1 tabular">
-                  {eventMeta?.event_date} • <span dir="ltr" className="inline-block">{eventMeta?.event_time || '10:00 AM'}</span> — {eventMeta?.venue}
-                </p>
               </div>
+              {waitlistActive && !selectedTier && (
+                <span className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                  {t('قائمة الانتظار مفتوحة', 'Waitlist Open')}
+                </span>
+              )}
             </div>
           )}
         </section>
 
         {!metaLoading && eventMeta?.allow_public_registration === false ? (
-          <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 text-center space-y-3">
+          <div className="bg-white dark:bg-[#0B1120] border border-amber-300 dark:border-amber-700 rounded-2xl p-6 text-center space-y-2">
             <ShieldAlert className="w-8 h-8 text-amber-500 mx-auto" />
-            <h2 className="text-base font-extrabold">{t('التسجيل العام مغلق حالياً', 'Public Registration is Closed')}</h2>
-            <p className="text-xs text-slate-500">
-              {t('إذا كنت مسجلاً مسبقاً يمكنك استخراج تذكرتك من صفحة استلام التذاكر.', 'Already registered? Claim your pass.')}
-            </p>
-            <Link href="/claim" className="inline-flex h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold items-center">
-              {t('استلام تذكرة مسجلة', 'Claim Existing Ticket')}
-            </Link>
-          </section>
+            <div className="text-sm font-extrabold">{t('التسجيل الذاتي مغلق حالياً لهذه الفعالية', 'Self-Registration Currently Closed')}</div>
+          </div>
         ) : !result ? (
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4 text-xs"
-          >
-            <div className="flex items-center gap-2 text-sm font-extrabold">
-              <UserPlus className="w-4 h-4 text-[#BE123C]" />
-              <span>{t('بيانات المشارك الأساسية', 'Participant Details')}</span>
+          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5 text-xs">
+            <div className="flex items-center gap-2 font-extrabold text-base text-slate-900 dark:text-white">
+              <UserPlus className="w-5 h-5 text-[#BE123C]" />
+              <span>{t('بيانات التذكرة والحجز', 'Ticket Checkout & Registration')}</span>
             </div>
 
             <div className="space-y-3">
               <div>
                 <label className="block font-bold mb-1">{t('الاسم بالكامل *', 'Full Name *')}</label>
                 <input
-                  required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder={t('مثال: أحمد طارق حسن', 'e.g. Ahmed Tarek Hassan')}
+                  required
+                  placeholder={t('مثال: سارة محمود أحمد', 'e.g. Sara Mahmoud')}
                   className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold mb-1">{t('رقم الموبايل (واتساب) *', 'Mobile Number *')}</label>
+                  <label className="block font-bold mb-1">{t('رقم الموبايل (واتساب) *', 'Phone / WhatsApp *')}</label>
                   <input
-                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="010xxxxxxxx"
+                    required
                     dir="ltr"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans tabular"
+                    placeholder="010xxxxxxxx"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-mono tabular"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">{t('البريد الإلكتروني (لإرسال التذكرة والشهادة)', 'Email Address')}</label>
+                  <label className="block font-bold mb-1">{t('البريد الإلكتروني *', 'Email Address *')}</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@gmail.com"
+                    required
                     dir="ltr"
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm font-sans"
+                    placeholder="you@domain.com"
+                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
                   />
                 </div>
               </div>
@@ -256,23 +419,221 @@ export default function PublicRegisterPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold mb-1">{t('الكلية / التخصص / الجهة', 'University / Major / Org')}</label>
+                  <label className="block font-bold mb-1">{t('الجهة / التخصص / الشركة', 'Company / Major / Org')}</label>
                   <input
                     value={major}
                     onChange={(e) => setMajor(e.target.value)}
-                    placeholder={t('هندسة القاهرة / حاسبات...', 'Cairo Engineering / CS...')}
+                    placeholder={t('المهندسين / شركة تقنية...', 'Organization / Major...')}
                     className="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm"
                   />
                 </div>
               </div>
+            </div>
 
-              <label className="flex items-center gap-2 pt-1 cursor-pointer font-semibold">
+            {/* Ticket Tiers Selection */}
+            {tiers.length > 0 && (
+              <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-3">
+                <div className="font-extrabold text-sm flex items-center gap-2 text-slate-900 dark:text-white">
+                  <Ticket className="w-4 h-4 text-[#BE123C]" />
+                  <span>{t('اختر باقة التذكرة', 'Select Ticket Tier')}</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {tiers.map((tr) => {
+                    const active = selectedTierId === tr.id;
+                    const soldOut = tr.sold_count >= tr.quota;
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        disabled={soldOut}
+                        onClick={() => setSelectedTierId(tr.id)}
+                        className={`p-3.5 rounded-xl border text-start transition flex items-start justify-between gap-2 ${
+                          active
+                            ? 'border-[#BE123C] bg-rose-50/70 dark:bg-rose-950/30 ring-1 ring-[#BE123C]'
+                            : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]'
+                        } ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      >
+                        <div>
+                          <div className="font-extrabold text-slate-900 dark:text-white">{tr.name}</div>
+                          {tr.description && <div className="text-[11px] text-slate-500 mt-0.5">{tr.description}</div>}
+                        </div>
+                        <div className="font-extrabold font-sans tabular shrink-0" style={{ color: accent }}>
+                          {soldOut
+                            ? t('نفدت', 'Sold Out')
+                            : tr.price_cents === 0
+                              ? t('مجاني', 'Free')
+                              : `${tr.price_cents / 100} ${tr.currency}`}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Promo Code Box */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[180px]">
+                    <Tag className="w-3.5 h-3.5 text-slate-400 absolute top-3.5 start-3" />
+                    <input
+                      value={promoCodeInput}
+                      onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+                      dir="ltr"
+                      placeholder={t('كود خصم Promo Code', 'Promo Code (optional)')}
+                      className="w-full h-10 ps-9 pe-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono uppercase"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAppliedPromoCode(promoCodeInput.trim().toUpperCase())}
+                    className="h-10 px-4 rounded-xl border border-slate-300 dark:border-white/20 font-bold hover:bg-slate-100 dark:hover:bg-white/10"
+                  >
+                    {t('تطبيق الكود', 'Apply')}
+                  </button>
+                </div>
+
+                {quote?.promoError && (
+                  <div className="text-rose-600 font-bold">{quote.promoError}</div>
+                )}
+
+                {/* Order Pricing Breakdown */}
+                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-white/5 flex flex-wrap items-center justify-between gap-3 font-sans tabular">
+                  <span>{t('السعر الأساسي:', 'Subtotal:')} <b>{effectiveSubtotalCents / 100} {currency}</b></span>
+                  {effectiveDiscountCents > 0 && (
+                    <span className="text-emerald-600 font-bold">
+                      {t('الخصم:', 'Discount:')} -{effectiveDiscountCents / 100} {currency}
+                    </span>
+                  )}
+                  <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    {t('الإجمالي:', 'Total:')}{' '}
+                    {effectiveTotalCents === 0 ? t('مجاني (0 EGP)', 'Free') : `${effectiveTotalCents / 100} ${currency}`}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Paid Transfer Section (InstaPay / Vodafone Cash + Proof Upload) */}
+            {requiresPayment && (
+              <div className="p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/60 dark:bg-amber-950/20 space-y-3">
+                <div className="font-extrabold text-sm text-amber-900 dark:text-amber-200">
+                  {t('إتمام الدفع ورفع إيصال التحويل', 'Payment Details & Receipt Proof')}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('instapay')}
+                    className={`h-9 px-3.5 rounded-lg font-bold ${
+                      paymentMethod === 'instapay'
+                        ? 'bg-[#0B1120] text-white'
+                        : 'bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15'
+                    }`}
+                  >
+                    InstaPay
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('vodafone_cash')}
+                    className={`h-9 px-3.5 rounded-lg font-bold ${
+                      paymentMethod === 'vodafone_cash'
+                        ? 'bg-[#0B1120] text-white'
+                        : 'bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15'
+                    }`}
+                  >
+                    Vodafone Cash
+                  </button>
+                </div>
+
+                <div className="p-3 rounded-xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 space-y-1">
+                  {paymentMethod === 'instapay' ? (
+                    <div>
+                      {t('حساب InstaPay للتحويل:', 'InstaPay Handle:')}{' '}
+                      <span dir="ltr" className="font-mono font-extrabold text-[#BE123C]">
+                        {eventMeta?.instapay_handle || t('اطلب الحساب من المنظمين', 'Contact organizer')}
+                      </span>
+                    </div>
+                  ) : (
+                    <div>
+                      {t('رقم فودافون كاش:', 'Vodafone Cash Number:')}{' '}
+                      <span dir="ltr" className="font-mono font-extrabold text-[#BE123C]">
+                        {eventMeta?.vodafone_cash_number || t('اطلب الرقم من المنظمين', 'Contact organizer')}
+                      </span>
+                    </div>
+                  )}
+                  {eventMeta?.payment_instructions && (
+                    <div className="text-[11px] text-slate-500">{eventMeta.payment_instructions}</div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    value={paymentReference}
+                    onChange={(e) => setPaymentReference(e.target.value)}
+                    dir="ltr"
+                    placeholder={t('رقم مرجع التحويل / رقم المرسل *', 'Transfer Reference / Sender Phone')}
+                    className="h-10 px-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
+                  />
+                  <label className="h-10 px-3 rounded-xl bg-white dark:bg-white/5 border border-dashed border-slate-400 flex items-center justify-center gap-2 cursor-pointer font-bold">
+                    <Upload className="w-3.5 h-3.5 text-[#BE123C]" />
+                    <span>
+                      {uploadingProof
+                        ? t('جاري الرفع...', 'Uploading...')
+                        : paymentProofUrl
+                          ? t('تم إرفاق الإيصال ✓', 'Receipt Attached ✓')
+                          : t('إرفاق صورة الإيصال (اختياري)', 'Upload Receipt Image')}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      onChange={(e) => handleProofUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* Opt-in Networking Toggle + Volunteer Option */}
+            <div className="space-y-2 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold">
+                <input
+                  type="checkbox"
+                  checked={networkingOptIn}
+                  onChange={(e) => setNetworkingOptIn(e.target.checked)}
+                />
+                <Users className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{t('أوافق على الظهور في دليل التشبيك والتعارف الرسمي بين الحضور', 'Include my profile in the Opt-in Attendee Networking Directory')}</span>
+              </label>
+
+              {networkingOptIn && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  <input
+                    value={networkingHeadline}
+                    onChange={(e) => setNetworkingHeadline(e.target.value)}
+                    placeholder={t('المسمى الوظيفي للتشبيك', 'Headline / Role')}
+                    className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+                  />
+                  <input
+                    value={networkingCompany}
+                    onChange={(e) => setNetworkingCompany(e.target.value)}
+                    placeholder={t('الشركة / الجامعة', 'Company / Org')}
+                    className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+                  />
+                  <input
+                    value={networkingLinkedin}
+                    onChange={(e) => setNetworkingLinkedin(e.target.value)}
+                    dir="ltr"
+                    placeholder="https://linkedin.com/in/..."
+                    className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
+                  />
+                </div>
+              )}
+
+              <label className="flex items-center gap-2 cursor-pointer font-semibold">
                 <input
                   type="checkbox"
                   checked={volunteerInterest}
                   onChange={(e) => setVolunteerInterest(e.target.checked)}
                 />
-                <span>{t('أرغب في التطوع والمشاركة في نشاط RTC بجمعية رسالة فرع المهندسين', 'Interested in volunteering with Resala RTC Mohandessin')}</span>
+                <span>{t('أرغب في التطوع والمشاركة في تنظيم الفعاليات القادمة', 'Interested in volunteering in future events')}</span>
               </label>
             </div>
 
@@ -284,30 +645,45 @@ export default function PublicRegisterPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingProof}
               className="w-full h-11 rounded-xl text-white text-sm font-bold disabled:opacity-60"
               style={{ background: accent }}
             >
               {submitting
-                ? t('جاري التسجيل...', 'Registering...')
-                : waitlistActive
-                  ? t('التسجيل في قائمة الانتظار', 'Join Event Waitlist')
-                  : t('تأكيد التسجيل واستخراج التذكرة فوراً', 'Register & Generate Entry Pass')}
+                ? t('جاري المعالجة...', 'Processing...')
+                : requiresPayment
+                  ? t(`إرسال الطلب وإيصال التحويل (${effectiveTotalCents / 100} ${currency})`, `Submit Order & Payment Proof (${effectiveTotalCents / 100} ${currency})`)
+                  : waitlistActive && !selectedTier
+                    ? t('التسجيل في قائمة الانتظار', 'Join Event Waitlist')
+                    : t('تأكيد التسجيل واستخراج التذكرة فوراً', 'Register & Generate Entry Pass')}
             </button>
           </form>
         ) : (
           <div className="space-y-6">
-            {result.waitlist ? (
+            {result.pendingReview ? (
+              <section
+                data-testid="checkout-order-pending"
+                className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-400 rounded-2xl p-6 space-y-3 text-xs"
+              >
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-extrabold text-base">
+                  <Clock className="w-5 h-5" />
+                  <span>{t('تم استلام طلبك وإيصال الدفع قيد المراجعة', 'Order Received — Payment Under Review')}</span>
+                </div>
+                <p className="text-amber-900 dark:text-amber-100">
+                  {t(
+                    `رقم الطلب: ${result.orderId?.slice(0, 8).toUpperCase()}. فور اعتماد المالية للإيصال ستصلك التذكرة المشفرة والفاتورة على بريدك الإلكتروني فوراً.`,
+                    `Order Ref: ${result.orderId?.slice(0, 8).toUpperCase()}. Once verified by finance, your QR pass and invoice will be dispatched.`
+                  )}
+                </p>
+              </section>
+            ) : result.waitlist ? (
               <section className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-400 rounded-2xl p-6 space-y-2 text-xs">
                 <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-extrabold text-base">
                   <Clock className="w-5 h-5" />
                   <span>{t('تم تسجيلك في قائمة الانتظار (Waitlist)', 'Added to Event Waitlist')}</span>
                 </div>
                 <p className="text-amber-900 dark:text-amber-100">
-                  {t(
-                    `كود تسجيلك: ${result.attendee.code}. سنتواصل معك فور توفر مقعد بالفعالية.`,
-                    `Your waitlist code: ${result.attendee.code}. We will notify you as soon as a spot opens.`
-                  )}
+                  {t(`كود تسجيلك: ${result.attendee.code}. سنتواصل معك فور توفر مقعد بالفعالية.`, `Your waitlist code: ${result.attendee.code}.`)}
                 </p>
               </section>
             ) : (
@@ -318,11 +694,20 @@ export default function PublicRegisterPage() {
                     <span>
                       {result.alreadyRegistered
                         ? t('أنت مسجل بالفعل — تم استرجاع بطاقتك:', 'Already registered — ticket retrieved:')
-                        : t('تم التسجيل بنجاح! بطاقتك جاهزة:', 'Registration complete!')}{' '}
+                        : t('تم الحجز بنجاح! بطاقتك جاهزة:', 'Registration complete!')}{' '}
                       {result.attendee.name} (<span dir="ltr" className="inline-block font-mono">{result.attendee.code}</span>)
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {result.passUrl && (
+                      <Link
+                        href={result.passUrl}
+                        className="h-9 px-4 rounded-lg bg-[#BE123C] text-white text-xs font-bold flex items-center gap-1.5"
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                        <span>{t('بطاقة المحفظة الذكية', 'Smart Wallet Pass')}</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() =>

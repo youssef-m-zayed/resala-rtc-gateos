@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import {
   Award,
+  Banknote,
   ClipboardList,
   FileBarChart2,
   Languages,
@@ -30,10 +31,11 @@ import { TicketsStudioTab } from '@/components/admin/TicketsStudioTab';
 import { CertificatesStudioTab } from '@/components/admin/CertificatesStudioTab';
 import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
 import { OperationsRoomTab } from '@/components/admin/OperationsRoomTab';
+import { FinanceOrdersTab } from '@/components/admin/FinanceOrdersTab';
 import { IntegrationsSettingsTab } from '@/components/admin/IntegrationsSettingsTab';
 import type { AdminOverviewData } from '@/components/admin/AdminTypes';
 
-type TabKey = 'dashboard' | 'crm' | 'tickets' | 'pr' | 'ops' | 'certificates' | 'settings';
+type TabKey = 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'settings';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -56,7 +58,7 @@ export default function AdminConsolePage() {
   const [newEventOpen, setNewEventOpen] = useState(false);
   const [newEvName, setNewEvName] = useState('');
   const [newEvDate, setNewEvDate] = useState('2026-12-18');
-  const [newEvVenue, setNewEvVenue] = useState('جمعية رسالة للأعمال الخيرية — فرع المهندسين');
+  const [newEvVenue, setNewEvVenue] = useState('Main Conference Center');
   const [newEvCap, setNewEvCap] = useState('1000');
   const [creatingEvent, setCreatingEvent] = useState(false);
 
@@ -214,6 +216,7 @@ export default function AdminConsolePage() {
     { key: 'dashboard', label: t('لوحة القيادة الحية', 'Live Dashboard'), icon: LayoutDashboard },
     { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM'), icon: Users, badge: stats?.totalRegistered || 0 },
     { key: 'tickets', label: t('استوديو التذاكر والجماعي', 'Tickets & Bulk Mail'), icon: Ticket, badge: pendingTicketsBadge },
+    { key: 'finance', label: t('المالية والطلبات والتذاكر', 'Finance & Paid Tiers'), icon: Banknote },
     { key: 'pr', label: t('الـ PR والمتحدثين والأجندة', 'PR, Speakers & Agenda'), icon: Mic },
     { key: 'ops', label: t('غرفة العمليات واللوجستيات', 'Operations & Logistics'), icon: ClipboardList },
     { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award, badge: eligibleCertsBadge },
@@ -230,12 +233,12 @@ export default function AdminConsolePage() {
               <img src={ev.logo_url} alt={ev.name} width={40} height={40} className="w-10 h-10 rounded-xl bg-white p-0.5 object-cover shrink-0" />
             ) : (
               <div className="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white text-sm shrink-0" style={{ background: accent }}>
-                RTC
+                GO
               </div>
             )}
             <div className="min-w-0">
               <div className="font-extrabold text-white text-sm truncate">GateOS Cloud</div>
-              <div className="text-[11px] text-slate-400 truncate">{data?.organization?.name || 'Resala RTC'}</div>
+              <div className="text-[11px] text-slate-400 truncate">{data?.organization?.name || 'GateOS Organization'}</div>
             </div>
           </div>
 
@@ -476,6 +479,7 @@ export default function AdminConsolePage() {
                   onRefresh={() => loadOverview()}
                 />
               )}
+              {activeTab === 'finance' && <FinanceOrdersTab eventId={ev?.id} />}
               {activeTab === 'pr' && <PrSpeakersAgendaTab eventId={ev?.id} />}
               {activeTab === 'ops' && <OperationsRoomTab eventId={ev?.id} />}
               {activeTab === 'certificates' && (

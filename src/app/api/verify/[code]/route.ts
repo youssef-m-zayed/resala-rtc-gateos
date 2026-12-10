@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
+import { computeSessionStatsAndHours } from '@/lib/sessions-cme';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,25 +14,40 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ code: 
     const { data: cert } = await sb
       .from('certificates')
       .select(
-        'serial_number, sha256_hash, status, override_reason, issued_at, revoked_at, revoke_reason, event_id, attendee_id, attendees(ticket_code, full_name, category, major), events(name, event_date, event_time, venue, accent_color, logo_url, signatory_name, signatory_title)'
+        'serial_number, sha256_hash, status, accredited_hours, override_reason, issued_at, revoked_at, revoke_reason, organization_id, event_id, attendee_id, attendees(ticket_code, full_name, category, major), events(name, event_date, event_time, venue, accent_color, logo_url, signatory_name, signatory_title)'
       )
       .ilike('serial_number', normalized)
       .maybeSingle();
 
     if (cert) {
-      const { data: chk } = await sb
-        .from('checkins')
-        .select('scanned_at, gate_name')
-        .eq('event_id', cert.event_id)
-        .eq('attendee_id', cert.attendee_id)
-        .maybeSingle();
+      const [{ data: chk }, { data: org }, { data: sessLogs }, { data: agendaRows }] = await Promise.all([
+        sb
+          .from('checkins')
+          .select('scanned_at, gate_name')
+          .eq('event_id', cert.event_id)
+          .eq('attendee_id', cert.attendee_id)
+          .maybeSingle(),
+        sb.from('organizations').select('name').eq('id', cert.organization_id).maybeSingle(),
+        sb
+          .from('session_checkins')
+          .select('attendee_id, agenda_item_id, direction, scanned_at')
+          .eq('event_id', cert.event_id)
+          .eq('attendee_id', cert.attendee_id),
+        sb.from('agenda_items').select('id, start_time, end_time').eq('event_id', cert.event_id),
+      ]);
+
+      const { byAttendee } = computeSessionStatsAndHours(sessLogs || [], agendaRows || []);
+      const computed = byAttendee.get(cert.attendee_id);
+      const accreditedHours = Math.max(Number(cert.accredited_hours || 0), computed?.accreditedHours || 0);
 
       return NextResponse.json({
         verified: cert.status === 'valid',
         status: cert.status,
-        organization: 'جمعية رسالة — نشاط RTC فرع المهندسين',
+        organization: org?.name || 'GateOS',
         certificate: cert,
         checkin: chk || null,
+        sessionCheckinsCount: computed?.sessionsCount || 0,
+        accreditedHours,
       });
     }
 
@@ -39,12 +55,18 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ code: 
     const { data: attendee } = await sb
       .from('attendees')
       .select(
-        'id, event_id, ticket_code, full_name, category, major, events(name, event_date, event_time, venue, accent_color, logo_url, signatory_name, signatory_title), checkins(scanned_at, gate_name), certificates(serial_number, sha256_hash, status, issued_at, revoked_at, revoke_reason, override_reason)'
+        'id, organization_id, event_id, ticket_code, full_name, category, major, events(name, event_date, event_time, venue, accent_color, logo_url, signatory_name, signatory_title), checkins(scanned_at, gate_name), certificates(serial_number, sha256_hash, status, issued_at, revoked_at, revoke_reason, override_reason)'
       )
       .ilike('ticket_code', normalized)
       .maybeSingle();
 
     if (attendee) {
+      const { data: org } = await sb
+        .from('organizations')
+        .select('name')
+        .eq('id', attendee.organization_id)
+        .maybeSingle();
+
       const certList = Array.isArray(attendee.certificates) ? attendee.certificates : attendee.certificates ? [attendee.certificates] : [];
       const linkedCert = certList[0] || null;
       const chkList = Array.isArray(attendee.checkins) ? attendee.checkins : attendee.checkins ? [attendee.checkins] : [];
@@ -54,7 +76,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ code: 
         return NextResponse.json({
           verified: linkedCert.status === 'valid',
           status: linkedCert.status,
-          organization: 'جمعية رسالة — نشاط RTC فرع المهندسين',
+          organization: org?.name || 'GateOS',
           certificate: {
             ...linkedCert,
             attendees: {
@@ -72,7 +94,7 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ code: 
       return NextResponse.json({
         verified: false,
         status: 'unissued',
-        organization: 'جمعية رسالة — نشاط RTC فرع المهندسين',
+        organization: org?.name || 'GateOS',
         record: attendee,
       });
     }

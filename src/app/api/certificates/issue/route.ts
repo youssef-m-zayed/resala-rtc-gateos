@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { computeCertificateDigest } from '@/lib/crypto';
 import { getAdminSessionFromRequest } from '@/lib/session';
+import { resolveOrgEvent } from '@/lib/admin-helpers';
 import { logAudit } from '@/lib/realtime';
 import { dispatchBranchWebhook } from '@/lib/webhooks';
+import { computeSessionStatsAndHours } from '@/lib/sessions-cme';
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,10 +28,7 @@ export async function POST(req: NextRequest) {
     }
 
     const sb = getAdminSupabase();
-    let evQuery = sb.from('events').select('*').limit(1);
-    if (eventId) evQuery = evQuery.eq('id', String(eventId));
-    const { data: events } = await evQuery;
-    const ev = events?.[0];
+    const ev = await resolveOrgEvent(sb, admin.organizationId, eventId ? String(eventId) : null);
     if (!ev) return NextResponse.json({ error: 'Event not found' }, { status: 404 });
 
     if (signatoryName || signatoryTitle) {
@@ -52,12 +51,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Attendee not found' }, { status: 404 });
     }
 
-    const { data: checkins } = await sb
-      .from('checkins')
-      .select('attendee_id')
-      .eq('event_id', ev.id)
-      .in('attendee_id', targetIds);
+    const [{ data: checkins }, { data: sessLogs }, { data: agendaItems }] = await Promise.all([
+      sb
+        .from('checkins')
+        .select('attendee_id')
+        .eq('event_id', ev.id)
+        .in('attendee_id', targetIds),
+      sb
+        .from('session_checkins')
+        .select('attendee_id, agenda_item_id, direction, scanned_at')
+        .eq('event_id', ev.id)
+        .in('attendee_id', targetIds),
+      sb
+        .from('agenda_items')
+        .select('id, start_time, end_time')
+        .eq('event_id', ev.id),
+    ]);
 
+    const { byAttendee } = computeSessionStatsAndHours(sessLogs || [], agendaItems || []);
     const checkedSet = new Set((checkins || []).map((c) => c.attendee_id));
 
     if (targetIds.length === 1 && !overrideReason && !checkedSet.has(attendees[0].id)) {
@@ -83,6 +94,7 @@ export async function POST(req: NextRequest) {
         serial_number: serial,
         sha256_hash: hash,
         status: 'valid',
+        accredited_hours: byAttendee.get(att.id)?.accreditedHours || 0,
         override_reason: overrideReason ? String(overrideReason).trim() : null,
       });
     }
