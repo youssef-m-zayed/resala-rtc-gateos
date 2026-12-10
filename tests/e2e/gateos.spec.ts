@@ -18,6 +18,92 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     }
   });
 
+  test('Tailwind CSS and fonts are actively applied on /login, /claim, /gate, and /admin', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+
+    // 1. Check /login computed styles
+    await page.goto('/login');
+    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    const loginStyles = await page.evaluate(() => {
+      const bodyCs = getComputedStyle(document.body);
+      const submitBtn = document.querySelector('button[type="submit"]');
+      const btnCs = submitBtn ? getComputedStyle(submitBtn) : null;
+      const aside = document.querySelector('aside');
+      const asideCs = aside ? getComputedStyle(aside) : null;
+      const stylesheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).length;
+      return {
+        fontFamily: bodyCs.fontFamily,
+        bodyBg: bodyCs.backgroundColor,
+        btnBg: btnCs?.backgroundColor,
+        btnRadius: btnCs?.borderRadius,
+        asideBg: asideCs?.backgroundColor,
+        asideDisplay: asideCs?.display,
+        stylesheets,
+      };
+    });
+    expect(loginStyles.stylesheets).toBeGreaterThan(0);
+    expect(loginStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(loginStyles.bodyBg).toBe('rgb(246, 248, 251)');
+    expect(loginStyles.btnBg).toBe('rgb(190, 18, 60)');
+    expect(loginStyles.btnRadius).toBe('12px');
+    expect(loginStyles.asideBg).toBe('rgb(11, 17, 32)');
+    expect(loginStyles.asideDisplay).toBe('flex');
+
+    // 2. Check /claim computed styles
+    await page.goto('/claim');
+    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    const claimStyles = await page.evaluate(() => {
+      const bodyCs = getComputedStyle(document.body);
+      const btn = document.querySelector('button[type="submit"]');
+      return {
+        fontFamily: bodyCs.fontFamily,
+        btnBg: btn ? getComputedStyle(btn).backgroundColor : null,
+        btnRadius: btn ? getComputedStyle(btn).borderRadius : null,
+      };
+    });
+    expect(claimStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(claimStyles.btnBg).toBe('rgb(190, 18, 60)');
+    expect(claimStyles.btnRadius).toBe('12px');
+
+    // 3. Check /gate computed styles
+    await page.goto('/gate');
+    await expect(page.locator('button[type="submit"]').first()).toBeVisible();
+    const gateStyles = await page.evaluate(() => {
+      const main = document.querySelector('main');
+      const btn = document.querySelector('button[type="submit"]');
+      return {
+        fontFamily: getComputedStyle(document.body).fontFamily,
+        mainBg: main ? getComputedStyle(main).backgroundColor : null,
+        btnBg: btn ? getComputedStyle(btn).backgroundColor : null,
+      };
+    });
+    expect(gateStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(gateStyles.mainBg).toBe('rgb(11, 17, 32)');
+    expect(gateStyles.btnBg).toBe('rgb(190, 18, 60)');
+
+    // 4. Sign in and check /admin sidebar & workspace computed styles
+    await page.goto('/login');
+    await page.locator('input[type="password"]').fill(ADMIN_CODE);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL('**/admin');
+    await expect(page.locator('aside')).toBeVisible();
+    const adminStyles = await page.evaluate(() => {
+      const aside = document.querySelector('aside');
+      const header = document.querySelector('header');
+      return {
+        fontFamily: getComputedStyle(document.body).fontFamily,
+        asideBg: aside ? getComputedStyle(aside).backgroundColor : null,
+        headerHeight: header ? getComputedStyle(header).height : null,
+      };
+    });
+    expect(adminStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(adminStyles.asideBg).toBe('rgb(11, 17, 32)');
+    expect(adminStyles.headerHeight).toBe('56px');
+
+    await ctx.close();
+  });
+
   test('RBAC blocks unauthenticated admin access and isolates gate PIN session', async ({ browser, request }) => {
     // Unauthenticated import must return 401
     const unauthImport = await request.post('/api/attendees/import', {
