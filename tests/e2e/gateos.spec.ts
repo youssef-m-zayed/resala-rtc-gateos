@@ -11,7 +11,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     expect(health.status).toBe('ok');
     expect(health.db).toBe('connected');
 
-    for (const path of ['/', '/register', '/claim', '/verify', '/gate', '/projector', '/login']) {
+    for (const path of ['/', '/register', '/claim', '/verify', '/live', '/feedback', '/gate', '/projector', '/login']) {
       const res = await page.goto(path);
       expect(res?.status()).toBeLessThan(400);
       await expect(page.locator('h1')).toBeVisible();
@@ -523,6 +523,135 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     } finally {
       if (speakerId) await adminCtx.request.delete(`/api/admin/pr?kind=speaker&id=${speakerId}`).catch(() => {});
       if (organizerId) await adminCtx.request.delete(`/api/admin/team?id=${organizerId}`).catch(() => {});
+      await adminCtx.close();
+    }
+  });
+
+  test('Wave B: Operations Room (tasks/budget/incidents/debrief), /live Q&A <-> Projector, /feedback -> Cert unlock, and /admin/report', async ({
+    browser,
+  }) => {
+    const runId = Date.now().toString();
+    const adminCtx = await browser.newContext();
+    const adminPage = await adminCtx.newPage();
+
+    let taskId = '';
+    let budgetId = '';
+    let incidentId = '';
+    let questionId = '';
+    let fbAttendeeId = '';
+    let eventId = '';
+    let prevDebrief: { went_well?: string | null; to_improve?: string | null; action_items?: string | null } | null = null;
+
+    try {
+      await adminPage.goto('/login');
+      await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
+      await adminPage.locator('button[type="submit"]').click();
+      await adminPage.waitForURL('**/admin');
+
+      const ov = await (await adminCtx.request.get('/api/admin/overview')).json();
+      eventId = ov.event.id as string;
+      const prevOps = await (await adminCtx.request.get(`/api/admin/ops?eventId=${encodeURIComponent(eventId)}`)).json();
+      prevDebrief = prevOps.debrief || null;
+
+      // 1. Operations Room API + UI tab
+      const tRes = await adminCtx.request.post('/api/admin/ops', {
+        data: { kind: 'task', eventId, committee: 'Logistics', title: `E2E Stage Mic Check ${runId.slice(-4)}`, priority: 'high' },
+      });
+      expect(tRes.status()).toBe(201);
+      taskId = (await tRes.json()).task.id;
+
+      const bRes = await adminCtx.request.post('/api/admin/ops', {
+        data: { kind: 'budget', eventId, category: 'AV', itemName: `E2E Audio Rental ${runId.slice(-4)}`, plannedAmount: 3000, actualAmount: 2500, status: 'paid' },
+      });
+      expect(bRes.status()).toBe(201);
+      budgetId = (await bRes.json()).item.id;
+
+      const incRes = await adminCtx.request.post('/api/admin/ops', {
+        data: { kind: 'incident', eventId, zone: 'Gate 1', severity: 'urgent', description: `E2E Scanner Battery Low ${runId.slice(-4)}` },
+      });
+      expect(incRes.status()).toBe(201);
+      incidentId = (await incRes.json()).incident.id;
+
+      const debriefRes = await adminCtx.request.post('/api/admin/ops', {
+        data: { kind: 'debrief', eventId, wentWell: 'Smooth QR Flow', toImprove: 'Earlier soundcheck', actionItems: 'Prepare spare chargers' },
+      });
+      expect(debriefRes.ok()).toBeTruthy();
+
+      await adminPage.getByRole('button', { name: /Operations & Logistics|غرفة العمليات واللوجستيات/ }).click();
+      await expect(adminPage.locator('body')).toContainText(`E2E Stage Mic Check ${runId.slice(-4)}`, { timeout: 10_000 });
+      await expect(adminPage.locator('body')).toContainText(`E2E Audio Rental ${runId.slice(-4)}`);
+
+      // 2. Audience Live Q&A /live -> Admin Feature -> Visible on /projector state
+      const pubCtx = await browser.newContext();
+      const livePage = await pubCtx.newPage();
+      await livePage.goto('/live');
+      await livePage.locator('input').first().fill(`Audience ${runId.slice(-4)}`);
+      await livePage.locator('textarea').first().fill(`E2E Live Question ${runId.slice(-4)}?`);
+      await livePage.locator('button[type="submit"]').click();
+      await expect(livePage.locator('body')).toContainText(/Question received|تم استلام سؤالك/, { timeout: 10_000 });
+
+      const modList = await (await adminCtx.request.get(`/api/public/live?eventId=${eventId}&includeAll=1`)).json();
+      const targetQ = (modList.questions || []).find((q: { question: string }) => q.question.includes(runId.slice(-4)));
+      expect(targetQ).toBeTruthy();
+      questionId = targetQ.id;
+
+      const featRes = await adminCtx.request.patch('/api/public/live', {
+        data: { id: questionId, status: 'featured' },
+      });
+      expect(featRes.ok()).toBeTruthy();
+
+      await livePage.reload();
+      await expect(livePage.getByTestId(`live-question-${questionId}`)).toBeVisible();
+      const projAfterQ = await (await pubCtx.request.get('/api/projector/state')).json();
+      expect(projAfterQ.showCounts).toBe(false);
+      expect(projAfterQ.featuredQuestion?.id).toBe(questionId);
+
+      // 3. Feedback -> Save NPS + Reveal Verified Certificate Link
+      const fbPhone = `0108${runId.slice(-7)}`;
+      const fbAttRes = await adminCtx.request.post('/api/admin/attendees', {
+        data: { eventId, fullName: `Feedback Guest ${runId.slice(-4)}`, phone: fbPhone, category: 'طالب جامعي', volunteerInterest: true },
+      });
+      expect(fbAttRes.status()).toBe(201);
+      fbAttendeeId = (await fbAttRes.json()).attendee.id;
+
+      const fbCertRes = await adminCtx.request.post('/api/certificates/issue', {
+        data: { eventId, attendeeId: fbAttendeeId, overrideReason: 'E2E Feedback Unlock' },
+      });
+      expect(fbCertRes.ok()).toBeTruthy();
+      const fbSerial = (await fbCertRes.json()).certificate.serial_number as string;
+
+      const fbPage = await pubCtx.newPage();
+      await fbPage.goto('/feedback');
+      await fbPage.locator('input').first().fill(fbPhone);
+      await fbPage.getByTestId('feedback-star-5').click();
+      await fbPage.locator('textarea').fill('Great organization and fast check-in!');
+      await fbPage.locator('button[type="submit"]').click();
+      await expect(fbPage.getByTestId('feedback-success')).toBeVisible({ timeout: 10_000 });
+      await expect(fbPage.getByTestId('feedback-success')).toContainText(fbSerial);
+      await pubCtx.close();
+
+      // 4. Printable Executive Report /admin/report
+      await adminPage.goto(`/admin/report?eventId=${encodeURIComponent(eventId)}`);
+      await expect(adminPage.getByTestId('print-report-btn')).toBeVisible({ timeout: 15_000 });
+      const reportText = await adminPage.locator('body').innerText();
+      expect(reportText).not.toMatch(/[▯□\u25AF\u25A1]/);
+      expect(reportText).toContain('Smooth QR Flow');
+    } finally {
+      if (taskId) await adminCtx.request.delete(`/api/admin/ops?kind=task&id=${taskId}`).catch(() => {});
+      if (budgetId) await adminCtx.request.delete(`/api/admin/ops?kind=budget&id=${budgetId}`).catch(() => {});
+      if (incidentId) await adminCtx.request.delete(`/api/admin/ops?kind=incident&id=${incidentId}`).catch(() => {});
+      if (questionId) await adminCtx.request.delete(`/api/public/live?id=${questionId}`).catch(() => {});
+      if (fbAttendeeId) await adminCtx.request.delete(`/api/admin/attendees/${fbAttendeeId}`).catch(() => {});
+      await adminCtx.request
+        .post('/api/admin/ops', {
+          data: {
+            kind: 'debrief',
+            wentWell: prevDebrief?.went_well || '',
+            toImprove: prevDebrief?.to_improve || '',
+            actionItems: prevDebrief?.action_items || '',
+          },
+        })
+        .catch(() => {});
       await adminCtx.close();
     }
   });

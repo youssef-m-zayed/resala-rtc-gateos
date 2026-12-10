@@ -523,7 +523,175 @@ create policy "Org admins & PR manage sponsors" on public.sponsors
       and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
   ));
 
--- Enable Supabase Realtime on checkins & attendees
+-- 16. Operations Tasks, Budget, Incidents, Audience Live Q&A & Post-Event Debrief (Wave B)
+create table if not exists public.event_tasks (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  committee text not null default 'عام',
+  title text not null,
+  owner_member_id uuid references public.organization_members(id) on delete set null,
+  owner_name text,
+  due_at text,
+  priority text not null default 'normal' check (priority in ('low','normal','high','urgent')),
+  status text not null default 'todo' check (status in ('todo','in_progress','done')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_event_tasks_org on public.event_tasks (organization_id);
+create index if not exists idx_event_tasks_event_status on public.event_tasks (event_id, status);
+create index if not exists idx_event_tasks_owner on public.event_tasks (owner_member_id);
+
+create table if not exists public.budget_items (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  category text not null default 'لوجستيات',
+  item_name text not null,
+  vendor_name text,
+  vendor_phone text,
+  planned_amount numeric(12,2) not null default 0,
+  actual_amount numeric(12,2) not null default 0,
+  status text not null default 'planned' check (status in ('planned','approved','paid','cancelled')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_budget_items_org on public.budget_items (organization_id);
+create index if not exists idx_budget_items_event on public.budget_items (event_id, created_at desc);
+
+create table if not exists public.event_incidents (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  reporter_name text not null,
+  zone text not null default 'القاعة الرئيسية',
+  severity text not null default 'normal' check (severity in ('normal','urgent','critical')),
+  description text not null,
+  assigned_to text,
+  status text not null default 'open' check (status in ('open','in_progress','resolved')),
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_event_incidents_org on public.event_incidents (organization_id);
+create index if not exists idx_event_incidents_event_status on public.event_incidents (event_id, status, created_at desc);
+
+create table if not exists public.live_questions (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  attendee_name text not null,
+  question text not null,
+  upvotes integer not null default 0,
+  status text not null default 'pending' check (status in ('pending','approved','featured','answered')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_live_questions_org on public.live_questions (organization_id);
+create index if not exists idx_live_questions_event_status on public.live_questions (event_id, status, upvotes desc);
+
+create table if not exists public.debrief_notes (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  went_well text,
+  to_improve text,
+  action_items text,
+  author_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (event_id)
+);
+
+create index if not exists idx_debrief_notes_org on public.debrief_notes (organization_id);
+
+alter table public.event_tasks enable row level security;
+alter table public.budget_items enable row level security;
+alter table public.event_incidents enable row level security;
+alter table public.live_questions enable row level security;
+alter table public.debrief_notes enable row level security;
+
+drop policy if exists "Org operations manage tasks" on public.event_tasks;
+create policy "Org operations manage tasks" on public.event_tasks
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = event_tasks.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead','pr_coordinator','gate_staff','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = event_tasks.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead','pr_coordinator')
+  ));
+
+drop policy if exists "Org admins manage budget" on public.budget_items;
+create policy "Org admins manage budget" on public.budget_items
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = budget_items.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = budget_items.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead')
+  ));
+
+drop policy if exists "Org team manage incidents" on public.event_incidents;
+create policy "Org team manage incidents" on public.event_incidents
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = event_incidents.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead','gate_staff','pr_coordinator','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = event_incidents.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead','gate_staff','pr_coordinator','media_team')
+  ));
+
+drop policy if exists "Org team moderate live questions" on public.live_questions;
+create policy "Org team moderate live questions" on public.live_questions
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = live_questions.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = live_questions.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','pr_coordinator','media_team')
+  ));
+
+drop policy if exists "Org admins manage debrief notes" on public.debrief_notes;
+create policy "Org admins manage debrief notes" on public.debrief_notes
+  for all to authenticated
+  using (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = debrief_notes.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead')
+  ))
+  with check (exists (
+    select 1 from public.organization_members m
+    where m.organization_id = debrief_notes.organization_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('super_admin','event_admin','logistics_lead')
+  ));
+
+-- Enable Supabase Realtime on checkins, attendees, live_questions, event_incidents, event_tasks
 do $$
 begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
@@ -534,6 +702,15 @@ begin
   end if;
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'attendees') then
     alter publication supabase_realtime add table public.attendees;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'live_questions') then
+    alter publication supabase_realtime add table public.live_questions;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'event_incidents') then
+    alter publication supabase_realtime add table public.event_incidents;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'event_tasks') then
+    alter publication supabase_realtime add table public.event_tasks;
   end if;
 end $$;
 

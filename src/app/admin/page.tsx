@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import {
   Award,
+  ClipboardList,
+  FileBarChart2,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -27,10 +29,11 @@ import { AttendeesCrmTab } from '@/components/admin/AttendeesCrmTab';
 import { TicketsStudioTab } from '@/components/admin/TicketsStudioTab';
 import { CertificatesStudioTab } from '@/components/admin/CertificatesStudioTab';
 import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
+import { OperationsRoomTab } from '@/components/admin/OperationsRoomTab';
 import { IntegrationsSettingsTab } from '@/components/admin/IntegrationsSettingsTab';
 import type { AdminOverviewData } from '@/components/admin/AdminTypes';
 
-type TabKey = 'dashboard' | 'crm' | 'tickets' | 'pr' | 'certificates' | 'settings';
+type TabKey = 'dashboard' | 'crm' | 'tickets' | 'pr' | 'ops' | 'certificates' | 'settings';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -212,6 +215,7 @@ export default function AdminConsolePage() {
     { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM'), icon: Users, badge: stats?.totalRegistered || 0 },
     { key: 'tickets', label: t('استوديو التذاكر والجماعي', 'Tickets & Bulk Mail'), icon: Ticket, badge: pendingTicketsBadge },
     { key: 'pr', label: t('الـ PR والمتحدثين والأجندة', 'PR, Speakers & Agenda'), icon: Mic },
+    { key: 'ops', label: t('غرفة العمليات واللوجستيات', 'Operations & Logistics'), icon: ClipboardList },
     { key: 'certificates', label: t('توثيق الشهادات', 'Certificates Studio'), icon: Award, badge: eligibleCertsBadge },
     { key: 'settings', label: t('الإعدادات ومحرك البريد', 'Settings & Email Pool'), icon: Settings2 },
   ];
@@ -316,6 +320,14 @@ export default function AdminConsolePage() {
           >
             <span>{t('بوابة التسجيل الذاتي', 'Public Form')}</span>
             <span dir="ltr" className="inline-block font-mono text-[11px]">/register</span>
+          </Link>
+          <Link
+            href={ev?.id ? `/admin/report?eventId=${encodeURIComponent(ev.id)}` : '/admin/report'}
+            target="_blank"
+            className="w-full h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-200 flex items-center justify-center gap-2"
+          >
+            <FileBarChart2 className="w-4 h-4 text-sky-400" />
+            <span>{t('التقرير التنفيذي PDF', 'Executive Report PDF')}</span>
           </Link>
           <Link
             href={ev?.slug ? `/projector?event=${encodeURIComponent(ev.slug)}` : '/projector'}
@@ -465,6 +477,7 @@ export default function AdminConsolePage() {
                 />
               )}
               {activeTab === 'pr' && <PrSpeakersAgendaTab eventId={ev?.id} />}
+              {activeTab === 'ops' && <OperationsRoomTab eventId={ev?.id} />}
               {activeTab === 'certificates' && (
                 <CertificatesStudioTab
                   key={ev ? `cert-${ev.id}-${ev.signatory_name}` : 'cert-none'}

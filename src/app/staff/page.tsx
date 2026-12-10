@@ -193,6 +193,11 @@ export default function StaffWorkspacePage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {canPr && (
+            <Link href="/live" className="h-9 px-3 rounded-lg bg-emerald-600/80 hover:bg-emerald-600 text-xs font-bold flex items-center gap-1.5">
+              <span>{t('أسئلة القاعة /live', 'Live Q&A')}</span>
+            </Link>
+          )}
           {canGate && (
             <Link href="/gate" className="h-9 px-3 rounded-lg bg-[#BE123C] text-xs font-bold flex items-center gap-1.5">
               <QrCode className="w-3.5 h-3.5" />
