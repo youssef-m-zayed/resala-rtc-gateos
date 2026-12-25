@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
       agenda.find((a) => a.live_status === 'upcoming' && a.id !== currentAgenda?.id) || null;
 
     const proto = req.headers.get('x-forwarded-proto') || 'https';
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'resala-rtc-gateos.vercel.app';
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || 'gateos-cloud.vercel.app';
     const baseOrigin = host.startsWith('localhost') || host.startsWith('127.') ? `http://${host}` : `${proto}://${host}`;
     const claimUrl = `${baseOrigin}/claim${ev.slug ? `?event=${encodeURIComponent(ev.slug)}` : ''}`;
     const claimQrDataUrl = await QRCode.toDataURL(claimUrl, {

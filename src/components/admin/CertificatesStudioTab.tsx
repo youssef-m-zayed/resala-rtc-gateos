@@ -38,8 +38,8 @@ export function CertificatesStudioTab({
   const { t } = usePreferences();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [signatoryName, setSignatoryName] = useState(event?.signatory_name || 'إدارة نشاط RTC');
-  const [signatoryTitle, setSignatoryTitle] = useState(event?.signatory_title || 'جمعية رسالة — فرع المهندسين');
+  const [signatoryName, setSignatoryName] = useState(event?.signatory_name || 'د. كريم منصور — رئيس المؤتمر');
+  const [signatoryTitle, setSignatoryTitle] = useState(event?.signatory_title || 'NEXUS Global Tech Collective');
   const [overrideReason, setOverrideReason] = useState('');
   const [revokeReason, setRevokeReason] = useState('إلغاء إداري');
   const [busy, setBusy] = useState(false);

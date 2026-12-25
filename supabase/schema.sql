@@ -838,15 +838,15 @@ create table if not exists public.networking_requests (
   unique (event_id, from_attendee_id, to_attendee_id)
 );
 
--- Seed default Resala RTC Mohandessin Organization & Live Event (Idempotent)
+-- Seed default Flagship Showcase Organization & Live Event (Idempotent)
 insert into public.organizations (slug, name, accent_color)
-values ('resala-rtc-mohandessin', 'جمعية رسالة — نشاط RTC فرع المهندسين', '#BE123C')
+values ('nexus-summit', 'NEXUS Global Tech Collective', '#E11D48')
 on conflict (slug) do nothing;
 
-insert into public.events (organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, categories, signatory_name, signatory_title)
-select id, 'rtc-mohandessin-2026', 'ملتقى جمعية رسالة RTC — فرع المهندسين', '2026-12-11', '10:00 AM', 'جمعية رسالة للأعمال الخيرية — فرع المهندسين', 1000, '#BE123C', '["طالب جامعي","خريج / موظف","متطوع رسالة","ضيف VIP / متحدث"]'::jsonb, 'إدارة نشاط RTC', 'جمعية رسالة — فرع المهندسين'
+insert into public.events (organization_id, slug, name, event_date, event_time, venue, capacity, accent_color, categories, signatory_name, signatory_title, networking_enabled)
+select id, 'nexus-2026', 'NEXUS 2026 — AI & Product Engineering Summit', '2026-12-30', '09:30 AM', 'Cairo International Convention Center — Hall A', 1200, '#E11D48', '["مهندس برمجيات","قائد منتج وتصميم","مؤسس / تنفيذي","متحدث / VIP"]'::jsonb, 'د. كريم منصور — رئيس المؤتمر', 'NEXUS Global Tech Collective', true
 from public.organizations
-where slug = 'resala-rtc-mohandessin'
+where slug = 'nexus-summit'
 on conflict (organization_id, slug) do nothing;
 
 

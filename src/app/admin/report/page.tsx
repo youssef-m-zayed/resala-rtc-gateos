@@ -148,12 +148,12 @@ function ReportContent() {
                 className="w-14 h-14 rounded-xl text-white font-extrabold text-lg flex items-center justify-center"
                 style={{ background: ev.accent_color || '#BE123C' }}
               >
-                RTC
+                GO
               </div>
             )}
             <div>
               <div className="text-xs font-bold text-[#BE123C]">
-                {data.organization?.name || t('جمعية رسالة للأعمال الخيرية — نشاط RTC فرع المهندسين', 'Resala RTC Mohandessin')}
+                {data.organization?.name || t('منصة GateOS لإدارة الفعاليات', 'GateOS Event Platform')}
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold">{t('التقرير التنفيذي الختامي:', 'Executive Post-Event Report:')} {ev.name}</h1>
               <p className="text-xs text-slate-600 mt-0.5 tabular">

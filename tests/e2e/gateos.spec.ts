@@ -19,6 +19,14 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       expect(bodyText).not.toMatch(/[▯□\u25AF\u25A1]/);
     }
 
+    // Verify rebranded showcase hero, interactive playground, and OpenGraph preview metadata
+    await page.goto('/');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-cover\.jpg/);
+    await page.getByRole('button', { name: /Gate Scanner|ماسح البوابة/ }).click();
+    await expect(page.getByText(/Entry Authorized|دخول مُعتمد/)).toBeVisible();
+    await page.getByRole('button', { name: /Event Bus|محرك Event Bus/ }).click();
+    await expect(page.getByText(/Domain Event Emitted: order\.paid/)).toBeVisible();
+
     // /projector hides attendance counts by default
     await page.goto('/projector');
     await expect(page.getByTestId('projector-counts-card')).toHaveCount(0);
@@ -54,7 +62,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       };
     });
     expect(loginStyles.stylesheets).toBeGreaterThan(0);
-    expect(loginStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(loginStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
     expect(loginStyles.bodyBg).toBe('rgb(246, 248, 251)');
     expect(loginStyles.btnBg).toBe('rgb(190, 18, 60)');
     expect(loginStyles.btnRadius).toBe('12px');
@@ -73,7 +81,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
         btnRadius: btn ? getComputedStyle(btn).borderRadius : null,
       };
     });
-    expect(claimStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(claimStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
     expect(claimStyles.btnBg).toBe('rgb(190, 18, 60)');
     expect(claimStyles.btnRadius).toBe('12px');
 
@@ -89,7 +97,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
         btnBg: btn ? getComputedStyle(btn).backgroundColor : null,
       };
     });
-    expect(gateStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(gateStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
     expect(gateStyles.mainBg).toBe('rgb(11, 17, 32)');
     expect(gateStyles.btnBg).toBe('rgb(190, 18, 60)');
 
@@ -108,7 +116,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
         headerHeight: header ? getComputedStyle(header).height : null,
       };
     });
-    expect(adminStyles.fontFamily.toLowerCase()).toContain('cairo');
+    expect(adminStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
     expect(adminStyles.asideBg).toBe('rgb(11, 17, 32)');
     expect(adminStyles.headerHeight).toBe('56px');
 
@@ -375,7 +383,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       const teamRes = await adminCtx.request.post('/api/admin/team', {
         data: {
           fullName: 'E2E Gate Officer',
-          email: `staff.${runId}@resala.org`,
+          email: `staff.${runId}@gateos.test`,
           role: 'gate_staff',
         },
       });
@@ -434,7 +442,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
 
     let organizerId = '';
     let speakerId = '';
-    const staffEmail = `org.e2e.${runId}@resala.org`;
+    const staffEmail = `org.e2e.${runId}@gateos.test`;
     const staffPin = '776655';
 
     try {
@@ -484,7 +492,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
           kind: 'speaker',
           fullName: `Dr. E2E Speaker ${runId.slice(-4)}`,
           title: 'Engineering Director',
-          organizationName: 'Resala Tech',
+          organizationName: 'Nexus Tech',
           assignedPrName: 'Sara PR',
         },
       });

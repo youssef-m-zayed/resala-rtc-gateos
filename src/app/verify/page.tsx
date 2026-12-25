@@ -119,9 +119,9 @@ function VerifyContent() {
     const cert = data.certificate;
     renderCertificateCanvas(canvasRef.current, {
       organizationName: data.organization,
-      eventName: cert.events?.name || 'Resala RTC Event',
-      eventDate: cert.events?.event_date || '2026-12-11',
-      venue: cert.events?.venue || 'Resala Mohandessin',
+      eventName: cert.events?.name || 'GateOS Featured Event',
+      eventDate: cert.events?.event_date || '2026-12-30',
+      venue: cert.events?.venue || 'Main Convention Hall',
       accentColor: cert.events?.accent_color || '#BE123C',
       logoUrl: cert.events?.logo_url,
       attendeeName: cert.attendees?.full_name || 'Participant',
@@ -368,14 +368,14 @@ function VerifyContent() {
                   <div className="flex flex-wrap items-center gap-2">
                     <a
                       href={buildLinkedInCertUrl({
-                        eventName: cert.events?.name || 'Resala RTC Event',
+                        eventName: cert.events?.name || 'GateOS Featured Event',
                         organizationName: data.organization,
                         issuedAt: cert.issued_at,
                         serialNumber: cert.serial_number,
                         verifyUrl:
                           typeof window !== 'undefined'
                             ? `${window.location.origin}/verify?code=${encodeURIComponent(cert.serial_number)}`
-                            : `https://resala-rtc-gateos.vercel.app/verify?code=${encodeURIComponent(cert.serial_number)}`,
+                            : `/verify?code=${encodeURIComponent(cert.serial_number)}`,
                       })}
                       target="_blank"
                       rel="noopener noreferrer"

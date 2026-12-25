@@ -52,7 +52,7 @@ export function SocialShareCardPanel({
   const registerUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/register${eventSlug ? `?event=${encodeURIComponent(eventSlug)}` : ''}`
-      : 'https://resala-rtc-gateos.vercel.app/register';
+      : '/register';
 
   const shareText = (
     customTemplate ||

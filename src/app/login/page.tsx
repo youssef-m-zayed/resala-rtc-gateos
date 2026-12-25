@@ -1,8 +1,9 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Eye,
@@ -36,6 +37,16 @@ function LoginContent() {
   const [pin, setPin] = useState('');
   const [gateName, setGateName] = useState('البوابة الرئيسية');
   const [loading, setLoading] = useState(false);
+  const [cloudLatencyMs, setCloudLatencyMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const start = performance.now();
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => {
+        if (r.ok) setCloudLatencyMs(Math.max(1, Math.round(performance.now() - start)));
+      })
+      .catch(() => {});
+  }, []);
   const [error, setError] = useState(
     reason === 'admin_required'
       ? t('جلسة البوابة لا تسمح بالدخول للوحة الإدارة — سجّل بحساب الإدارة.', 'Gate session cannot access Admin console — please sign in as Admin.')
@@ -135,6 +146,15 @@ function LoginContent() {
                 {t('لتفعيل أجهزة وموبايلات البوابة الميدانية بدون صلاحيات تعديل إدارية.', 'Activates entrance scanners rapidly with strict gate-only isolation.')}
               </p>
             </div>
+            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-2 text-slate-300 font-semibold">
+                <span className={`w-2 h-2 rounded-full ${cloudLatencyMs !== null ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+                {cloudLatencyMs !== null ? t('متصل بالسحابة', 'Cloud Edge Online') : t('جاري الاتصال...', 'Connecting...')}
+              </span>
+              {cloudLatencyMs !== null && (
+                <span dir="ltr" className="font-mono font-bold text-emerald-400 tabular">{cloudLatencyMs}ms</span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -177,7 +197,7 @@ function LoginContent() {
         </header>
 
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="max-w-md w-full bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-6 shadow-studio-light dark:shadow-studio-dark space-y-5">
             <div>
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
                 {t('تسجيل دخول الفريق', 'Team Sign In')}
@@ -187,40 +207,33 @@ function LoginContent() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => { setTab('code'); setError(''); }}
-                className={`py-2 px-2 rounded-lg text-xs font-bold transition ${
-                  tab === 'code'
-                    ? 'bg-white dark:bg-[#131C31] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                {t('رمز الإدارة', 'Admin Key')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setTab('supabase'); setError(''); }}
-                className={`py-2 px-2 rounded-lg text-xs font-bold transition ${
-                  tab === 'supabase'
-                    ? 'bg-white dark:bg-[#131C31] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                {t('حساب المنظم', 'Organizer')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setTab('gate'); setError(''); }}
-                className={`py-2 px-2 rounded-lg text-xs font-bold transition ${
-                  tab === 'gate'
-                    ? 'bg-white dark:bg-[#131C31] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                {t('البوابة PIN', 'Gate PIN')}
-              </button>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
+              {[
+                { key: 'code' as const, label: t('رمز الإدارة', 'Admin Key') },
+                { key: 'supabase' as const, label: t('حساب المنظم', 'Organizer') },
+                { key: 'gate' as const, label: t('البوابة PIN', 'Gate PIN') },
+              ].map((item) => {
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => { setTab(item.key); setError(''); }}
+                    className={`relative py-2 px-2 rounded-lg text-xs font-bold transition ${
+                      active ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="login-mode-pill"
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#131C31] shadow-sm border border-slate-200/60 dark:border-white/[0.08]"
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {error && (
@@ -358,6 +371,15 @@ function LoginContent() {
                 </button>
               </form>
             )}
+            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-2 text-slate-300 font-semibold">
+                <span className={`w-2 h-2 rounded-full ${cloudLatencyMs !== null ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+                {cloudLatencyMs !== null ? t('متصل بالسحابة', 'Cloud Edge Online') : t('جاري الاتصال...', 'Connecting...')}
+              </span>
+              {cloudLatencyMs !== null && (
+                <span dir="ltr" className="font-mono font-bold text-emerald-400 tabular">{cloudLatencyMs}ms</span>
+              )}
+            </div>
           </div>
         </div>
       </main>

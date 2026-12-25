@@ -671,7 +671,7 @@ export default function CloudGatePage() {
   const accent = eventMeta?.accent_color || '#BE123C';
   const categories = eventMeta?.categories?.length
     ? eventMeta.categories
-    : ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث'];
+    : ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP'];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0B1120] text-white">
@@ -682,7 +682,7 @@ export default function CloudGatePage() {
             <img src={eventMeta.logo_url} alt={eventMeta.name} width={36} height={36} className="w-9 h-9 rounded-lg bg-white p-0.5 object-cover" />
           ) : (
             <div className="w-9 h-9 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0" style={{ background: accent }}>
-              RTC
+              GO
             </div>
           )}
           <div className="min-w-0">

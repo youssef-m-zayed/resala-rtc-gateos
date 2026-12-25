@@ -104,7 +104,7 @@ export default function OrgSignupPage() {
       </header>
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-5 bg-[#0B1120] text-white rounded-3xl p-7 border border-white/10 space-y-5">
+        <section className="lg:col-span-5 bg-[#0B1120] text-white rounded-3xl p-7 border border-white/[0.08] space-y-5 shadow-studio-dark">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold">
             <Rocket className="w-3.5 h-3.5" />
             <span>{t('إطلاق منظمتك في 60 ثانية', 'Launch Your Event OS in 60 Seconds')}</span>
@@ -133,7 +133,7 @@ export default function OrgSignupPage() {
           </div>
         </section>
 
-        <section className="lg:col-span-7 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <section className="lg:col-span-7 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-studio-light dark:shadow-studio-dark">
           <form onSubmit={handleSignup} className="space-y-4 text-xs">
             <div className="flex items-center gap-2 font-extrabold text-base text-slate-900 dark:text-white">
               <Building2 className="w-5 h-5 text-[#BE123C]" />

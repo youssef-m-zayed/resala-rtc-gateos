@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -27,17 +28,48 @@ import {
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import { MotionStage, StudioSkeleton } from '@/components/ui/StudioPrimitives';
-import { CommandEngineModal } from '@/components/admin/CommandEngineModal';
-import { DashboardTab } from '@/components/admin/DashboardTab';
-import { AttendeesCrmTab } from '@/components/admin/AttendeesCrmTab';
-import { TicketsStudioTab } from '@/components/admin/TicketsStudioTab';
-import { CertificatesStudioTab } from '@/components/admin/CertificatesStudioTab';
-import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
-import { OperationsRoomTab } from '@/components/admin/OperationsRoomTab';
-import { FinanceOrdersTab } from '@/components/admin/FinanceOrdersTab';
-import { ConnectorsAutomationsTab } from '@/components/admin/ConnectorsAutomationsTab';
-import { IntegrationsSettingsTab } from '@/components/admin/IntegrationsSettingsTab';
 import type { AdminOverviewData } from '@/components/admin/AdminTypes';
+
+const CommandEngineModal = dynamic(
+  () => import('@/components/admin/CommandEngineModal').then((m) => m.CommandEngineModal),
+  { ssr: false }
+);
+const DashboardTab = dynamic(
+  () => import('@/components/admin/DashboardTab').then((m) => m.DashboardTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
+const AttendeesCrmTab = dynamic(
+  () => import('@/components/admin/AttendeesCrmTab').then((m) => m.AttendeesCrmTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
+const TicketsStudioTab = dynamic(
+  () => import('@/components/admin/TicketsStudioTab').then((m) => m.TicketsStudioTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
+const FinanceOrdersTab = dynamic(
+  () => import('@/components/admin/FinanceOrdersTab').then((m) => m.FinanceOrdersTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
+const PrSpeakersAgendaTab = dynamic(
+  () => import('@/components/admin/PrSpeakersAgendaTab').then((m) => m.PrSpeakersAgendaTab),
+  { loading: () => <StudioSkeleton rows={3} /> }
+);
+const OperationsRoomTab = dynamic(
+  () => import('@/components/admin/OperationsRoomTab').then((m) => m.OperationsRoomTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
+const CertificatesStudioTab = dynamic(
+  () => import('@/components/admin/CertificatesStudioTab').then((m) => m.CertificatesStudioTab),
+  { loading: () => <StudioSkeleton rows={3} /> }
+);
+const ConnectorsAutomationsTab = dynamic(
+  () => import('@/components/admin/ConnectorsAutomationsTab').then((m) => m.ConnectorsAutomationsTab),
+  { loading: () => <StudioSkeleton rows={3} /> }
+);
+const IntegrationsSettingsTab = dynamic(
+  () => import('@/components/admin/IntegrationsSettingsTab').then((m) => m.IntegrationsSettingsTab),
+  { loading: () => <StudioSkeleton rows={3} /> }
+);
 
 type TabKey = 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings';
 

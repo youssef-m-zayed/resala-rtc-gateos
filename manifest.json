@@ -1,11 +1,11 @@
 {
-  "name": "RTC GateOS — جمعية رسالة نشاط RTC فرع المهندسين",
-  "short_name": "RTC GateOS",
-  "description": "نظام إدارة فعاليات وتسجيل حضور QR واستوديو شهادات — جمعية رسالة نشاط RTC فرع المهندسين",
+  "name": "GateOS — Event Operations, Ticketing & Credentials OS",
+  "short_name": "GateOS",
+  "description": "White-label multi-tenant SaaS platform for live event operations, QR gate telemetry, and verifiable credentials.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0B213E",
-  "theme_color": "#0B213E",
+  "background_color": "#090A0F",
+  "theme_color": "#E11D48",
   "orientation": "any",
   "icons": [
     {

@@ -20,7 +20,7 @@ export async function DELETE(req: NextRequest) {
       .maybeSingle();
 
     if (!org) return NextResponse.json({ error: 'ORGANIZATION_NOT_FOUND' }, { status: 404 });
-    if (org.slug === 'resala-rtc-mohandessin') {
+    if (org.slug === 'nexus-summit' || org.slug === 'resala-rtc-mohandessin') {
       return NextResponse.json({ error: 'PRIMARY_TENANT_PROTECTED' }, { status: 403 });
     }
     if (!confirmSlug || confirmSlug !== org.slug) {

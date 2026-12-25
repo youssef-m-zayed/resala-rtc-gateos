@@ -23,8 +23,9 @@ const config: Config = {
         'studio-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.65)',
       },
       fontFamily: {
-        sans: ['var(--font-cairo)', 'var(--font-inter)', 'Cairo', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-jetbrains-mono)', 'var(--font-cairo)', 'JetBrains Mono', 'Cairo', 'sans-serif'],
+        sans: ['var(--font-arabic)', 'var(--font-latin)', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        display: ['var(--font-latin)', 'var(--font-arabic)', 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'sans-serif'],
+        mono: ['var(--font-mono)', 'var(--font-arabic)', 'JetBrains Mono', 'IBM Plex Sans Arabic', 'monospace'],
       },
     },
   },

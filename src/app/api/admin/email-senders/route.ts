@@ -84,7 +84,7 @@ export async function POST(req: NextRequest) {
     }
 
     const label = String(body.label || '').trim();
-    const fromName = String(body.fromName || 'Resala RTC GateOS').trim();
+    const fromName = String(body.fromName || 'GateOS Cloud').trim();
     const fromEmail = String(body.fromEmail || body.smtpUser || '').trim().toLowerCase();
     const replyTo = body.replyTo ? String(body.replyTo).trim().toLowerCase() : null;
     const priority = Math.max(1, Math.min(100, Number(body.priority || 10)));

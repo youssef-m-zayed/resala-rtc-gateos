@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const payload = JSON.stringify({
       event: 'webhook.test',
       timestamp: new Date().toISOString(),
-      source: 'resala-rtc-gateos',
+      source: 'gateos-cloud',
       data: { ping: true, organizationId: admin.organizationId },
     });
     const sig = crypto.createHmac('sha256', ep.secret).update(payload).digest('hex');

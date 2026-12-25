@@ -311,7 +311,7 @@ export function TicketsStudioTab({
   const claimUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/claim${event?.slug ? `?event=${encodeURIComponent(event.slug)}` : ''}`
-      : 'https://resala-rtc-gateos.vercel.app/claim';
+      : '/claim';
 
   function buildWhatsAppHref(phone: string) {
     if (!selected || !event) return '#';

@@ -453,7 +453,7 @@ export function AttendeesCrmTab({
               onChange={(e) => setBulkCategory(e.target.value)}
               className="h-8 px-2 rounded-lg bg-white/10 border border-white/20 text-white text-xs"
             >
-              {(event?.categories || ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث']).map((c) => (
+              {(event?.categories || ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP']).map((c) => (
                 <option key={c} value={c} className="text-slate-900">{c}</option>
               ))}
             </select>
@@ -703,7 +703,7 @@ export function AttendeesCrmTab({
                   onChange={(e) => setAddCategory(e.target.value)}
                   className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
                 >
-                  {(event?.categories || ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث']).map((c) => (
+                  {(event?.categories || ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP']).map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
@@ -885,7 +885,7 @@ export function AttendeesCrmTab({
                     onChange={(e) => setEditCategory(e.target.value)}
                     className="w-full h-10 px-2.5 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
                   >
-                    {(event?.categories || ['طالب جامعي', 'خريج / موظف', 'متطوع رسالة', 'ضيف VIP / متحدث']).map((c) => (
+                    {(event?.categories || ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP']).map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>

@@ -1,4 +1,4 @@
-/* Resala RTC GateOS — Tailwind CSS v3 */
+/* GateOS Cloud — Tailwind CSS v3 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,14 +8,24 @@
 }
 
 body {
-  font-family: var(--font-cairo), var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-arabic), var(--font-latin), 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  line-height: 1.7;
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] p,
+[dir="rtl"] button,
+[dir="rtl"] label {
+  letter-spacing: 0 !important;
 }
 
 .font-mono,
 code,
 pre,
 kbd {
-  font-family: var(--font-jetbrains-mono), var(--font-cairo), ui-monospace, SFMono-Regular, sans-serif;
+  font-family: var(--font-mono), var(--font-arabic), ui-monospace, SFMono-Regular, sans-serif;
 }
 
 .tabular {
