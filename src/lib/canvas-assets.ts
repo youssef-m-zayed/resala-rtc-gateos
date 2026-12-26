@@ -367,7 +367,7 @@ export async function renderCertificateCanvas(
   // QR Code pointing to /verify
   const origin =
     opts.verifyBaseUrl ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://gateos-cloud.vercel.app');
+    (typeof window !== 'undefined' ? window.location.origin : 'https://gateos-platform.vercel.app');
   const verifyUrl = `${origin}/verify?code=${encodeURIComponent(opts.serialNumber)}`;
   const qrCanvas = document.createElement('canvas');
   await QRCode.toCanvas(qrCanvas, verifyUrl, {

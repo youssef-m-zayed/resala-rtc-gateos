@@ -24,11 +24,7 @@ const jetbrains = JetBrains_Mono({
   display: 'swap',
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://resala-rtc-gateos.vercel.app');
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gateos-platform.vercel.app';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
