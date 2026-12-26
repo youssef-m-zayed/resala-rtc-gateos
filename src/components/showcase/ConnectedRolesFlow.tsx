@@ -16,12 +16,12 @@ export function ConnectedRolesFlow() {
 
   const flowNodes: Node[] = useMemo(
     () => [
-      { id: 'director', position: { x: 175, y: 12 }, data: { label: t('المدير وغرفة العمليات', 'Director Console') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#1D1D1F', color: '#fff', border: 'none', width: 155 } },
-      { id: 'crew', position: { x: 20, y: 108 }, data: { label: t('المتطوع والورديات', 'Field Crew') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'speaker', position: { x: 180, y: 108 }, data: { label: t('المتحدث والـ PR', 'Speakers Desk') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'sponsor', position: { x: 340, y: 108 }, data: { label: t('الراعي والمعرض', 'Sponsor Booth') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'gate', position: { x: 95, y: 205 }, data: { label: t('البوابة الأوفلاين', 'Offline Gate') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#0071E3', color: '#fff', border: 'none', width: 145 } },
-      { id: 'cert', position: { x: 265, y: 205 }, data: { label: t('الشهادة الموثقة', 'Audited Cert') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', width: 145 } },
+      { id: 'director', position: { x: 175, y: 20 }, data: { label: t('المدير وغرفة العمليات', 'Director Console') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#1D1D1F', color: '#fff', border: 'none', width: 155 } },
+      { id: 'crew', position: { x: 20, y: 114 }, data: { label: t('المتطوع والورديات', 'Field Crew') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
+      { id: 'speaker', position: { x: 180, y: 114 }, data: { label: t('مكتب المتحدثين', 'Speakers Desk') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
+      { id: 'sponsor', position: { x: 340, y: 114 }, data: { label: t('الراعي والمعرض', 'Sponsor Booth') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
+      { id: 'gate', position: { x: 95, y: 210 }, data: { label: t('البوابة الأوفلاين', 'Offline Gate') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#0071E3', color: '#fff', border: 'none', width: 145 } },
+      { id: 'cert', position: { x: 265, y: 210 }, data: { label: t('الشهادة الموثقة', 'Audited Cert') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', width: 145 } },
     ],
     [t]
   );
