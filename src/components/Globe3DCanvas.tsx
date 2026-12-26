@@ -126,7 +126,7 @@ export function Globe3DCanvas({ accentColor = '#0071E3' }: { accentColor?: strin
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <Globe2 className="w-4 h-4 text-[#0071E3] shrink-0" />
-          <span className="text-xs font-bold text-[#1D1D1F] dark:text-white tracking-tight truncate">
+          <span className="text-xs font-bold text-[#1D1D1F] dark:text-white tracking-tight leading-snug">
             {t('تشغيل الفعاليات في أي مدينة حول العالم', 'Multi-City Live Venue Network')}
           </span>
         </div>

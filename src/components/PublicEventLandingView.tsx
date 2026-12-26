@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -11,6 +12,8 @@ import {
   Linkedin,
   MapPin,
   Network,
+  Pause,
+  Play,
   QrCode,
   Radio,
   ShieldCheck,
@@ -23,8 +26,33 @@ import { HeroStudioShowcase } from '@/components/HeroStudioShowcase';
 import { AtoZOperationsBand } from '@/components/AtoZOperationsBand';
 import { EventLifecycleCinema } from '@/components/EventLifecycleCinema';
 import { OperationsProofBand } from '@/components/OperationsProofBand';
+import { CompetitorBenchmarksBand } from '@/components/CompetitorBenchmarksBand';
 import { SmoothScrollProvider } from '@/components/SmoothScrollProvider';
 import type { ShowcasePayload } from '@/lib/showcase-data';
+
+const VenueDigitalTwin3D = dynamic(
+  () => import('@/components/VenueDigitalTwin3D').then((m) => m.VenueDigitalTwin3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-white dark:bg-black py-24 text-center text-xs font-mono text-[#6E6E73]">
+        Loading Three.js 3D Venue Twin...
+      </div>
+    ),
+  }
+);
+
+const EcosystemControlPlane = dynamic(
+  () => import('@/components/EcosystemControlPlane').then((m) => m.EcosystemControlPlane),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-[#F5F5F7] dark:bg-[#111113] py-24 text-center text-xs font-mono text-[#6E6E73]">
+        Loading 7-Role Flow Graph & Live Analytics...
+      </div>
+    ),
+  }
+);
 
 function formatMoney(cents: number, currency: string, lang: 'ar' | 'en') {
   if (!cents) return lang === 'ar' ? 'مجانية' : 'Free';
@@ -48,6 +76,8 @@ export function PublicEventLandingView({
   initialData?: ShowcasePayload;
 }) {
   const { lang, t } = usePreferences();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoPlaying, setVideoPlaying] = useState(true);
   const [data, setData] = useState<ShowcasePayload>(
     initialData ?? {
       organization: null,
@@ -108,6 +138,18 @@ export function PublicEventLandingView({
     return { days, hours, mins, secs };
   }, [eventDate, now]);
 
+  const toggleShowreel = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      void vid.play();
+      setVideoPlaying(true);
+    } else {
+      vid.pause();
+      setVideoPlaying(false);
+    }
+  };
+
   const registerHref = data.event?.id ? `/register?eventId=${encodeURIComponent(data.event.id)}` : '/register';
   const isTenantPortal = Boolean(initialOrgSlug || initialEventSlug);
 
@@ -124,23 +166,22 @@ export function PublicEventLandingView({
           </div>
         ) : null}
 
-        {/* ACT 1: Pure Gallery White Apple/Bizzabo Editorial Hero + Real Photography + Studio Showcase */}
-        <section className="bg-white dark:bg-black pt-12 pb-16 sm:pt-16 sm:pb-24">
+        {/* ACT 1: Architectural Hero + HD Documentary Showreel Video + Studio Showcase */}
+        <section className="bg-white dark:bg-black pt-10 pb-16 sm:pt-14 sm:pb-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-            {/* Editorial Display Headline & Actions */}
             <div className="max-w-4xl mx-auto text-center space-y-6">
-              <h1 className="text-4xl sm:text-5xl lg:text-[60px] font-bold tracking-tight leading-[1.1] text-[#1D1D1F] dark:text-white">
+              <h1 className="text-4xl sm:text-5xl lg:text-[58px] font-bold tracking-tight leading-[1.1] text-[#1D1D1F] dark:text-white">
                 {isTenantPortal
                   ? `${orgName} — ${eventName}`
                   : t(
-                      'فريق تشغيل متكامل ومنصة واحدة تدير فعاليتك من الفكرة حتى التقرير الختامي',
+                      'منصة تشغيل متكاملة ومنظومة فريق تدير حدثك من الفكرة حتى التقرير الختامي',
                       'One complete operations platform for teams running events from A to Z'
                     )}
               </h1>
               <p className="text-base sm:text-xl text-[#6E6E73] dark:text-zinc-300 leading-relaxed max-w-3xl mx-auto">
                 {t(
-                  'من تخطيط الميزانية واللجان وإدارة المتحدثين، إلى بيع التذاكر ومراجعة الإيصالات، البوابات الأوفلاين، أجنحة الرعاة، والشهادات الموثقة.',
-                  'Coordinate budgets, speaker logistics, paid checkouts, crew shifts, offline turnstiles, sponsor booths, and verified credentials inside one connected system.'
+                  '7 حسابات متصلة لحظياً من العامل على الباب إلى الراعي إلى المدير: ميزانيات، ورديات، بوابات أوفلاين، سلايدز المتحدثين، معارض، وشهادات SHA-256.',
+                  'Seven connected accounts spanning field crew, speaker logistics, paid receipts, offline turnstiles, sponsor booths, and verified executive reporting.'
                 )}
               </p>
 
@@ -172,15 +213,32 @@ export function PublicEventLandingView({
               </div>
             </div>
 
-            {/* Real Full-Bleed War-Room Photograph + Live Event Bar */}
-            <div className="rounded-3xl overflow-hidden bg-[#F5F5F7] dark:bg-[#1D1D1F] shadow-[0_24px_70px_-30px_rgba(0,0,0,0.22)]">
-              <div className="relative h-64 sm:h-[420px]">
-                <img
-                  src="/images/team-warroom.jpg"
-                  alt={t('غرفة عمليات الفعالية وفريق الإدارة قبل انطلاق الحدث', 'Event operations directors collaborating around venue floorplans before opening')}
+            {/* Real Moving Documentary Showreel MP4 + Event Overlay */}
+            <div className="rounded-3xl overflow-hidden bg-[#1D1D1F] shadow-[0_24px_70px_-30px_rgba(0,0,0,0.28)]">
+              <div className="relative h-64 sm:h-[440px]">
+                <video
+                  ref={videoRef}
+                  src="/videos/gateos-showreel.mp4"
+                  poster="/images/team-warroom.jpg"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  aria-label={t('عرض فيديو وثائقي لمراحل تشغيل الفعالية في GateOS', 'Live documentary operations showreel video')}
                   className="w-full h-full object-cover object-center"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+
+                <button
+                  type="button"
+                  onClick={toggleShowreel}
+                  aria-label={videoPlaying ? 'Pause showreel' : 'Play showreel'}
+                  className="absolute top-4 end-4 h-9 px-3.5 rounded-full bg-black/65 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-black/85 transition"
+                >
+                  {videoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{videoPlaying ? t('إيقاف العرض', 'Pause Reel') : t('تشغيل العرض', 'Play Reel')}</span>
+                </button>
+
                 <div className="absolute bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
                   <div className="space-y-1">
                     <span className="text-xs font-medium text-zinc-200 block" dir="ltr">
@@ -202,9 +260,9 @@ export function PublicEventLandingView({
                   </div>
 
                   <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tabular shrink-0" dir="ltr">
-                    <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md">{String(countdown.days).padStart(2, '0')}d</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md">{String(countdown.hours).padStart(2, '0')}h</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md">{String(countdown.mins).padStart(2, '0')}m</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md">{String(countdown.days).padStart(2, '0')}d</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md">{String(countdown.hours).padStart(2, '0')}h</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md">{String(countdown.mins).padStart(2, '0')}m</span>
                     <span className="px-2.5 py-1 rounded-lg text-white" style={{ background: accent }}>{String(countdown.secs).padStart(2, '0')}s</span>
                   </div>
                 </div>
@@ -215,7 +273,7 @@ export function PublicEventLandingView({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-                  {t('اختبر شاشات النظام الحقيقية مباشرة الآن', 'Test real operational modules live')}
+                  {t('اختبر وحدات التشغيل الحية على شاشات المنصة', 'Test real operational modules live')}
                 </h2>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <Link href="/verify" className="px-3 py-1.5 rounded-full bg-[#F5F5F7] dark:bg-[#1D1D1F] font-medium inline-flex items-center gap-1.5 hover:bg-black/[0.07]">
@@ -238,22 +296,31 @@ export function PublicEventLandingView({
           </div>
         </section>
 
-        {/* ACT 2: Cool Silver (#F5F5F7) — Full A-to-Z Team Workflow & Operations Differentiators */}
+        {/* ACT 2: Interactive @xyflow/react 7-Role Ecosystem + Recharts Telemetry Control Plane */}
+        <EcosystemControlPlane />
+
+        {/* ACT 3: Real Interactive Three.js / React Three Fiber 3D Venue Digital Twin */}
+        <VenueDigitalTwin3D />
+
+        {/* ACT 4: Full A-to-Z Team Workflow & Candid Crew Photography */}
         <AtoZOperationsBand />
 
-        {/* ACT 3: Pitch Matte Black (#000000) — GSAP ScrollTrigger Pinned A-to-Z Lifecycle */}
+        {/* ACT 5: Pitch Matte Black (#000000) — GSAP ScrollTrigger 3D A-to-Z Lifecycle Cinema */}
         <EventLifecycleCinema accentColor={accent} />
 
-        {/* ACT 4: Cool Silver (#F5F5F7) — Architectural Proof + 3D Venue Globe */}
+        {/* ACT 6: Global Competitor Benchmarks (Cvent vs Bizzabo vs Luma vs Hopin vs GateOS) & Invariants */}
+        <CompetitorBenchmarksBand />
+
+        {/* ACT 7: Cool Silver (#F5F5F7) — Architectural Proof + Global Multi-City 3D Globe */}
         <OperationsProofBand accentColor={accent} />
 
-        {/* ACT 5: Gallery White (#FFFFFF) — Live Summit Showcase (Speakers, Ticket Tiers, Agenda, Partners) */}
+        {/* ACT 8: Gallery White (#FFFFFF) — Live Showcase Event Details (Speakers, Tiers, Agenda, Partners) */}
         <div className="bg-white dark:bg-black">
           {data.speakers.length > 0 ? (
             <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-14 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                  {t('المتحدثون الرئيسيون في الفعالية التجريبية', 'Featured Keynote Speakers')}
+                  {t('المتحدثون الرئيسيون في الفعالية الحية', 'Featured Keynote Speakers')}
                 </h2>
                 <Link href="/live" className="text-xs font-semibold text-[#0071E3] hover:underline inline-flex items-center gap-1">
                   {t('أرسل سؤالك للمتحدثين الآن', 'Submit Live Questions')}
@@ -273,7 +340,7 @@ export function PublicEventLandingView({
                         alt={sp.full_name}
                         className="w-full h-full object-cover object-top"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
                       <div className="absolute bottom-3.5 inset-x-4 flex items-end justify-between gap-2 text-white">
                         <div>
                           <h3 className="text-base font-bold">{sp.full_name}</h3>
@@ -440,7 +507,7 @@ export function PublicEventLandingView({
           </section>
         </div>
 
-        {/* ACT 6: Quiet Editorial Apple-Grade Footer */}
+        {/* ACT 9: Quiet Editorial Directory Footer */}
         <footer className="bg-[#F5F5F7] dark:bg-[#111113] border-t border-black/[0.06] dark:border-white/[0.08]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="space-y-1.5">
@@ -461,14 +528,20 @@ export function PublicEventLandingView({
               <Link href="/signup" className="px-4 py-2 rounded-full text-white" style={{ background: accent }}>
                 {t('أطلق منظمتك', 'Launch Workspace')}
               </Link>
+              <Link href="/staff" className="px-3.5 py-2 rounded-full bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-white">
+                {t('بوابة الموظفين', 'Staff Portal')}
+              </Link>
               <Link href="/gate" className="px-3.5 py-2 rounded-full bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-white">
                 {t('بوابة المسح', 'Gate Console')}
               </Link>
+              <Link href="/exhibitor" className="px-3.5 py-2 rounded-full bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-white">
+                {t('العارضين', 'Exhibitors')}
+              </Link>
               <Link href="/projector" className="px-3.5 py-2 rounded-full bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-white">
-                {t('البروجكتور', 'Live Projector')}
+                {t('البروجكتور', 'Projector')}
               </Link>
               <Link href="/login" className="px-3.5 py-2 rounded-full bg-white dark:bg-[#1D1D1F] text-[#1D1D1F] dark:text-white">
-                {t('دخول الفريق', 'Team Console')}
+                {t('دخول المدير', 'Admin Login')}
               </Link>
             </div>
           </div>

@@ -326,33 +326,33 @@ export default function PublicRegisterPage() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
         <section className="rounded-2xl bg-[#1D1D1F] text-white p-6 border border-white/10 shadow-sm">
-          {metaLoading ? (
-            <div className="h-14 animate-pulse bg-white/10 rounded-xl" />
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                {eventMeta?.logo_url ? (
-                  <img src={eventMeta.logo_url} alt={eventMeta.name} width={48} height={48} className="w-12 h-12 rounded-xl bg-white p-1 object-cover" />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              {eventMeta?.logo_url ? (
+                <img src={eventMeta.logo_url} alt={eventMeta.name} width={48} height={48} className="w-12 h-12 rounded-xl bg-white p-1 object-cover" />
+              ) : (
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-sm" style={{ background: accent }}>
+                  GO
+                </div>
+              )}
+              <div>
+                <div className="text-xs font-bold text-amber-400">{orgName}</div>
+                <h1 className="text-xl font-extrabold">{eventMeta?.name || t('التسجيل في الفعالية', 'Event Registration')}</h1>
+                {metaLoading ? (
+                  <p className="text-xs text-slate-400 mt-1">{t('جاري مزامنة تفاصيل القاعة والتذاكر...', 'Syncing event tiers and schedule...')}</p>
                 ) : (
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-sm" style={{ background: accent }}>
-                    GO
-                  </div>
-                )}
-                <div>
-                  <div className="text-xs font-bold text-amber-400">{orgName}</div>
-                  <h1 className="text-xl font-extrabold">{eventMeta?.name || t('التسجيل في الفعالية', 'Event Registration')}</h1>
                   <p className="text-xs text-slate-300 mt-1 tabular">
                     {eventMeta?.event_date} • <span dir="ltr" className="inline-block">{eventMeta?.event_time || '10:00 AM'}</span> — {eventMeta?.venue}
                   </p>
-                </div>
+                )}
               </div>
-              {waitlistActive && !selectedTier && (
-                <span className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
-                  {t('قائمة الانتظار مفتوحة', 'Waitlist Open')}
-                </span>
-              )}
             </div>
-          )}
+            {waitlistActive && !selectedTier && (
+              <span className="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                {t('قائمة الانتظار مفتوحة', 'Waitlist Open')}
+              </span>
+            )}
+          </div>
         </section>
 
         {!metaLoading && eventMeta?.allow_public_registration === false ? (

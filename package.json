@@ -10,9 +10,13 @@
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.47.10",
     "@types/canvas-confetti": "^1.9.0",
+    "@types/three": "^0.188.0",
+    "@xyflow/react": "^13.1.0",
     "canvas-confetti": "^1.9.4",
     "cobe": "^2.2.1",
     "framer-motion": "^15.0.2",
@@ -26,7 +30,8 @@
     "qrcode": "^1.5.4",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
