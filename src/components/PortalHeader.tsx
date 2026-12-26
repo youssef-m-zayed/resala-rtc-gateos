@@ -53,14 +53,14 @@ export function PortalHeader({
           </Link>
         </div>
 
-        <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 shrink-0">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-0.5 shrink-0">
           {links.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap ${
+                className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition whitespace-nowrap ${
                   active
                     ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#1D1D1F] dark:text-white font-semibold'
                     : 'text-[#6E6E73] dark:text-zinc-300 hover:text-[#1D1D1F] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
@@ -102,7 +102,7 @@ export function PortalHeader({
 
       <nav
         aria-label="Compact Navigation"
-        className="xl:hidden flex items-center gap-0.5 overflow-x-auto px-2.5 py-1.5 bg-[#F5F5F7]/95 dark:bg-[#1D1D1F]/95 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]"
+        className="lg:hidden flex items-center gap-0.5 overflow-x-auto px-2.5 py-1.5 bg-[#F5F5F7]/95 dark:bg-[#1D1D1F]/95 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]"
       >
         {links.map((item) => {
           const active = pathname === item.href;

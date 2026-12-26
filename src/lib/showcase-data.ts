@@ -4,9 +4,11 @@ import { resolveOrganizationBySlugOrDomain, resolvePublicEvent } from '@/lib/adm
 export interface ShowcaseSpeaker {
   id: string;
   full_name: string;
+  full_name_en?: string;
   title?: string | null;
   organization_name?: string | null;
   bio?: string | null;
+  bio_en?: string;
   photo_url?: string | null;
   linkedin_url?: string | null;
 }
@@ -34,6 +36,7 @@ export interface ShowcaseTier {
   id: string;
   name: string;
   description?: string | null;
+  description_en?: string;
   price_cents: number;
   currency: string;
   quota: number;
@@ -91,29 +94,35 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
     {
       id: 'sp-1',
       full_name: 'د. كريم منصور',
+      full_name_en: 'Dr. Kareem Mansour',
       title: 'VP of Platform Architecture',
       organization_name: 'NileScale Cloud',
       bio: 'قيادي هندسي متخصص في بناء البنى الموزعة ومعالجة مئات الآلاف من الطلبات اللحظية بدون تعطل.',
+      bio_en: 'Engineering leader focused on distributed cloud platforms and resilient high-concurrency event systems.',
       photo_url: '/images/speaker-1.jpg',
-      linkedin_url: 'https://www.linkedin.com',
+      linkedin_url: '/live',
     },
     {
       id: 'sp-2',
       full_name: 'نادية الشناوي',
+      full_name_en: 'Nadia El-Shenawy',
       title: 'Principal AI Systems Lead',
       organization_name: 'Synthetix AI',
       bio: 'مهندسة أنظمة ذكاء اصطناعي وتعمل على تشغيل نماذج الاستدلال التفاعلية داخل بيئات الإنتاج.',
+      bio_en: 'AI systems architect building real-time inference pipelines and stage Q&A intelligence.',
       photo_url: '/images/speaker-2.jpg',
-      linkedin_url: 'https://www.linkedin.com',
+      linkedin_url: '/live',
     },
     {
       id: 'sp-3',
       full_name: 'طارق الحربي',
+      full_name_en: 'Tarek El-Harbi',
       title: 'Director of Product Design',
       organization_name: 'Masar Studio',
-      bio: 'مصمم منتجات رقمية وأنظمة تصميم تفاعلية عربية وعالمية بمعايير Linear وStripe.',
+      bio: 'مصمم منتجات رقمية وأنظمة تصميم تفاعلية عربية وعالمية بمعايير عالمية.',
+      bio_en: 'Product design director crafting bilingual RTL/LTR interfaces and high-precision operational workflows.',
       photo_url: '/images/speaker-3.jpg',
-      linkedin_url: 'https://www.linkedin.com',
+      linkedin_url: '/live',
     },
   ],
   agenda: [
@@ -146,16 +155,17 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
     },
   ],
   sponsors: [
-    { id: 'sn-1', name: 'NileScale Cloud', tier: 'platinum' },
-    { id: 'sn-2', name: 'Synthetix AI', tier: 'gold' },
-    { id: 'sn-3', name: 'Masar Engineering', tier: 'partner' },
-    { id: 'sn-4', name: 'Qafila Ventures', tier: 'media' },
+    { id: 'sn-1', name: 'NileScale Cloud', tier: 'platinum', website_url: '/exhibitor' },
+    { id: 'sn-2', name: 'Synthetix AI', tier: 'gold', website_url: '/exhibitor' },
+    { id: 'sn-3', name: 'Masar Engineering', tier: 'partner', website_url: '/exhibitor' },
+    { id: 'sn-4', name: 'Qafila Ventures', tier: 'media', website_url: '/exhibitor' },
   ],
   tiers: [
     {
       id: 'tier-free',
       name: 'Community Explorer Pass',
       description: 'دخول الجلسات الرئيسية + بطاقة مرور رقمية QR + دليل التشبيك.',
+      description_en: 'Main hall keynotes + signed digital QR pass + opt-in networking directory.',
       price_cents: 0,
       currency: 'EGP',
       quota: 600,
@@ -165,6 +175,7 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
       id: 'tier-pro',
       name: 'Pro Engineering Pass',
       description: 'دخول جميع المسارات والورش + شهادة معتمدة بساعات CME/CPD.',
+      description_en: 'Full access to all tracks & workshops + verified SHA-256 certificate with tracked hours.',
       price_cents: 45000,
       currency: 'EGP',
       quota: 400,
@@ -174,6 +185,7 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
       id: 'tier-vip',
       name: 'Executive VIP All-Access',
       description: 'صفوف VIP الأمامية + صالة المتحدثين + أولوية الورش التطبيقية.',
+      description_en: 'Front-row VIP seating + speaker lounge access + priority workshop check-in.',
       price_cents: 120000,
       currency: 'EGP',
       quota: 120,

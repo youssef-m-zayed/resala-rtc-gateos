@@ -49,6 +49,7 @@ export function DashboardTab({
   realtimeLive,
   dbHealthOk,
   onNavigateTab,
+  onRefresh,
 }: {
   event: AdminEvent | null;
   stats: AdminStats | null;
@@ -62,10 +63,32 @@ export function DashboardTab({
   realtimeLive: boolean;
   dbHealthOk: boolean | null;
   onNavigateTab?: (tab: 'dashboard' | 'team' | 'crm' | 'tickets' | 'pr' | 'ops' | 'certificates' | 'settings' | 'automations') => void;
+  onRefresh?: () => Promise<void>;
 }) {
   const { t } = usePreferences();
   const [cronBusy, setCronBusy] = useState(false);
   const [cronNotice, setCronNotice] = useState('');
+  const [bootBusy, setBootBusy] = useState(false);
+  const [bootCreds, setBootCreds] = useState<Array<{ roleLabel: string; email: string; password: string; portalPath: string }>>([]);
+
+  async function bootstrapDemoCrew() {
+    if (!event) return;
+    setBootBusy(true);
+    try {
+      const res = await fetch('/api/admin/bootstrap-demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: event.id }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setBootCreds(json.credentials || []);
+        if (onRefresh) await onRefresh();
+      }
+    } finally {
+      setBootBusy(false);
+    }
+  }
 
   async function triggerRemindersNow() {
     setCronBusy(true);
@@ -160,6 +183,49 @@ export function DashboardTab({
 
   return (
     <div className="space-y-5">
+      {teamMembers.length <= 1 && sponsors.length === 0 && speakers.length === 0 && bootCreds.length === 0 && (
+        <StudioSurface elevated className="p-4 flex flex-wrap items-center justify-between gap-3 border-[#0071E3]/30">
+          <div className="text-xs space-y-0.5">
+            <div className="font-extrabold text-slate-900 dark:text-white">
+              {t('فعالية جديدة جاهزة للتشغيل — فعّل الطاقم والأدوار في ثانية', 'New Event Workspace Ready — Provision Connected Crew')}
+            </div>
+            <div className="text-slate-600 dark:text-slate-300 text-[11px]">
+              {t(
+                'ولّد طاقماً تجريبياً مترابطاً (منظم بوابة + قائدة عمليات + PR + عارض سبونسر + متحدثين + مهام وميزانية) لتجربة المنظومة فوراً.',
+                'Generate linked crew accounts (Gate Staff, Ops Lead, PR, Sponsor Exhibitor, Speakers, Tasks & Tiers) to test every portal end-to-end.'
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={bootBusy}
+              onClick={bootstrapDemoCrew}
+              className="h-9 px-4 rounded-xl bg-[#0071E3] hover:bg-[#005BB5] text-white text-xs font-bold disabled:opacity-50"
+            >
+              {bootBusy ? t('جاري التجهيز...', 'Provisioning...') : t('توليد طاقم مترابط للتجربة', 'Bootstrap Live Crew')}
+            </button>
+          </div>
+        </StudioSurface>
+      )}
+
+      {bootCreds.length > 0 && (
+        <StudioSurface elevated className="p-4 space-y-2.5 border-emerald-500/40">
+          <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+            {t('تم توليد الطاقم والسبونسرز والمتحدثين بنجاح ✓ جرّب الدخول بأي حساب من /login:', 'Connected Team Accounts Ready ✓ Sign into any role via /login:')}
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
+            {bootCreds.map((c) => (
+              <div key={c.email} className="p-2.5 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-1">
+                <div className="font-bold">{c.roleLabel}</div>
+                <div className="font-mono text-[10px] text-slate-500 truncate" dir="ltr">{c.email}</div>
+                <div className="font-mono text-[10px] text-[#0071E3] font-bold" dir="ltr">Pass: {c.password}</div>
+              </div>
+            ))}
+          </div>
+        </StudioSurface>
+      )}
+
       {!emailPoolReady && (
         <StudioSurface elevated className="p-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/30 dark:border-amber-500/25">
           <div className="text-xs space-y-0.5">

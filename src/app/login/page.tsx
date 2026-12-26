@@ -513,13 +513,13 @@ function LoginContent() {
                 </button>
               </form>
             )}
-            <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-2 text-slate-300 font-semibold">
-                <span className={`w-2 h-2 rounded-full ${cloudLatencyMs !== null ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-semibold">
+                <span className={`w-2 h-2 rounded-full ${cloudLatencyMs !== null ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                 {cloudLatencyMs !== null ? t('متصل بالسحابة', 'Cloud Edge Online') : t('جاري الاتصال...', 'Connecting...')}
               </span>
               {cloudLatencyMs !== null && (
-                <span dir="ltr" className="font-mono font-bold text-emerald-400 tabular">{cloudLatencyMs}ms</span>
+                <span dir="ltr" className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular">{cloudLatencyMs}ms</span>
               )}
             </div>
           </div>

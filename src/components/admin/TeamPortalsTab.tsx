@@ -62,6 +62,8 @@ export function TeamPortalsTab({
   const [shiftEnd, setShiftEnd] = useState('17:00');
   const [sponsorId, setSponsorId] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bootBusy, setBootBusy] = useState(false);
+  const [bootList, setBootList] = useState<Array<{ roleLabel: string; email: string; password: string; portalPath: string }>>([]);
   const [notice, setNotice] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
   const [lastCreatedCreds, setLastCreatedCreds] = useState<{
@@ -208,6 +210,27 @@ export function TeamPortalsTab({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  async function handleBootstrap() {
+    if (!event) return;
+    setBootBusy(true);
+    setNotice('');
+    try {
+      const res = await fetch('/api/admin/bootstrap-demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: event.id }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setBootList(json.credentials || []);
+        setNotice(t('تم إنشاء حسابات الفريق والسبونسر والمتحدثين والمهام بنجاح ✓', 'Connected crew, sponsor booth & speakers provisioned ✓'));
+        await onRefresh();
+      }
+    } finally {
+      setBootBusy(false);
+    }
+  }
+
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const checkedInCount = teamMembers.filter((m) => Boolean(m.shift_checked_in_at)).length;
   const exhibitorAccounts = teamMembers.filter((m) => m.role === 'exhibitor').length;
@@ -276,8 +299,20 @@ export function TeamPortalsTab({
             </p>
           </div>
           {event?.kiosk_pin && (
-            <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-xs font-mono font-bold">
-              Gate Kiosk PIN: {event.kiosk_pin}
+            <div className="flex flex-wrap items-center gap-2">
+              {teamMembers.length <= 1 && sponsors.length === 0 && (
+                <button
+                  type="button"
+                  disabled={bootBusy}
+                  onClick={handleBootstrap}
+                  className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                >
+                  {bootBusy ? t('جاري التوليد...', 'Generating...') : t('توليد طاقم تجريبي متكامل بضغطة', '1-Click Demo Crew Setup')}
+                </button>
+              )}
+              <div className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-xs font-mono font-bold">
+                Gate Kiosk PIN: {event.kiosk_pin}
+              </div>
             </div>
           )}
         </div>
@@ -380,6 +415,18 @@ export function TeamPortalsTab({
         {notice && (
           <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200">
             {notice}
+          </div>
+        )}
+
+        {bootList.length > 0 && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+            {bootList.map((item) => (
+              <div key={item.email} className="p-3 rounded-xl bg-slate-900 text-white space-y-1">
+                <div className="font-bold text-emerald-400">{item.roleLabel}</div>
+                <div className="font-mono text-[11px] truncate" dir="ltr">{item.email}</div>
+                <div className="font-mono text-[11px] text-amber-300" dir="ltr">Pass: {item.password}</div>
+              </div>
+            ))}
           </div>
         )}
 
