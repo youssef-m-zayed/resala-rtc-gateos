@@ -1,33 +1,55 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   ArrowUpRight,
   Award,
   Building2,
   Calendar,
-  Clock,
   ExternalLink,
-  Layers,
+  Linkedin,
   MapPin,
-  MessageSquarePlus,
-  Mic,
+  Network,
   QrCode,
   Radio,
   Rocket,
   ShieldCheck,
+  Store,
   Ticket,
-  UserPlus,
-  Users,
-  WifiOff,
-  Workflow,
 } from 'lucide-react';
 import { PortalHeader } from '@/components/PortalHeader';
-import { HeroInteractivePlayground } from '@/components/HeroInteractivePlayground';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+import { HeroInteractivePlayground } from '@/components/HeroInteractivePlayground';
+import { LifecycleScrollytelling } from '@/components/LifecycleScrollytelling';
+import { CompetitiveEdgeSection } from '@/components/CompetitiveEdgeSection';
+import { SmoothScrollProvider } from '@/components/SmoothScrollProvider';
 import type { ShowcasePayload } from '@/lib/showcase-data';
+
+const Globe3DCanvas = dynamic(
+  () => import('@/components/Globe3DCanvas').then((m) => m.Globe3DCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl bg-[#0B1120] border border-white/10 p-5 h-[396px] flex items-center justify-center text-xs font-mono text-slate-400">
+        Loading 3D Telemetry Mesh...
+      </div>
+    ),
+  }
+);
+
+function formatMoney(cents: number, currency: string, lang: 'ar' | 'en') {
+  if (!cents) return lang === 'ar' ? 'مجانية' : 'Free';
+  const val = (cents / 100).toLocaleString('en-US');
+  return `${val} ${currency}`;
+}
+
+function resolveSpeakerPhoto(rawUrl?: string | null, index = 0) {
+  if (rawUrl && rawUrl.trim().length > 0 && !rawUrl.includes('resala')) return rawUrl;
+  const fallbacks = ['/images/speaker-1.jpg', '/images/speaker-2.jpg', '/images/speaker-3.jpg'];
+  return fallbacks[index % fallbacks.length];
+}
 
 export function PublicEventLandingView({
   initialOrgSlug,
@@ -38,511 +60,446 @@ export function PublicEventLandingView({
   initialEventSlug?: string;
   initialData?: ShowcasePayload;
 }) {
-  const { t } = usePreferences();
-  const [data, setData] = useState<ShowcasePayload | null>(initialData ?? null);
-  const [loading, setLoading] = useState(!initialData);
-  const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
+  const { lang, t } = usePreferences();
+  const [data, setData] = useState<ShowcasePayload>(
+    initialData ?? {
+      organization: null,
+      event: null,
+      speakers: [],
+      agenda: [],
+      sponsors: [],
+      tiers: [],
+      waitlistActive: false,
+    }
+  );
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (initialData) return;
-    const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const evParam = initialEventSlug || sp?.get('event') || '';
-    const orgParam = initialOrgSlug || sp?.get('org') || '';
-
-    const q = new URLSearchParams();
-    if (orgParam) q.set('org', orgParam);
-    if (evParam) q.set('event', evParam);
-    const qs = q.toString() ? `?${q.toString()}` : '';
-
-    fetch(`/api/public/showcase${qs}`, { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d: ShowcasePayload) => setData(d))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [initialData, initialEventSlug, initialOrgSlug]);
-
-  useEffect(() => {
-    const evDate = data?.event?.event_date || '2026-12-30';
-    const target = new Date(`${evDate}T09:30:00`).getTime();
-    const update = () => {
-      const diff = Math.max(0, target - Date.now());
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const mins = Math.floor((diff / (1000 * 60)) % 60);
-      const secs = Math.floor((diff / 1000) % 60);
-      setCountdown({ days, hours, mins, secs });
-    };
-    update();
-    const timer = setInterval(update, 1000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [data?.event?.event_date]);
+  }, []);
 
-  const ev = data?.event;
-  const org = data?.organization;
-  const accent = ev?.accent_color || org?.accent_color || '#E11D48';
+  useEffect(() => {
+    const qs = new URLSearchParams();
+    if (initialOrgSlug) qs.set('orgSlug', initialOrgSlug);
+    if (initialEventSlug) qs.set('eventSlug', initialEventSlug);
+    fetch(`/api/public/showcase${qs.toString() ? `?${qs.toString()}` : ''}`, { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((json: ShowcasePayload) => {
+        if (json?.event) setData(json);
+      })
+      .catch(() => {});
+  }, [initialOrgSlug, initialEventSlug]);
 
-  const qParams = new URLSearchParams();
-  if (org?.slug || initialOrgSlug) qParams.set('org', String(org?.slug || initialOrgSlug));
-  if (ev?.slug || initialEventSlug) qParams.set('event', String(ev?.slug || initialEventSlug));
-  const eventQs = qParams.toString() ? `?${qParams.toString()}` : '';
+  const accent = data.organization?.accent_color || data.event?.accent_color || '#BE123C';
+  const orgName = data.organization?.name || 'NEXUS Global Tech Collective';
+  const eventName = data.event?.name || 'NEXUS 2026 — AI & Product Engineering Summit';
+  const eventDate = data.event?.event_date || '2026-12-30';
+  const eventTime = data.event?.event_time || '09:30 AM';
+  const venue = data.event?.venue || 'Cairo International Convention Center — Hall A';
+  const logoUrl = data.organization?.logo_url || data.event?.logo_url || null;
 
-  const tiers = data?.tiers || [];
-  const hasPaidTiers = tiers.some((tr) => tr.price_cents > 0);
-  const displayEventName = ev?.name || 'NEXUS 2026 — AI & Product Engineering Summit';
+  const countdown = useMemo(() => {
+    const target = new Date(`${eventDate}T09:30:00+02:00`).getTime();
+    const diff = Math.max(0, target - now);
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+    return { days, hours, mins, secs };
+  }, [eventDate, now]);
+
+  const registerHref = data.event?.id ? `/register?eventId=${encodeURIComponent(data.event.id)}` : '/register';
+  const isTenantPortal = Boolean(initialOrgSlug || initialEventSlug);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F5] dark:bg-[#090A0F] text-slate-900 dark:text-slate-100">
-      <PortalHeader
-        eventName={ev?.name || org?.name || 'GateOS'}
-        accentColor={accent}
-        logoUrl={ev?.logo_url || org?.logo_url}
-      />
+    <SmoothScrollProvider>
+      <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#070A12] text-slate-900 dark:text-slate-100">
+        <PortalHeader eventName={orgName} accentColor={accent} logoUrl={logoUrl} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
-        {/* Hero Split Editorial + Live Product Sandbox */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            {loading ? (
-              <div className="space-y-4 animate-pulse">
-                <div className="h-6 w-52 bg-slate-200 dark:bg-white/10 rounded-full" />
-                <div className="h-12 w-full bg-slate-200 dark:bg-white/10 rounded-xl" />
-                <div className="h-24 w-full bg-slate-200 dark:bg-white/10 rounded-xl" />
-              </div>
-            ) : !ev && initialOrgSlug ? (
-              <div className="p-8 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
-                <h1 className="text-2xl font-extrabold">{t('لم يتم العثور على الفعالية', 'Event Not Found')}</h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {t('تأكد من رابط المنظمة والفعالية أو تصفح المنصة الرئيسية.', 'Verify the organization and event URL or return to GateOS home.')}
-                </p>
-                <Link href="/" className="inline-flex h-10 px-5 rounded-xl bg-slate-900 text-white text-xs font-bold items-center">
-                  {t('العودة للرئيسية', 'Back Home')}
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.1] shadow-xs text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-slate-700 dark:text-slate-200">{org?.name || 'NEXUS Global Tech Collective'}</span>
+        {/* Live Stage Broadcast Banner */}
+        {data.event?.live_announcement ? (
+          <div className="bg-amber-500 text-slate-950 text-xs font-extrabold px-4 py-2 text-center flex items-center justify-center gap-2">
+            <Radio className="w-4 h-4 animate-pulse shrink-0" />
+            <span>{data.event.live_announcement}</span>
+          </div>
+        ) : null}
+
+        {/* SECTION 1: Editorial Hero + Live Photography + 3D Sandbox + WebGL Globe */}
+        <section className="relative overflow-hidden bg-[#070A12] text-white border-b border-white/10">
+          {/* Atmospheric live venue photography */}
+          <div className="absolute inset-0 pointer-events-none">
+            <img
+              src="/images/hero-stage.jpg"
+              alt={eventName}
+              className="w-full h-full object-cover opacity-35"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#070A12]/80 via-[#070A12]/85 to-[#070A12]" />
+          </div>
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 space-y-8">
+            <div className="grid lg:grid-cols-12 gap-8 items-start">
+              {/* Left: Core Value Prop, CTAs, Live Event Anchors, Countdown */}
+              <div className="lg:col-span-6 space-y-6">
+                <div className="space-y-4">
+                  <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.15] text-white">
+                    {isTenantPortal
+                      ? `${orgName} — ${eventName}`
+                      : t(
+                          'منصة تشغيل الفعاليات المتكاملة من التذكرة المدفوعة حتى الشهادة الموثقة',
+                          'The Operating System for Live Summits, Offline Gates & Audited Credentials'
+                        )}
+                  </h1>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+                    {t(
+                      'تذاكر مدفوعة ومراجعة إيصالات InstaPay، بوابات مسح Offline تمنع التكرار ذرياً، تتبع ورش العمل وساعات الاعتماد، وناقل أحداث Event Bus مع موصلات مشفرة.',
+                      'Manage paid tiers and InstaPay verification, zero-drop offline QR check-ins with atomic anti-passback, IN/OUT workshop accreditation, exhibitor lead scoring, and encrypted Outbox workflows.'
+                    )}
+                  </p>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.22] text-slate-950 dark:text-white">
-                  {displayEventName}
-                </h1>
-
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                  {t(
-                    'منصة متكاملة للتذاكر الرقمية والمدفوعة، بوابات الدخول فائقة السرعة بدون انقطاع، تتبع ساعات الاعتماد، ومزامنة الأحداث آلياً — اختبر المنصة مباشرة هنا أو أطلق نسختك المستقلة في دقيقة.',
-                    'Commercial event operating system uniting 3D wallet ticketing, offline-resilient QR gates, workshop CME hours, exhibitor leads, and an encrypted Event Bus.'
-                  )}
-                </p>
-
-                {/* Date, Time, Venue Strip */}
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1.5 tabular font-semibold">
-                    <Calendar className="w-4 h-4" style={{ color: accent }} />
-                    {ev?.event_date || '2026-12-30'}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 tabular font-semibold">
-                    <Clock className="w-4 h-4 text-emerald-500" />
-                    <span dir="ltr" className="inline-block">
-                      {ev?.event_time || '09:30 AM'}
-                    </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold">
-                    <MapPin className="w-4 h-4 text-sky-500" />
-                    {ev?.venue || 'Cairo International Convention Center — Hall A'}
-                  </span>
-                </div>
-
-                {/* Live Countdown Strip */}
-                <div className="grid grid-cols-4 gap-2 max-w-md">
-                  {[
-                    [countdown.days, t('يوم', 'Days')],
-                    [countdown.hours, t('ساعة', 'Hours')],
-                    [countdown.mins, t('دقيقة', 'Mins')],
-                    [countdown.secs, t('ثانية', 'Secs')],
-                  ].map(([val, lbl]) => (
-                    <div
-                      key={String(lbl)}
-                      className="rounded-2xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] py-2.5 px-2 text-center shadow-xs"
-                    >
-                      <div className="text-xl sm:text-2xl font-extrabold font-mono tabular text-slate-950 dark:text-white">
-                        {String(val).padStart(2, '0')}
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{lbl}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {ev?.live_announcement && (
-                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs font-bold">
-                    {ev.live_announcement}
-                  </div>
-                )}
-
-                {/* Primary Dual CTAs */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    href={`/register${eventQs}`}
-                    className="h-12 px-6 rounded-2xl text-white font-bold text-sm inline-flex items-center gap-2 shadow-lg hover:opacity-95 transition"
-                    style={{ background: accent }}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span>
-                      {data?.waitlistActive
-                        ? t('انضم لقائمة الانتظار', 'Join Waitlist')
-                        : hasPaidTiers
-                          ? t('احجز تذكرتك الآن', 'Reserve Your Pass')
-                          : t('سجّل واحصل على تذكرتك', 'Get Free Pass')}
-                    </span>
-                  </Link>
+                {/* Primary CTAs */}
+                <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href="/signup"
-                    className="h-12 px-5 rounded-2xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-bold text-sm inline-flex items-center gap-2 hover:opacity-90 transition"
+                    className="h-11 px-5 rounded-xl text-white font-extrabold text-sm inline-flex items-center gap-2 shadow-xl transition hover:opacity-95"
+                    style={{ background: accent }}
                   >
                     <Rocket className="w-4 h-4" />
-                    <span>{t('أطلق منصتك في 60 ثانية', 'Launch Your Org (60s)')}</span>
+                    {t('أطلق منظمتك في 60 ثانية', 'Launch Your Org in 60s')}
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href={registerHref}
+                    className="h-11 px-4 rounded-xl bg-white text-slate-900 font-extrabold text-sm inline-flex items-center gap-2 hover:bg-slate-100 transition"
+                  >
+                    <Ticket className="w-4 h-4 text-rose-700" />
+                    {data.waitlistActive
+                      ? t('سجّل في قائمة الانتظار', 'Join Event Waitlist')
+                      : t('احجز تذكرة العرض الحي', 'Get Live Showcase Pass')}
+                  </Link>
+                  <Link
+                    href="/claim"
+                    className="h-11 px-4 rounded-xl bg-white/[0.08] border border-white/15 font-bold text-sm text-white inline-flex items-center gap-2 hover:bg-white/[0.14] transition"
+                  >
+                    <QrCode className="w-4 h-4 text-emerald-300" />
+                    {t('استلم التذكرة', 'Claim Pass')}
                   </Link>
                 </div>
 
-                {/* Quick Utility Links */}
-                <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-400 pt-1">
-                  <Link href={`/claim${eventQs}`} className="inline-flex items-center gap-1.5 hover:text-slate-950 dark:hover:text-white">
-                    <Ticket className="w-3.5 h-3.5 text-amber-500" />
-                    <span>{t('استلام التذكرة', 'Claim Ticket')}</span>
-                  </Link>
-                  <Link href={`/verify${eventQs}`} className="inline-flex items-center gap-1.5 hover:text-slate-950 dark:hover:text-white">
-                    <Award className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>{t('التحقق من شهادة', 'Verify Certificate')}</span>
-                  </Link>
-                  <Link href={`/live${eventQs}`} className="inline-flex items-center gap-1.5 hover:text-slate-950 dark:hover:text-white">
-                    <MessageSquarePlus className="w-3.5 h-3.5 text-sky-500" />
-                    <span>{t('أسئلة القاعة الحية', 'Live Q&A')}</span>
-                  </Link>
-                  {ev?.networking_enabled && (
-                    <Link href={`/network${eventQs}`} className="inline-flex items-center gap-1.5 hover:text-slate-950 dark:hover:text-white">
-                      <Users className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{t('دليل التشبيك', 'Networking')}</span>
-                    </Link>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+                {/* Featured Live Summit Card */}
+                <div className="rounded-3xl bg-[#0B1120]/90 backdrop-blur-md border border-white/15 p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-rose-300">{orgName}</p>
+                      <h2 className="text-base sm:text-lg font-extrabold text-white mt-0.5">{eventName}</h2>
+                    </div>
+                    <a
+                      href="#lifecycle-cinema"
+                      className="text-xs font-bold text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1"
+                    >
+                      {t('شاهد رحلة الحدث بالتمرير', 'Scroll Event Journey')}
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
 
-          <div className="lg:col-span-6">
-            <HeroInteractivePlayground
-              eventName={displayEventName}
-              eventDate={ev?.event_date || '2026-12-30'}
-              accent={accent}
-            />
+                  <div className="flex flex-wrap gap-2 text-xs text-slate-200">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 font-bold">
+                      <Calendar className="w-3.5 h-3.5 text-rose-400" />
+                      <span dir="ltr" className="tabular-nums">{eventDate} · {eventTime}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/10 font-bold">
+                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                      {venue}
+                    </span>
+                  </div>
+
+                  {/* Tabular-nums Live Countdown */}
+                  <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/10">
+                    {[
+                      { label: t('يوم', 'Days'), value: countdown.days },
+                      { label: t('ساعة', 'Hours'), value: countdown.hours },
+                      { label: t('دقيقة', 'Mins'), value: countdown.mins },
+                      { label: t('ثانية', 'Secs'), value: countdown.secs },
+                    ].map((cell) => (
+                      <div key={cell.label} className="rounded-xl bg-white/[0.04] border border-white/10 py-2 text-center">
+                        <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-white" dir="ltr">
+                          {String(cell.value).padStart(2, '0')}
+                        </div>
+                        <div className="text-[10px] font-bold text-slate-400">{cell.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Direct Role Portals Strip */}
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Link
+                    href="/verify"
+                    className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 font-bold text-slate-200 inline-flex items-center gap-1.5"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    {t('التحقق من الشهادات', 'Verify Credentials')}
+                  </Link>
+                  <Link
+                    href="/exhibitor"
+                    className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 font-bold text-slate-200 inline-flex items-center gap-1.5"
+                  >
+                    <Store className="w-3.5 h-3.5 text-amber-400" />
+                    {t('بوابة العارضين', 'Exhibitor Scanner')}
+                  </Link>
+                  <Link
+                    href="/network"
+                    className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 font-bold text-slate-200 inline-flex items-center gap-1.5"
+                  >
+                    <Network className="w-3.5 h-3.5 text-sky-400" />
+                    {t('دليل التشبيك', 'Networking Directory')}
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right: Interactive Sandbox + Live 3D WebGL Earth */}
+              <div className="lg:col-span-6 space-y-5">
+                <HeroInteractivePlayground eventName={eventName} eventDate={eventDate} accent={accent} />
+                <Globe3DCanvas accentColor={accent} />
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Asymmetric Visual Venue + Architecture Bento Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Editorial Stage Image Spotlight */}
-          <div className="lg:col-span-7 relative rounded-3xl overflow-hidden border border-slate-200/80 dark:border-white/[0.08] bg-[#0B0C12] min-h-[320px] flex flex-col justify-end group">
-            <Image
-              src="/images/hero-stage.jpg"
-              alt={displayEventName}
-              width={1280}
-              height={720}
-              priority
-              className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-[1.02] transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#090A0F] via-[#090A0F]/45 to-transparent" />
-            <div className="relative p-6 sm:p-8 text-white space-y-2.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold">
-                <Radio className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{t('تجهيز القاعات والترحيب الحي', 'Live Stage Projection & Multi-Hall Routing')}</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold">
-                {t('تشغيل متكامل للبوابات، الورش، وشاشة القاعة لحظياً', 'Orchestrate Doors, Workshops & Live Stage Telemetry')}
+        {/* SECTION 2: End-to-End Scroll-Driven Lifecycle Cinema */}
+        <LifecycleScrollytelling accentColor={accent} />
+
+        {/* SECTION 3: Architectural Differentiators */}
+        <CompetitiveEdgeSection accentColor={accent} />
+
+        {/* SECTION 4: Expressive Editorial Speakers Showcase */}
+        {data.speakers.length > 0 ? (
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                {t('المتحدثون والخبراء المشاركون', 'Keynote Speakers & Architects')}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-                {t(
-                  'مزامنة فورية عبر Supabase Realtime بين 6+ بوابات، تسجيل حضور وخروج الورش لحساب ساعات الاعتماد، وبث ترحيب الضيوف على الشاشة الرئيسية.',
-                  'Zero-latency Realtime sync across multiple check-in gates, IN/OUT workshop hours for CME credits, and live keynote Q&A projection.'
-                )}
-              </p>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Link
-                  href={`/gate${eventQs}`}
-                  className="h-9 px-4 rounded-xl bg-white text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90"
+              <Link href="/live" className="text-xs font-extrabold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
+                {t('اطرح سؤالك للمتحدثين الآن', 'Submit Live Audience Questions')}
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-5">
+              {data.speakers.map((sp, idx) => (
+                <article
+                  key={sp.id}
+                  className="rounded-3xl overflow-hidden bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] shadow-sm flex flex-col"
                 >
-                  <QrCode className="w-3.5 h-3.5" />
-                  <span>{t('جرب بوابة الماسح', 'Open Gate Scanner')}</span>
-                </Link>
-                <Link
-                  href={`/projector${eventQs}`}
-                  className="h-9 px-4 rounded-xl bg-white/10 border border-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-white/15"
-                >
-                  <span>{t('شاشة البروجكتور', 'Stage Wall')}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
+                  <div className="relative h-64 overflow-hidden bg-slate-900">
+                    <img
+                      src={resolveSpeakerPhoto(sp.photo_url, idx)}
+                      alt={sp.full_name}
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-transparent to-transparent" />
+                    <div className="absolute bottom-3 inset-x-4 flex items-end justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-extrabold text-white">{sp.full_name}</h3>
+                        <p className="text-xs text-slate-300">
+                          {[sp.title, sp.organization_name].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      {sp.linkedin_url ? (
+                        <a
+                          href={sp.linkedin_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={sp.full_name}
+                          className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0"
+                        >
+                          <Linkedin className="w-4 h-4" />
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                  {sp.bio ? (
+                    <div className="p-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed flex-1">
+                      {sp.bio}
+                    </div>
+                  ) : null}
+                </article>
+              ))}
             </div>
-          </div>
+          </section>
+        ) : null}
 
-          {/* Right Bento Stack */}
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                <WifiOff className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-extrabold text-sm">{t('بوابة تعمل بدون إنترنت', 'Offline-First QR Gates')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {t(
-                    'حفظ المسحات داخل IndexedDB ومزامنتها آلياً فور عودة الشبكة مع منع التزوير عبر HMAC-SHA256.',
-                    'IndexedDB local queue syncs automatically when connectivity returns with atomic anti-passback.'
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400">
-                <Workflow className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-extrabold text-sm">{t('موصلات وأتمتة مشفرة', 'Event Bus & Connectors')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {t(
-                    'ربط فوري مع Telegram وNotion وGoogle Sheets وSlack مع Dead-Letter Queue ومفاتيح AES-256-GCM.',
-                    'Route domain events to Telegram, Notion, Google Sheets, and signed webhooks with DLQ replay.'
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-extrabold text-sm">{t('شهادات وساعات اعتماد LinkedIn', 'Verifiable CME Credentials')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {t(
-                    'حساب ساعات حضور الورش تلقائياً وإصدار شهادات PNG ببصمة SHA-256 وإضافتها مباشرة لملف LinkedIn.',
-                    'Track session hours automatically and issue high-res SHA-256 certificates verified via QR.'
-                  )}
-                </p>
-              </div>
+        {/* SECTION 5: Paid Ticket Tiers & Checkout */}
+        {data.tiers.length > 0 ? (
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                {t('فئات التذاكر والتسجيل المباشر', 'Ticket Tiers & Instant Checkout')}
+              </h2>
+              <span className="text-xs text-slate-500">
+                {t('دعم أكواد الخصم + رفع إيصال InstaPay / Vodafone Cash', 'Promo codes + instant InstaPay / Vodafone Cash proof review')}
+              </span>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between gap-4">
-              <div className="w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-extrabold text-sm">{t('تذاكر مدفوعة وبوابة عارضين', 'Commerce & Exhibitor Leads')}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {t(
-                    'فئات تذاكر، أكواد خصم، مراجعة إيصالات InstaPay، وماسح الرعاة Capture Leads بتصدير CSV.',
-                    'Ticket tiers, promo codes, InstaPay receipt review, plus mobile lead scanner for sponsors.'
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Ticket Tiers Showcase */}
-        {tiers.length > 0 && (
-          <section className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
-                  <Ticket className="w-5 h-5" style={{ color: accent }} />
-                  <span>{t('فئات التذاكر والباقات', 'Passes & Ticket Tiers')}</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  {t('يدعم التسجيل الفوري المجاني والباقات المدفوعة مع أكواد الخصم.', 'Instant pass issuance with optional promo codes and digital receipts.')}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {tiers.map((tier, idx) => {
-                const remaining = Math.max(0, tier.quota - tier.sold_count);
-                const priceLabel =
-                  tier.price_cents === 0
-                    ? t('مجاناً', 'Free')
-                    : `${(tier.price_cents / 100).toLocaleString()} ${tier.currency}`;
-                const featured = idx === 1 || tiers.length === 1;
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {data.tiers.map((tier, idx) => {
+                const remaining = Math.max(0, Number(tier.quota || 0) - Number(tier.sold_count || 0));
+                const featured = idx === 1;
                 return (
                   <div
                     key={tier.id}
-                    className={`p-6 rounded-3xl border flex flex-col justify-between gap-5 transition ${
+                    className={`rounded-3xl p-5 flex flex-col justify-between gap-4 border ${
                       featured
-                        ? 'bg-[#0D0F17] text-white border-white/[0.14] shadow-xl'
-                        : 'bg-white dark:bg-[#11131B] border-slate-200/80 dark:border-white/[0.08]'
+                        ? 'bg-[#0B1120] text-white border-[#0B1120] dark:border-rose-500/40 shadow-xl'
+                        : 'bg-white dark:bg-[#0B1120] text-slate-900 dark:text-white border-slate-200/80 dark:border-white/[0.08] shadow-sm'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-extrabold text-base">{tier.name}</span>
-                        <span className="font-extrabold text-base font-mono tabular" style={{ color: featured ? '#FB7185' : accent }}>
-                          {priceLabel}
+                        <span
+                          className={`text-xs font-mono font-bold tabular-nums ${
+                            featured ? 'text-rose-300' : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                        >
+                          {remaining} {t('متبقي', 'left')}
                         </span>
                       </div>
-                      {tier.description && (
+                      <div className="text-2xl font-black tabular-nums" dir="ltr">
+                        {formatMoney(tier.price_cents, tier.currency || 'EGP', lang)}
+                      </div>
+                      {tier.description ? (
                         <p className={`text-xs leading-relaxed ${featured ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                           {tier.description}
                         </p>
-                      )}
+                      ) : null}
                     </div>
-                    <div
-                      className={`flex items-center justify-between pt-4 border-t text-xs ${
-                        featured ? 'border-white/[0.1]' : 'border-slate-200/80 dark:border-white/[0.08]'
-                      }`}
+                    <Link
+                      href={`${registerHref}${registerHref.includes('?') ? '&' : '?'}tier=${encodeURIComponent(tier.id)}`}
+                      className="h-10 rounded-xl font-extrabold text-xs text-white flex items-center justify-center gap-1.5 transition hover:opacity-90"
+                      style={{ background: accent }}
                     >
-                      <span className={`font-mono tabular ${featured ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {t('المقاعد المتبقية:', 'Seats left:')} {remaining}
-                      </span>
-                      <Link
-                        href={`/register${eventQs}${eventQs ? '&' : '?'}tier=${encodeURIComponent(tier.id)}`}
-                        className="px-4 py-2 rounded-xl text-white font-bold hover:opacity-90 transition"
-                        style={{ background: accent }}
-                      >
-                        {t('احجز الآن', 'Select Pass')}
-                      </Link>
-                    </div>
+                      <Ticket className="w-3.5 h-3.5" />
+                      {t('احجز هذه الفئة', 'Select Pass')}
+                    </Link>
                   </div>
                 );
               })}
             </div>
           </section>
-        )}
+        ) : null}
 
-        {/* Featured Speakers with Studio Portraits */}
-        {(data?.speakers?.length || 0) > 0 && (
-          <section className="space-y-5">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
-              <Mic className="w-5 h-5" style={{ color: accent }} />
-              <span>{t('المتحدثون وقيادات الصناعة', 'Keynote Speakers & Architects')}</span>
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {data!.speakers.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="p-5 rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] space-y-4"
-                >
-                  <div className="flex items-center gap-3.5">
-                    {sp.photo_url ? (
-                      <img
-                        src={sp.photo_url}
-                        alt={sp.full_name}
-                        width={64}
-                        height={64}
-                        className="w-16 h-16 rounded-2xl object-cover border border-slate-200/80 dark:border-white/[0.1] shrink-0"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-[#0D0F17] text-white font-extrabold flex items-center justify-center shrink-0">
-                        {sp.full_name.slice(0, 2)}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="font-extrabold text-sm text-slate-950 dark:text-white truncate">{sp.full_name}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {[sp.title, sp.organization_name].filter(Boolean).join(' • ')}
-                      </div>
-                    </div>
-                  </div>
-                  {sp.bio && <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">{sp.bio}</p>}
-                  {sp.linkedin_url && (
-                    <a
-                      href={sp.linkedin_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-bold text-[#0A66C2] inline-flex items-center gap-1 hover:underline"
-                    >
-                      <span>LinkedIn</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                </div>
-              ))}
+        {/* SECTION 6: Agenda + Sponsors */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                {t('جدول الجلسات والورش (IN/OUT Accreditation)', 'Live Agenda & Workshop Tracks')}
+              </h2>
+              <Link href="/live" className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                {t('قاعة الأسئلة', 'Live Q&A')}
+              </Link>
             </div>
-          </section>
-        )}
-
-        {/* Agenda + Sponsors */}
-        {(data?.agenda?.length || 0) > 0 && (
-          <section className="rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] p-6 sm:p-8 space-y-5">
-            <h2 className="text-xl font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
-              <Clock className="w-5 h-5" style={{ color: accent }} />
-              <span>{t('البرنامج الزمني والورش', 'Live Stage Agenda & Workshops')}</span>
-            </h2>
             <div className="space-y-3">
-              {data!.agenda.map((slot) => (
+              {data.agenda.map((item) => (
                 <div
-                  key={slot.id}
-                  className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
-                    slot.live_status === 'live'
-                      ? 'bg-emerald-500/[0.08] border-emerald-500/40'
-                      : 'bg-slate-50/80 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.08]'
-                  }`}
+                  key={item.id}
+                  className="p-3.5 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-[#131C31]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span dir="ltr" className="px-2.5 py-0.5 rounded-lg bg-[#0D0F17] text-white text-xs font-mono font-bold tabular">
-                        {slot.start_time} - {slot.end_time}
+                      <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-300 tabular-nums" dir="ltr">
+                        {item.start_time} – {item.end_time}
                       </span>
-                      {slot.live_status === 'live' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">
+                      {item.live_status === 'live' ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 inline-flex items-center gap-1">
                           <Radio className="w-3 h-3 animate-pulse" />
-                          {t('الآن على المسرح', 'Live on Stage')}
+                          {t('الآن على المسرح', 'Live Now')}
                         </span>
-                      )}
-                      <span className="font-extrabold text-sm text-slate-950 dark:text-white">{slot.title}</span>
+                      ) : null}
                     </div>
-                    {(slot.speakers?.full_name || slot.hall) && (
+                    <div className="font-extrabold text-sm text-slate-900 dark:text-white">{item.title}</div>
+                    {item.speakers?.full_name ? (
                       <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {[slot.speakers?.full_name, slot.hall].filter(Boolean).join(' • ')}
+                        {item.speakers.full_name} {item.hall ? `· ${item.hall}` : ''}
                       </div>
-                    )}
+                    ) : null}
                   </div>
+                  <Award className="w-4 h-4 text-slate-400 shrink-0 hidden sm:block" />
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          </div>
 
-        {(data?.sponsors?.length || 0) > 0 && (
-          <section className="rounded-3xl bg-white dark:bg-[#11131B] border border-slate-200/80 dark:border-white/[0.08] p-6 space-y-4">
-            <h2 className="text-xs font-extrabold uppercase text-slate-500 dark:text-slate-400">
-              {t('الشركاء ورعاة المؤتمر', 'Ecosystem Partners & Sponsors')}
-            </h2>
-            <div className="flex flex-wrap items-center gap-3">
-              {data!.sponsors.map((sn) => (
-                <div
-                  key={sn.id}
-                  className="px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] flex items-center gap-2.5 text-xs font-bold"
+          <div className="lg:col-span-5 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black text-slate-900 dark:text-white">
+                {t('الرعاة وشركاء التقنية', 'Exhibitors & Technology Partners')}
+              </h2>
+              <Link href="/exhibitor" className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                {t('بوابة العارضين', 'Exhibitor App')}
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {data.sponsors.map((sp) => (
+                <a
+                  key={sp.id}
+                  href={sp.website_url || '#'}
+                  target={sp.website_url ? '_blank' : undefined}
+                  rel="noreferrer"
+                  className="p-4 rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-[#131C31]/70 flex items-center justify-between gap-3 hover:border-slate-300 dark:hover:border-white/25 transition"
                 >
-                  {sn.logo_url && <img src={sn.logo_url} alt={sn.name} className="h-6 w-6 object-contain rounded" />}
-                  <span>{sn.name}</span>
-                  <span dir="ltr" className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 font-mono">
-                    {sn.tier}
-                  </span>
-                </div>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0">
+                      <Building2 className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{sp.name}</div>
+                      <div className="text-[10px] font-mono uppercase text-slate-500">{sp.tier}</div>
+                    </div>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </a>
               ))}
             </div>
-          </section>
-        )}
-      </main>
+          </div>
+        </section>
 
-      <footer className="border-t border-slate-200/80 dark:border-white/[0.08] py-6 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <span>{org?.name || 'GateOS'} • {t('منصة GateOS السحابية لإدارة الفعاليات والتذاكر', 'GateOS Cloud Event Operating System')}</span>
-          <Link href="/signup" className="inline-flex items-center gap-1.5 font-bold hover:underline" style={{ color: accent }}>
-            <Building2 className="w-3.5 h-3.5" />
-            <span>{t('أنشئ مساحة منظمتك الآن', 'Launch Your Organization Workspace')}</span>
-          </Link>
-        </div>
-      </footer>
-    </div>
+        {/* SECTION 7: Clean Multi-Tenant Footer */}
+        <footer className="bg-[#0B1120] text-white border-t border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 font-black text-base">
+                <span className="w-7 h-7 rounded-lg text-white text-xs flex items-center justify-center" style={{ background: accent }}>
+                  GO
+                </span>
+                <span>GateOS</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                {t(
+                  'منصة متعددة المنظمات لإدارة التذاكر، البوابات الـ Offline، العارضين، والشهادات الموثقة.',
+                  'White-label Multi-Tenant Event OS for Paid Ticketing, Offline Gates, Exhibitors & Audited Credentials.'
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs font-bold">
+              <Link href="/signup" className="px-4 py-2 rounded-xl text-white" style={{ background: accent }}>
+                {t('أنشئ مساحة منظمتك', 'Create Org Workspace')}
+              </Link>
+              <Link href="/gate" className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15">
+                {t('شاشة البوابة', 'Gate Console')}
+              </Link>
+              <Link href="/projector" className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15">
+                {t('شاشة البروجكتور', 'Live Projector')}
+              </Link>
+              <Link href="/login" className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15">
+                {t('دخول الفريق', 'Team Login')}
+              </Link>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </SmoothScrollProvider>
   );
 }
