@@ -118,7 +118,7 @@ export function HeroInteractivePlayground({
   ];
 
   return (
-    <div className="w-full max-w-full rounded-3xl bg-[#0D0F17] text-white border border-white/[0.1] shadow-2xl overflow-hidden">
+    <div className="w-full max-w-full rounded-2xl bg-[#090B10]/95 backdrop-blur-xl text-white border border-white/[0.1] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)] overflow-hidden">
       {/* Studio Top Bar */}
       <div className="px-3 sm:px-4 py-3 border-b border-white/[0.08] bg-white/[0.02] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -223,7 +223,7 @@ export function HeroInteractivePlayground({
 
                   {/* Crisp Geometric QR Emblem */}
                   <div className="p-2 rounded-xl bg-white text-slate-950 border border-slate-200 shrink-0 shadow-sm">
-                    <QrCode className="w-12 h-12 text-[#0B1120]" />
+                    <QrCode className="w-12 h-12 text-[#090B10]" />
                   </div>
                 </div>
 

@@ -7,20 +7,21 @@ const config: Config = {
     extend: {
       colors: {
         obsidian: {
-          950: '#070A12',
-          900: '#0B1120',
-          850: '#0F172A',
-          800: '#131C31',
-          700: '#1E293B',
+          950: '#050507',
+          900: '#090B10',
+          850: '#0D1017',
+          800: '#11141D',
+          700: '#1A1F2E',
         },
         brand: {
-          600: '#BE123C',
-          700: '#9F1239',
+          500: '#6366F1',
+          600: '#4F46E5',
+          700: '#4338CA',
         },
       },
       boxShadow: {
-        'studio-light': '0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08)',
-        'studio-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.65)',
+        'studio-light': '0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -14px rgba(9, 9, 11, 0.08)',
+        'studio-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 18px 40px -16px rgba(0, 0, 0, 0.78)',
       },
       fontFamily: {
         sans: ['var(--font-arabic)', 'var(--font-latin)', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],

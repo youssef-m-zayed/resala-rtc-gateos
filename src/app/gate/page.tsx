@@ -593,7 +593,7 @@ export default function CloudGatePage() {
 
   if (checkingAuth) {
     return (
-      <main className="min-h-screen bg-[#0B1120] text-white flex items-center justify-center p-6">
+      <main className="min-h-screen bg-[#090B10] text-white flex items-center justify-center p-6">
         <div className="w-full max-w-md h-64 rounded-2xl bg-white/5 border border-white/10 animate-pulse" />
       </main>
     );
@@ -601,11 +601,11 @@ export default function CloudGatePage() {
 
   if (!unlocked) {
     return (
-      <main className="min-h-screen bg-[#0B1120] text-white flex items-center justify-center p-5">
+      <main className="min-h-screen bg-[#090B10] text-white flex items-center justify-center p-5">
         <div className="max-w-md w-full bg-white/[0.05] border border-white/10 rounded-2xl p-6 space-y-5 shadow-xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#BE123C] text-white font-extrabold text-sm flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#4F46E5] text-white font-extrabold text-sm flex items-center justify-center">
                 GATE
               </div>
               <div>
@@ -623,7 +623,7 @@ export default function CloudGatePage() {
               <select
                 value={gateName}
                 onChange={(e) => setGateName(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl bg-[#131C31] border border-white/15 text-sm font-semibold text-white"
+                className="w-full h-11 px-3 rounded-xl bg-[#11141D] border border-white/15 text-sm font-semibold text-white"
               >
                 <option value="البوابة الرئيسية">البوابة الرئيسية (Main Gate)</option>
                 <option value="بوابة VIP">بوابة VIP (VIP Gate)</option>
@@ -653,7 +653,7 @@ export default function CloudGatePage() {
             <button
               type="submit"
               disabled={unlocking}
-              className="w-full h-11 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-sm font-bold transition disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-bold transition disabled:opacity-60"
             >
               {unlocking ? t('جاري التحقق...', 'Unlocking...') : t('فتح الماسح الضوئي الآن', 'Unlock Gate Scanner')}
             </button>
@@ -668,15 +668,15 @@ export default function CloudGatePage() {
     );
   }
 
-  const accent = eventMeta?.accent_color || '#BE123C';
+  const accent = eventMeta?.accent_color || '#4F46E5';
   const categories = eventMeta?.categories?.length
     ? eventMeta.categories
     : ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP'];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0B1120] text-white">
+    <div className="min-h-screen flex flex-col bg-[#090B10] text-white">
       {/* Gate Top Header */}
-      <header className="h-16 px-4 sm:px-6 border-b border-white/10 bg-[#070A12] flex items-center justify-between gap-3 sticky top-0 z-30">
+      <header className="h-16 px-4 sm:px-6 border-b border-white/10 bg-[#050507] flex items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           {eventMeta?.logo_url ? (
             <img src={eventMeta.logo_url} alt={eventMeta.name} width={36} height={36} className="w-9 h-9 rounded-lg bg-white p-0.5 object-cover" />
@@ -696,7 +696,7 @@ export default function CloudGatePage() {
             aria-label="Gate selector"
             value={gateName}
             onChange={(e) => setGateName(e.target.value)}
-            className="h-9 px-2.5 rounded-lg bg-[#131C31] border border-white/15 text-xs font-bold text-white"
+            className="h-9 px-2.5 rounded-lg bg-[#11141D] border border-white/15 text-xs font-bold text-white"
           >
             <option value="البوابة الرئيسية">البوابة الرئيسية</option>
             <option value="بوابة VIP">بوابة VIP</option>
@@ -767,7 +767,7 @@ export default function CloudGatePage() {
                   type="button"
                   onClick={() => setScanMode('main')}
                   className={`h-8 px-2.5 rounded-lg text-[11px] font-bold ${
-                    scanMode === 'main' ? 'bg-[#BE123C] text-white' : 'bg-white/10 text-slate-300'
+                    scanMode === 'main' ? 'bg-[#4F46E5] text-white' : 'bg-white/10 text-slate-300'
                   }`}
                 >
                   {t('البوابة الرئيسية', 'Main Gate')}
@@ -828,7 +828,7 @@ export default function CloudGatePage() {
                   <select
                     value={selectedSessionId}
                     onChange={(e) => setSelectedSessionId(e.target.value)}
-                    className="sm:col-span-2 h-10 px-3 rounded-xl bg-[#131C31] border border-white/15 text-white font-bold"
+                    className="sm:col-span-2 h-10 px-3 rounded-xl bg-[#11141D] border border-white/15 text-white font-bold"
                   >
                     {sessionsList.length === 0 ? (
                       <option value="">{t('لا توجد جلسات في الأجندة بعد', 'No agenda sessions yet')}</option>
@@ -1122,7 +1122,7 @@ export default function CloudGatePage() {
                 <select
                   value={walkCategory}
                   onChange={(e) => setWalkCategory(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-[#131C31] border border-white/15 text-sm text-white"
+                  className="w-full h-11 px-3 rounded-xl bg-[#11141D] border border-white/15 text-sm text-white"
                 >
                   {categories.map((c) => (
                     <option key={c} value={c}>{c}</option>

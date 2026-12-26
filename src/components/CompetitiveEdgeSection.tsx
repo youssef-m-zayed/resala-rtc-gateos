@@ -68,7 +68,7 @@ const CAPABILITIES: CapabilityRow[] = [
   },
 ];
 
-export function CompetitiveEdgeSection({ accentColor = '#BE123C' }: { accentColor?: string }) {
+export function CompetitiveEdgeSection({ accentColor = '#4F46E5' }: { accentColor?: string }) {
   const { lang, t } = usePreferences();
   const [selectedId, setSelectedId] = useState<string>(CAPABILITIES[0].id);
   const current = CAPABILITIES.find((c) => c.id === selectedId) || CAPABILITIES[0];
@@ -109,8 +109,8 @@ export function CompetitiveEdgeSection({ accentColor = '#BE123C' }: { accentColo
                 onClick={() => setSelectedId(cap.id)}
                 className={`w-full text-start p-4 rounded-2xl border transition flex items-center justify-between gap-3 ${
                   active
-                    ? 'bg-[#0B1120] text-white border-[#0B1120] dark:border-rose-500/40 shadow-lg'
-                    : 'bg-white dark:bg-[#0B1120] text-slate-900 dark:text-white border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
+                    ? 'bg-[#090B10] text-white border-[#090B10] dark:border-rose-500/40 shadow-lg'
+                    : 'bg-white dark:bg-[#090B10] text-slate-900 dark:text-white border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -140,7 +140,7 @@ export function CompetitiveEdgeSection({ accentColor = '#BE123C' }: { accentColo
         </div>
 
         <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
-          <div className="rounded-3xl bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] p-5 space-y-4">
+          <div className="rounded-3xl bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-rose-600 dark:text-rose-400">
                 {t('أدوات التسجيل والـ QR التقليدية', 'Generic Forms & Basic Scanners')}
@@ -157,7 +157,7 @@ export function CompetitiveEdgeSection({ accentColor = '#BE123C' }: { accentColo
             </div>
           </div>
 
-          <div className="rounded-3xl bg-[#0B1120] text-white border border-emerald-500/35 p-5 space-y-4 shadow-xl">
+          <div className="rounded-3xl bg-[#090B10] text-white border border-emerald-500/35 p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold text-emerald-300">
                 {t('هندسة GateOS الإنتاجية', 'GateOS Production Architecture')}

@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     const accentColor =
       typeof body.accentColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(body.accentColor)
         ? body.accentColor
-        : '#BE123C';
+        : '#4F46E5';
 
     if (orgName.length < 2) {
       return NextResponse.json({ error: 'أدخل اسم المنظمة أو الشركة (حرفين على الأقل)' }, { status: 400 });

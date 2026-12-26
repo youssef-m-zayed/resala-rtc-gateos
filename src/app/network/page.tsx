@@ -86,14 +86,14 @@ export default function NetworkingDirectoryPage() {
     }
   }
 
-  const accent = eventMeta?.accent_color || '#BE123C';
+  const accent = eventMeta?.accent_color || '#4F46E5';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
       <PortalHeader eventName={eventMeta?.name || orgName} accentColor={accent} logoUrl={eventMeta?.logo_url} />
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 space-y-2">
+        <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 space-y-2">
           <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
             <Users className="w-4 h-4" />
             <span>{t('دليل التشبيك والتعارف الآمن بين المشاركين', 'Opt-In Event Networking Directory')}</span>
@@ -113,7 +113,7 @@ export default function NetworkingDirectoryPage() {
           </div>
         )}
 
-        <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3 text-xs">
+        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3 text-xs">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-slate-400 absolute top-3 start-3" />
             <input
@@ -126,7 +126,7 @@ export default function NetworkingDirectoryPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+            className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
           >
             <option value="">{t('جميع الفئات', 'All Categories')}</option>
             {(eventMeta?.categories || []).map((c) => (
@@ -142,16 +142,16 @@ export default function NetworkingDirectoryPage() {
             ))}
           </div>
         ) : attendees.length === 0 ? (
-          <div className="p-10 rounded-2xl bg-white dark:bg-[#0B1120] border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-500 space-y-2">
+          <div className="p-10 rounded-2xl bg-white dark:bg-[#090B10] border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-500 space-y-2">
             <div>{t('لا يوجد مشاركون مفعلون لدليل التشبيك حالياً.', 'No attendees opted into networking yet.')}</div>
-            <Link href="/register" className="inline-block font-bold text-[#BE123C] underline">
+            <Link href="/register" className="inline-block font-bold text-[#4F46E5] underline">
               {t('سجّل وفعّل ظهورك في الدليل', 'Register & opt in')}
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {attendees.map((p) => (
-              <div key={p.id} className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4 text-xs">
+              <div key={p.id} className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4 text-xs">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
                     <div className="w-11 h-11 rounded-xl text-white font-extrabold flex items-center justify-center shrink-0" style={{ background: accent }}>
@@ -183,7 +183,7 @@ export default function NetworkingDirectoryPage() {
                 <button
                   type="button"
                   onClick={() => setTargetPerson(p)}
-                  className="h-9 px-3 rounded-xl bg-[#0B1120] dark:bg-white/10 text-white font-bold inline-flex items-center justify-center gap-1.5"
+                  className="h-9 px-3 rounded-xl bg-[#090B10] dark:bg-white/10 text-white font-bold inline-flex items-center justify-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{t('طلب تواصل', 'Connect')}</span>
@@ -196,7 +196,7 @@ export default function NetworkingDirectoryPage() {
 
       {targetPerson && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <form onSubmit={sendConnectRequest} className="bg-white dark:bg-[#0B1120] rounded-2xl max-w-md w-full p-6 space-y-3 border border-slate-200 dark:border-white/10 text-xs shadow-2xl">
+          <form onSubmit={sendConnectRequest} className="bg-white dark:bg-[#090B10] rounded-2xl max-w-md w-full p-6 space-y-3 border border-slate-200 dark:border-white/10 text-xs shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm">
                 {t('إرسال طلب تواصل إلى', 'Send Connect Request to')} {targetPerson.full_name}

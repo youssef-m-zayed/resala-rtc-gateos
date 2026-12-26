@@ -289,11 +289,11 @@ export function CommandEngineModal({
             exit={{ opacity: 0, scale: 0.98, y: -4 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#0B1120] border border-slate-200/90 dark:border-white/[0.1] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl"
+            className="bg-white dark:bg-[#090B10] border border-slate-200/90 dark:border-white/[0.1] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl"
           >
             {/* Search & Command Input */}
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08]">
-              <Command className="w-4 h-4 text-[#BE123C] shrink-0" />
+              <Command className="w-4 h-4 text-[#4F46E5] shrink-0" />
               <input
                 autoFocus
                 value={query}
@@ -357,7 +357,7 @@ export function CommandEngineModal({
                         <div
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
                             active
-                              ? 'bg-[#BE123C] text-white border-[#BE123C]'
+                              ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
                               : 'bg-slate-50 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-white/[0.08]'
                           }`}
                         >

@@ -220,7 +220,7 @@ export default function AdminConsolePage() {
   const ev = data?.event || null;
   const allEvents = data?.events || [];
   const stats = data?.stats || null;
-  const accent = ev?.accent_color || '#BE123C';
+  const accent = ev?.accent_color || '#4F46E5';
   const pct = ev?.capacity && stats ? Math.min(100, Math.round((stats.checkedInCount / ev.capacity) * 100)) : 0;
 
   const pendingTicketsBadge = useMemo(
@@ -288,9 +288,9 @@ export default function AdminConsolePage() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8FB] dark:bg-[#070A12]">
+    <div className="min-h-screen flex bg-[#FAFAFC] dark:bg-[#050507]">
       {/* Obsidian Executive Sidebar */}
-      <aside className="w-64 shrink-0 bg-[#0B1120] text-slate-300 border-e border-white/[0.08] hidden md:flex flex-col justify-between sticky top-0 h-screen">
+      <aside className="w-64 shrink-0 bg-[#090B10] text-slate-300 border-e border-white/[0.08] hidden md:flex flex-col justify-between sticky top-0 h-screen">
         <div className="flex flex-col min-h-0 flex-1">
           <div className="px-5 py-4 border-b border-white/10 flex items-center gap-3">
             {ev?.logo_url ? (
@@ -327,7 +327,7 @@ export default function AdminConsolePage() {
               type="button"
               onClick={() => setNewEventOpen(true)}
               title={t('إنشاء فعالية جديدة', 'New Event')}
-              className="h-9 w-9 shrink-0 rounded-lg bg-[#BE123C] hover:bg-[#9F123C] text-white flex items-center justify-center"
+              className="h-9 w-9 shrink-0 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white flex items-center justify-center"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -417,7 +417,7 @@ export default function AdminConsolePage() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="h-14 bg-white/95 dark:bg-[#090B10]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
               {ev?.name || t('لوحة التحكم السحابية', 'GateOS Admin Console')}
@@ -467,14 +467,14 @@ export default function AdminConsolePage() {
         </header>
 
         {/* Mobile Tab Strip */}
-        <div className="md:hidden flex gap-1 p-2 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10 overflow-x-auto">
+        <div className="md:hidden flex gap-1 p-2 bg-white dark:bg-[#090B10] border-b border-slate-200 dark:border-white/10 overflow-x-auto">
           {navItems.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => setActiveTab(item.key)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
-                activeTab === item.key ? 'bg-[#0B1120] dark:bg-[#BE123C] text-white' : 'text-slate-600 dark:text-slate-300'
+                activeTab === item.key ? 'bg-[#090B10] dark:bg-[#4F46E5] text-white' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
               {item.label}
@@ -582,7 +582,7 @@ export default function AdminConsolePage() {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateEvent}
-            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base">{t('إنشاء فعالية جديدة في الفرع', 'Create New Event')}</h3>
@@ -626,7 +626,7 @@ export default function AdminConsolePage() {
               <button type="button" onClick={() => setNewEventOpen(false)} className="h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">
                 {t('إلغاء', 'Cancel')}
               </button>
-              <button type="submit" disabled={creatingEvent} className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold">
+              <button type="submit" disabled={creatingEvent} className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold">
                 {creatingEvent ? '...' : t('إنشاء وتفعيل', 'Create Event')}
               </button>
             </div>

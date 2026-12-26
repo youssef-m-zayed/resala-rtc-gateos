@@ -358,7 +358,7 @@ export function AttendeesCrmTab({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm space-y-3">
+      <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute top-3 start-3" />
@@ -381,7 +381,7 @@ export function AttendeesCrmTab({
                 setAddError('');
                 setAddCategory(event?.categories?.[0] || 'طالب جامعي');
               }}
-              className="h-10 px-4 rounded-xl bg-[#0B1120] dark:bg-white/15 hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5"
+              className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-white/15 hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5"
             >
               <UserPlus className="w-4 h-4" />
               <span>{t('إضافة مشارك', 'Add Attendee')}</span>
@@ -392,7 +392,7 @@ export function AttendeesCrmTab({
                 setImportOpen(true);
                 setImportMsg('');
               }}
-              className="h-10 px-4 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-xs font-bold flex items-center gap-1.5"
+              className="h-10 px-4 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold flex items-center gap-1.5"
             >
               <Upload className="w-4 h-4" />
               <span>{t('استيراد CSV', 'Import CSV')}</span>
@@ -420,7 +420,7 @@ export function AttendeesCrmTab({
               }}
               className={`h-8 px-3 rounded-lg text-xs font-bold transition tabular ${
                 filter === k
-                  ? 'bg-[#0B1120] dark:bg-[#BE123C] text-white'
+                  ? 'bg-[#090B10] dark:bg-[#4F46E5] text-white'
                   : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
               }`}
             >
@@ -432,7 +432,7 @@ export function AttendeesCrmTab({
 
       {/* Floating Bulk Selection Bar */}
       {selectedIds.size > 0 && (
-        <div className="rounded-2xl bg-[#0B1120] text-white p-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[#090B10] text-white p-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs font-extrabold tabular">
             {t(`تم تحديد ${selectedIds.size} مشارك`, `${selectedIds.size} attendee(s) selected`)}
             {bulkNotice && <span className="ms-3 text-emerald-400 font-normal">{bulkNotice}</span>}
@@ -442,7 +442,7 @@ export function AttendeesCrmTab({
               <button
                 type="button"
                 onClick={() => onBulkDispatchIds(Array.from(selectedIds))}
-                className="h-8 px-3 rounded-lg bg-[#BE123C] text-white font-bold flex items-center gap-1"
+                className="h-8 px-3 rounded-lg bg-[#4F46E5] text-white font-bold flex items-center gap-1"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>{t('إرسال بريد جماعي للمحددين', 'Bulk Email Selected')}</span>
@@ -503,7 +503,7 @@ export function AttendeesCrmTab({
       )}
 
       {/* CRM Table */}
-      <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span className="font-bold">
             {t('عرض', 'Showing')} <span className="font-mono text-slate-900 dark:text-white tabular">{paged.length}</span>{' '}
@@ -528,9 +528,9 @@ export function AttendeesCrmTab({
                       type="button"
                       onClick={toggleSelectAllPage}
                       aria-label="Select all on page"
-                      className="text-slate-500 hover:text-[#BE123C]"
+                      className="text-slate-500 hover:text-[#4F46E5]"
                     >
-                      {allPageSelected ? <CheckSquare className="w-4 h-4 text-[#BE123C]" /> : <Square className="w-4 h-4" />}
+                      {allPageSelected ? <CheckSquare className="w-4 h-4 text-[#4F46E5]" /> : <Square className="w-4 h-4" />}
                     </button>
                   </th>
                   <th className="py-3 px-4 font-bold text-start">{t('الكود والمصدر', 'Code & Source')}</th>
@@ -556,9 +556,9 @@ export function AttendeesCrmTab({
                           type="button"
                           onClick={() => toggleRow(att.id)}
                           aria-label={`Select ${att.full_name}`}
-                          className="text-slate-400 hover:text-[#BE123C]"
+                          className="text-slate-400 hover:text-[#4F46E5]"
                         >
-                          {isChecked ? <CheckSquare className="w-4 h-4 text-[#BE123C]" /> : <Square className="w-4 h-4" />}
+                          {isChecked ? <CheckSquare className="w-4 h-4 text-[#4F46E5]" /> : <Square className="w-4 h-4" />}
                         </button>
                       </td>
                       <td className="py-3 px-4">
@@ -660,11 +660,11 @@ export function AttendeesCrmTab({
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <form
             onSubmit={handleAddAttendee}
-            className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl"
+            className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-base flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-[#BE123C]" />
+                <UserPlus className="w-5 h-5 text-[#4F46E5]" />
                 <span>{t('إضافة مشارك جديد يدوياً', 'Add Single Attendee')}</span>
               </h3>
               <button type="button" onClick={() => setAddOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
@@ -701,7 +701,7 @@ export function AttendeesCrmTab({
                 <select
                   value={addCategory}
                   onChange={(e) => setAddCategory(e.target.value)}
-                  className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+                  className="h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
                 >
                   {(event?.categories || ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP']).map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -735,7 +735,7 @@ export function AttendeesCrmTab({
               <button
                 type="submit"
                 disabled={adding}
-                className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold disabled:opacity-60"
+                className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold disabled:opacity-60"
               >
                 {adding ? t('جاري الحفظ...', 'Saving...') : t('إضافة وإصدار كود', 'Save & Generate Code')}
               </button>
@@ -747,10 +747,10 @@ export function AttendeesCrmTab({
       {/* CSV Import Modal */}
       {importOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-extrabold text-base text-slate-900 dark:text-white">
-                <FileSpreadsheet className="w-5 h-5 text-[#BE123C]" />
+                <FileSpreadsheet className="w-5 h-5 text-[#4F46E5]" />
                 <span>{t('استيراد Google Forms / CSV ذكي مع دمج المكرر', 'Smart Deduplicating CSV / TSV Importer')}</span>
               </div>
               <button type="button" onClick={() => setImportOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
@@ -803,7 +803,7 @@ export function AttendeesCrmTab({
                 type="button"
                 disabled={importing || preview.rows.length === 0}
                 onClick={handleImportSubmit}
-                className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold disabled:opacity-60"
+                className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold disabled:opacity-60"
               >
                 {importing ? t('جاري الاستيراد...', 'Importing...') : t('بدء الاستيراد الآن', 'Run Batch Import')}
               </button>
@@ -815,10 +815,10 @@ export function AttendeesCrmTab({
       {/* Slide-over Edit Drawer */}
       {activeDrawer && (
         <div className="fixed inset-0 z-50 bg-black/50 flex justify-end">
-          <div className="bg-white dark:bg-[#0B1120] w-full max-w-md h-full p-6 border-s border-slate-200 dark:border-white/10 overflow-y-auto space-y-5 shadow-2xl">
+          <div className="bg-white dark:bg-[#090B10] w-full max-w-md h-full p-6 border-s border-slate-200 dark:border-white/10 overflow-y-auto space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
               <div>
-                <div className="font-mono text-xs text-[#BE123C] font-bold">{activeDrawer.ticket_code}</div>
+                <div className="font-mono text-xs text-[#4F46E5] font-bold">{activeDrawer.ticket_code}</div>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">{t('تعديل بيانات وجهات اتصال المشارك', 'Edit Attendee & Multi-Contacts')}</h3>
               </div>
               <button type="button" onClick={closeDrawer} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
@@ -858,7 +858,7 @@ export function AttendeesCrmTab({
                       closeDrawer();
                       onBulkDispatchIds([id]);
                     }}
-                    className="h-8 px-3 rounded-lg bg-[#0B1120] dark:bg-[#BE123C] text-white text-[11px] font-bold flex items-center gap-1"
+                    className="h-8 px-3 rounded-lg bg-[#090B10] dark:bg-[#4F46E5] text-white text-[11px] font-bold flex items-center gap-1"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     <span>{t('إرسال تذكرة الآن', 'Dispatch Email')}</span>
@@ -883,7 +883,7 @@ export function AttendeesCrmTab({
                   <select
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    className="w-full h-10 px-2.5 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+                    className="w-full h-10 px-2.5 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
                   >
                     {(event?.categories || ['مهندس برمجيات', 'قائد منتج وتصميم', 'مؤسس / تنفيذي', 'متحدث / VIP']).map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -952,7 +952,7 @@ export function AttendeesCrmTab({
                         setNewPhoneInput('');
                       }
                     }}
-                    className="h-9 px-3 rounded-lg bg-[#0B1120] text-white font-bold flex items-center gap-1"
+                    className="h-9 px-3 rounded-lg bg-[#090B10] text-white font-bold flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -989,7 +989,7 @@ export function AttendeesCrmTab({
                         setNewEmailInput('');
                       }
                     }}
-                    className="h-9 px-3 rounded-lg bg-[#0B1120] text-white font-bold flex items-center gap-1"
+                    className="h-9 px-3 rounded-lg bg-[#090B10] text-white font-bold flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -1029,7 +1029,7 @@ export function AttendeesCrmTab({
                 type="button"
                 disabled={savingEdit}
                 onClick={handleSaveEdit}
-                className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold disabled:opacity-60"
+                className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold disabled:opacity-60"
               >
                 {savingEdit ? t('جاري الحفظ...', 'Saving...') : t('حفظ التعديلات', 'Save Changes')}
               </button>

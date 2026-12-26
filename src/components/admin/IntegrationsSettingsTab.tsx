@@ -59,7 +59,7 @@ export function IntegrationsSettingsTab({
   const [eventTime, setEventTime] = useState(event?.event_time || '10:00 AM');
   const [venue, setVenue] = useState(event?.venue || '');
   const [capacity, setCapacity] = useState(String(event?.capacity || 1000));
-  const [accentColor, setAccentColor] = useState(event?.accent_color || '#BE123C');
+  const [accentColor, setAccentColor] = useState(event?.accent_color || '#4F46E5');
   const [logoUrl, setLogoUrl] = useState(event?.logo_url || '');
   const [kioskPin, setKioskPin] = useState(event?.kiosk_pin || '1234');
   const [categoriesText, setCategoriesText] = useState((event?.categories || []).join(', '));
@@ -479,11 +479,11 @@ export function IntegrationsSettingsTab({
   return (
     <div className="space-y-6">
       {/* 1. MULTI-ACCOUNT ROTATING EMAIL POOL ENGINE */}
-      <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-5">
+      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <Mail className="w-4 h-4 text-[#BE123C]" />
+              <Mail className="w-4 h-4 text-[#4F46E5]" />
               <span>{t('محرك البريد متعدد الحسابات والتدوير الذكي (Multi-Sender Rotating Pool)', 'Multi-Account Rotating Email Pool')}</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -506,7 +506,7 @@ export function IntegrationsSettingsTab({
               type="button"
               disabled={testingPool}
               onClick={() => handleTestSender()}
-              className="h-9 px-3.5 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white font-bold flex items-center gap-1.5 disabled:opacity-50"
+              className="h-9 px-3.5 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold flex items-center gap-1.5 disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{testingPool ? '...' : t('اختبار الإرسال', 'Test Pool')}</span>
@@ -603,7 +603,7 @@ export function IntegrationsSettingsTab({
                       <span>{t('المتبقي:', 'Left:')} {s.remainingToday}</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                      <div className="h-full bg-[#BE123C]" style={{ width: `${quotaPct}%` }} />
+                      <div className="h-full bg-[#4F46E5]" style={{ width: `${quotaPct}%` }} />
                     </div>
                   </div>
                   {s.lastError && (
@@ -620,7 +620,7 @@ export function IntegrationsSettingsTab({
         {/* Add Sender Account Form */}
         <form onSubmit={handleAddSender} className="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 space-y-3 text-xs">
           <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#BE123C]" />
+            <Plus className="w-4 h-4 text-[#4F46E5]" />
             <span>{t('إضافة حساب إرسال جديد إلى المصفوفة (Pool)', 'Add Sender Account to Pool')}</span>
           </div>
 
@@ -630,7 +630,7 @@ export function IntegrationsSettingsTab({
               <select
                 value={senderProvider}
                 onChange={(e) => handleProviderPresetChange(e.target.value as 'smtp_gmail' | 'apps_script' | 'brevo' | 'resend' | 'smtp_custom')}
-                className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+                className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
               >
                 <option value="smtp_gmail">Gmail عادي (SMTP App Password)</option>
                 <option value="apps_script">Google Apps Script Relay (Code.gs)</option>
@@ -757,7 +757,7 @@ export function IntegrationsSettingsTab({
               <button
                 type="submit"
                 disabled={senderBusy}
-                className="h-9 px-4 rounded-xl bg-[#BE123C] text-white font-bold disabled:opacity-50"
+                className="h-9 px-4 rounded-xl bg-[#4F46E5] text-white font-bold disabled:opacity-50"
               >
                 {senderBusy ? '...' : t('حفظ وتشفير الحساب في الـ Pool', 'Encrypt & Save Sender')}
               </button>
@@ -769,7 +769,7 @@ export function IntegrationsSettingsTab({
       {/* 2. EVENT BRANDING, PUBLIC REG & REPORTS + BACKUP */}
       <form
         onSubmit={handleSaveEvent}
-        className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4"
+        className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-3">
           <div>
@@ -789,7 +789,7 @@ export function IntegrationsSettingsTab({
               <Download className="w-3.5 h-3.5" />
               <span>{t('راغبي التطوع CSV', 'Volunteers CSV')}</span>
             </button>
-            <button type="button" onClick={handleExportJsonBackup} className="h-9 px-3 rounded-xl bg-[#0B1120] dark:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5">
+            <button type="button" onClick={handleExportJsonBackup} className="h-9 px-3 rounded-xl bg-[#090B10] dark:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5">
               <DatabaseBackup className="w-3.5 h-3.5" />
               <span>{t('نسخة JSON', 'Export JSON')}</span>
             </button>
@@ -833,7 +833,7 @@ export function IntegrationsSettingsTab({
             <select
               value={routingStrategy}
               onChange={(e) => setRoutingStrategy(e.target.value as 'round_robin' | 'least_used' | 'priority_failover')}
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
             >
               <option value="round_robin">{t('تدوير متوازن بالتساوي (Round Robin)', 'Balanced Round-Robin')}</option>
               <option value="least_used">{t('الحساب الأقل استهلاكاً اليوم (Least Used)', 'Least Daily Usage First')}</option>
@@ -894,7 +894,7 @@ export function IntegrationsSettingsTab({
             <button
               type="submit"
               disabled={savingEvent}
-              className="h-10 px-5 rounded-xl bg-[#BE123C] text-white font-bold flex items-center gap-1.5 disabled:opacity-60"
+              className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white font-bold flex items-center gap-1.5 disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               <span>{savingEvent ? '...' : t('حفظ الإعدادات', 'Save Settings')}</span>
@@ -906,9 +906,9 @@ export function IntegrationsSettingsTab({
 
       {/* 3. TEAM RBAC + BRANCH REST API KEYS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-extrabold">
-            <Users className="w-4 h-4 text-[#BE123C]" />
+            <Users className="w-4 h-4 text-[#4F46E5]" />
             <span>{t('فريق الإدارة والصلاحيات (RBAC + Supabase Auth)', 'Team Access Control (RBAC)')}</span>
           </div>
 
@@ -944,7 +944,7 @@ export function IntegrationsSettingsTab({
                     | 'exhibitor'
                 )
               }
-              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10"
+              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
             >
               <option value="super_admin">Super Admin — مدير المنظمة</option>
               <option value="event_admin">Event Admin — مدير الفعالية</option>
@@ -991,7 +991,7 @@ export function IntegrationsSettingsTab({
                 placeholder={t('كلمة المرور أو الكود الشخصي (4+ أحرف)', 'Password or Personal PIN (4+ chars)')}
                 className="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-sans"
               />
-              <button type="submit" className="h-9 px-4 rounded-lg bg-[#0B1120] text-white font-bold">
+              <button type="submit" className="h-9 px-4 rounded-lg bg-[#090B10] text-white font-bold">
                 {t('حفظ المنظم', 'Save Organizer')}
               </button>
             </div>
@@ -1036,7 +1036,7 @@ export function IntegrationsSettingsTab({
                       <select
                         value={m.role}
                         onChange={(e) => handleRoleChange(m.id, e.target.value)}
-                        className="h-8 px-2 rounded-lg bg-white dark:bg-[#131C31] border border-slate-200 dark:border-white/10 font-bold"
+                        className="h-8 px-2 rounded-lg bg-white dark:bg-[#11141D] border border-slate-200 dark:border-white/10 font-bold"
                       >
                         <option value="super_admin">super_admin</option>
                         <option value="event_admin">event_admin</option>
@@ -1061,7 +1061,7 @@ export function IntegrationsSettingsTab({
           </div>
         </div>
 
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-extrabold">
             <Key className="w-4 h-4 text-amber-500" />
             <span>
@@ -1077,7 +1077,7 @@ export function IntegrationsSettingsTab({
               placeholder={t('اسم المفتاح (مثال: Google Forms Sync / n8n)', 'Key name (e.g. Google Forms / n8n)')}
               className="flex-1 h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
             />
-            <button type="submit" className="h-9 px-4 rounded-lg bg-[#BE123C] text-white font-bold">
+            <button type="submit" className="h-9 px-4 rounded-lg bg-[#4F46E5] text-white font-bold">
               {t('توليد مفتاح', 'Generate Key')}
             </button>
           </form>
@@ -1096,7 +1096,7 @@ export function IntegrationsSettingsTab({
                     setCopiedKey(true);
                     setTimeout(() => setCopiedKey(false), 1800);
                   }}
-                  className="h-7 px-2.5 rounded bg-[#0B1120] text-white font-bold shrink-0 flex items-center gap-1"
+                  className="h-7 px-2.5 rounded bg-[#090B10] text-white font-bold shrink-0 flex items-center gap-1"
                 >
                   {copiedKey ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   Copy
@@ -1135,9 +1135,9 @@ export function IntegrationsSettingsTab({
 
       {/* 4. WEBHOOKS + AUDIT LOGS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
-            <Webhook className="w-4 h-4 text-[#BE123C]" />
+            <Webhook className="w-4 h-4 text-[#4F46E5]" />
             <span>{t('نقاط الربط الموقّعة Webhooks (n8n / Notion / ERP)', 'Signed Outbound Webhooks')}</span>
           </div>
 
@@ -1151,7 +1151,7 @@ export function IntegrationsSettingsTab({
               dir="ltr"
               className="flex-1 h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono"
             />
-            <button type="submit" className="h-10 px-4 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white text-xs font-bold flex items-center gap-1">
+            <button type="submit" className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-xs font-bold flex items-center gap-1">
               <Plus className="w-3.5 h-3.5" />
               <span>{t('إضافة', 'Add')}</span>
             </button>
@@ -1184,7 +1184,7 @@ export function IntegrationsSettingsTab({
           </div>
         </div>
 
-        <div className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+        <div className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
               <Shield className="w-4 h-4 text-emerald-600" />
@@ -1207,7 +1207,7 @@ export function IntegrationsSettingsTab({
               auditLogs.map((log) => (
                 <div key={log.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/70 dark:border-white/5 text-xs space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-[#BE123C] flex items-center gap-1">
+                    <span className="font-mono font-bold text-[#4F46E5] flex items-center gap-1">
                       <Activity className="w-3 h-3" />
                       {log.action}
                     </span>

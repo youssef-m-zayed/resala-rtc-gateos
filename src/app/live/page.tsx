@@ -174,14 +174,14 @@ function LiveHallContent() {
   }
 
   const ev = data?.event;
-  const accent = ev?.accent_color || '#BE123C';
+  const accent = ev?.accent_color || '#4F46E5';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
       <PortalHeader eventName={ev?.name} accentColor={accent} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 shadow-sm space-y-3">
+        <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-400">
               <Radio className="w-4 h-4 animate-pulse" />
@@ -208,9 +208,9 @@ function LiveHallContent() {
         </section>
 
         {/* Submit Question Form */}
-        <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageSquareHeart className="w-5 h-5 text-[#BE123C]" />
+            <MessageSquareHeart className="w-5 h-5 text-[#4F46E5]" />
             <span>{t('أرسل سؤالك للمتحدث على المسرح', 'Ask the Speaker On Stage')}</span>
           </h2>
 
@@ -262,7 +262,7 @@ function LiveHallContent() {
           {loading ? (
             <div className="h-32 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
           ) : !(data?.questions?.length) ? (
-            <div className="p-8 rounded-2xl bg-white dark:bg-[#0B1120] border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-500">
+            <div className="p-8 rounded-2xl bg-white dark:bg-[#090B10] border border-dashed border-slate-200 dark:border-white/10 text-center text-xs text-slate-500">
               {t('لا توجد أسئلة معتمدة بعد — كن أول من يسأل!', 'No approved questions yet — be the first to ask!')}
             </div>
           ) : (
@@ -275,7 +275,7 @@ function LiveHallContent() {
                     ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500'
                     : q.status === 'pending'
                       ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700'
-                      : 'bg-white dark:bg-[#0B1120] border-slate-200 dark:border-white/10'
+                      : 'bg-white dark:bg-[#090B10] border-slate-200 dark:border-white/10'
                 }`}
               >
                 <div className="space-y-1.5 min-w-0">
@@ -311,8 +311,8 @@ function LiveHallContent() {
                     disabled={Boolean(votedIds[q.id])}
                     className={`h-9 px-3 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 font-sans tabular ${
                       votedIds[q.id]
-                        ? 'bg-[#BE123C] border-[#BE123C] text-white'
-                        : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/15 hover:border-[#BE123C]'
+                        ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
+                        : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/15 hover:border-[#4F46E5]'
                     }`}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
@@ -371,7 +371,7 @@ export default function LiveHallPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F6F8FB] dark:bg-[#070A12]">
+        <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC] dark:bg-[#050507]">
           <div className="w-80 h-48 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         </div>
       }

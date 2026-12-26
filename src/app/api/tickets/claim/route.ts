@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
         date: ev.event_date,
         time: ev.event_time,
         venue: ev.venue,
-        accent: ev.accent_color || '#BE123C',
+        accent: ev.accent_color || '#4F46E5',
         logoUrl: ev.logo_url || null,
         socialShareTemplate: ev.social_share_template || null,
       },

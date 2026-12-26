@@ -16,55 +16,65 @@ export function PortalHeader({
 }) {
   const pathname = usePathname();
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
-  const accent = accentColor || '#BE123C';
+  const accent = accentColor || '#4F46E5';
 
   const links = [
-    { href: '/', label: t('الرئيسية', 'Home') },
-    { href: '/register', label: t('سجّل الآن', 'Register') },
-    { href: '/claim', label: t('تذكرتك', 'Claim') },
-    { href: '/live', label: t('تفاعل القاعة', 'Live Q&A') },
-    { href: '/verify', label: t('الشهادات', 'Verify') },
+    { href: '/', label: t('المنصة', 'Overview') },
+    { href: '/register', label: t('التذاكر', 'Ticketing') },
+    { href: '/claim', label: t('استلام التذكرة', 'Claim') },
+    { href: '/live', label: t('البث المباشر', 'Live Stage') },
+    { href: '/verify', label: t('التحقق', 'Verify') },
     { href: '/feedback', label: t('التقييم', 'Feedback') },
   ];
 
   return (
-    <div className="sticky top-0 z-30">
-      <header className="h-14 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-4 sm:px-6 flex items-center justify-between gap-3">
+    <div className="sticky top-0 z-40">
+      <header className="h-14 bg-[#050507]/85 backdrop-blur-xl border-b border-white/[0.08] px-4 sm:px-6 flex items-center justify-between gap-3 text-white">
         <div className="flex items-center gap-2.5 min-w-0 shrink">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt={eventName || 'GateOS'}
-                width={32}
-                height={32}
-                className="w-8 h-8 rounded-lg object-cover bg-white p-0.5 border border-slate-200 dark:border-white/10 shrink-0"
+                width={28}
+                height={28}
+                className="w-7 h-7 rounded-lg object-cover bg-white/10 p-0.5 border border-white/15 shrink-0"
               />
             ) : (
-              <span
-                className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center shrink-0"
-                style={{ background: accent }}
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 28 28"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
               >
-                GO
-              </span>
+                <rect width="28" height="28" rx="7" fill={accent} />
+                <path
+                  d="M9 10.5C9 9.67157 9.67157 9 10.5 9H17.5C18.3284 9 19 9.67157 19 10.5V17.5C19 18.3284 18.3284 19 17.5 19H10.5C9.67157 19 9 18.3284 9 17.5V10.5Z"
+                  stroke="white"
+                  strokeWidth="1.75"
+                />
+                <circle cx="14" cy="14" r="2.2" fill="#38BDF8" />
+              </svg>
             )}
-            <span className="font-extrabold text-sm text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-[280px]">
+            <span className="font-bold text-sm tracking-tight text-white truncate max-w-[180px] sm:max-w-[260px]">
               {eventName || 'GateOS'}
             </span>
           </Link>
         </div>
 
-        <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/70 dark:border-white/10 shrink-0">
+        <nav aria-label="Primary" className="hidden xl:flex items-center gap-1 shrink-0">
           {links.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
                   active
-                    ? 'bg-white dark:bg-[#131C31] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white/[0.1] text-white'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
                 }`}
               >
                 {item.label}
@@ -77,7 +87,7 @@ export function PortalHeader({
           <button
             type="button"
             onClick={toggleLang}
-            className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center gap-1.5"
+            className="h-8 px-2.5 rounded-lg border border-white/[0.1] text-[11px] font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.06] flex items-center gap-1.5 transition"
           >
             <Languages className="w-3.5 h-3.5" />
             {lang === 'ar' ? 'EN' : 'AR'}
@@ -86,23 +96,24 @@ export function PortalHeader({
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="h-9 w-9 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 flex items-center justify-center"
+            className="h-8 w-8 rounded-lg border border-white/[0.1] text-zinc-300 hover:text-white hover:bg-white/[0.06] flex items-center justify-center transition"
           >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
           </button>
           <Link
             href="/login"
-            className="h-9 px-3 rounded-lg bg-[#0B1120] dark:bg-white/10 text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition"
+            className="h-8 px-3 rounded-lg text-white text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 transition shadow-sm"
+            style={{ background: accent }}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden sm:inline">{t('دخول الفريق', 'Staff Login')}</span>
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{t('لوحة التحكم', 'Console')}</span>
           </Link>
         </div>
       </header>
 
       <nav
         aria-label="Compact Navigation"
-        className="xl:hidden flex items-center gap-1 overflow-x-auto px-3 py-1.5 bg-slate-50 dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10"
+        className="xl:hidden flex items-center gap-1 overflow-x-auto px-3 py-1.5 bg-[#090B10]/95 backdrop-blur-md border-b border-white/[0.08]"
       >
         {links.map((item) => {
           const active = pathname === item.href;
@@ -110,11 +121,10 @@ export function PortalHeader({
             <Link
               key={item.href}
               href={item.href}
-              className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
-                active
-                  ? 'bg-[#0B1120] dark:bg-[#BE123C] text-white'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10'
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${
+                active ? 'text-white' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
               }`}
+              style={active ? { background: accent } : undefined}
             >
               {item.label}
             </Link>

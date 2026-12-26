@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
         name: ev.name,
         event_date: ev.event_date,
         venue: ev.venue,
-        accent_color: ev.accent_color || org?.accent_color || '#BE123C',
+        accent_color: ev.accent_color || org?.accent_color || '#4F46E5',
         logo_url: ev.logo_url || org?.logo_url || null,
         categories: Array.isArray(ev.categories) ? ev.categories : [],
       },

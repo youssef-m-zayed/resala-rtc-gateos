@@ -28,12 +28,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gateos-platform.ve
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'GateOS — منصة التشغيل الذكية للفعاليات والتذاكر والشهادات',
+  title: 'GateOS — Global Event Operations, Offline Gates & Audited Credentials',
   description:
-    'منصة SaaS متعددة المنظمات لإدارة الفعاليات والتذاكر المدفوعة، بوابات الدخول Offline، وتتبع الجلسات والشهادات الموثقة بـ SHA-256.',
+    'White-label multi-tenant Event Operating System for paid ticketing, offline-resilient QR gates, workshop accreditation, exhibitor lead scanners, and SHA-256 credentials.',
   manifest: '/manifest.json',
   openGraph: {
-    title: 'GateOS — The Event Operations, Smart Ticketing & Credentials OS',
+    title: 'GateOS — Global Event Operations & Verifiable Credentials OS',
     description:
       'Launch white-label summits in 60s with 3D wallet passes, offline-resilient QR gate telemetry, exhibitor lead scanners, CME credits, and an AES-256 Event Bus.',
     type: 'website',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GateOS — Event Operating System',
+    title: 'GateOS — Global Event Operating System',
     description:
       'Multi-tenant event ticketing, QR gate telemetry, verifiable credentials & workflow automation.',
     images: ['/images/og-cover.jpg'],
@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${ibmPlexArabic.variable} ${plusJakarta.variable} ${jetbrains.variable}`}
     >
-      <body className="bg-[#F6F8FB] dark:bg-[#070A12] text-slate-900 dark:text-slate-100 antialiased min-h-screen selection:bg-[#E11D48]/20 selection:text-[#E11D48]">
+      <body className="bg-[#FAFAFC] dark:bg-[#050507] text-zinc-900 dark:text-zinc-100 antialiased min-h-screen selection:bg-[#4F46E5]/20 selection:text-[#4F46E5]">
         <AppPreferencesProvider>{children}</AppPreferencesProvider>
       </body>
     </html>

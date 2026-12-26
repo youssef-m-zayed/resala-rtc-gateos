@@ -115,12 +115,12 @@ function ReportContent() {
   const { event: ev, summary, feedback, budget, incidents, teamShifts, debrief } = data;
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-[#070A12] print:bg-white py-6 px-4 print:p-0">
+    <div className="min-h-screen bg-slate-100 dark:bg-[#050507] print:bg-white py-6 px-4 print:p-0">
       {/* Toolbar (hidden on print) */}
       <div className="no-print max-w-5xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin"
-          className="h-10 px-4 rounded-xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/15 text-xs font-bold inline-flex items-center gap-2 text-slate-700 dark:text-slate-200"
+          className="h-10 px-4 rounded-xl bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/15 text-xs font-bold inline-flex items-center gap-2 text-slate-700 dark:text-slate-200"
         >
           <ArrowRight className="w-4 h-4" />
           <span>{t('العودة للوحة الإدارة', 'Back to Admin Console')}</span>
@@ -129,7 +129,7 @@ function ReportContent() {
           type="button"
           onClick={() => window.print()}
           data-testid="print-report-btn"
-          className="h-10 px-5 rounded-xl bg-[#BE123C] text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm hover:opacity-90"
+          className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold inline-flex items-center gap-2 shadow-sm hover:opacity-90"
         >
           <Printer className="w-4 h-4" />
           <span>{t('طباعة / حفظ التقرير PDF', 'Print / Save PDF')}</span>
@@ -146,13 +146,13 @@ function ReportContent() {
             ) : (
               <div
                 className="w-14 h-14 rounded-xl text-white font-extrabold text-lg flex items-center justify-center"
-                style={{ background: ev.accent_color || '#BE123C' }}
+                style={{ background: ev.accent_color || '#4F46E5' }}
               >
                 GO
               </div>
             )}
             <div>
-              <div className="text-xs font-bold text-[#BE123C]">
+              <div className="text-xs font-bold text-[#4F46E5]">
                 {data.organization?.name || t('منصة GateOS لإدارة الفعاليات', 'GateOS Event Platform')}
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold">{t('التقرير التنفيذي الختامي:', 'Executive Post-Event Report:')} {ev.name}</h1>

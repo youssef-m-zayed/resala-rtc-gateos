@@ -174,12 +174,12 @@ export default function ExhibitorScannerPage() {
     window.location.href = '/login';
   }
 
-  const accent = eventMeta?.accent_color || '#BE123C';
+  const accent = eventMeta?.accent_color || '#4F46E5';
   const csvHref = `/api/exhibitor/leads?format=csv${selectedSponsorId ? `&sponsorId=${encodeURIComponent(selectedSponsorId)}` : ''}`;
 
   return (
-    <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#070A12] flex flex-col">
-      <header className="h-14 bg-[#0B1120] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 border-b border-white/10">
+    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#050507] flex flex-col">
+      <header className="h-14 bg-[#090B10] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 border-b border-white/10">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0" style={{ background: accent }}>
             GO
@@ -211,10 +211,10 @@ export default function ExhibitorScannerPage() {
 
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Capture Scanner */}
-        <section className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+        <section className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-base font-extrabold flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-[#BE123C]" />
+              <QrCode className="w-5 h-5 text-[#4F46E5]" />
               <span>{t('مسح QR الزائر وتسجيل الاهتمام', 'Scan Attendee Badge')}</span>
             </h1>
             {cameraActive ? (
@@ -223,7 +223,7 @@ export default function ExhibitorScannerPage() {
                 <span>{t('إيقاف', 'Stop')}</span>
               </button>
             ) : (
-              <button type="button" onClick={startCamera} className="h-9 px-3 rounded-lg bg-[#0B1120] text-white text-xs font-bold flex items-center gap-1">
+              <button type="button" onClick={startCamera} className="h-9 px-3 rounded-lg bg-[#090B10] text-white text-xs font-bold flex items-center gap-1">
                 <Camera className="w-3.5 h-3.5" />
                 <span>{t('كاميرا QR', 'Scan Camera')}</span>
               </button>
@@ -305,7 +305,7 @@ export default function ExhibitorScannerPage() {
                         )
                       }
                       className={`px-2.5 py-1 rounded-lg font-bold border ${
-                        active ? 'bg-[#BE123C] border-[#BE123C] text-white' : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10'
+                        active ? 'bg-[#4F46E5] border-[#4F46E5] text-white' : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10'
                       }`}
                     >
                       {tg}
@@ -347,7 +347,7 @@ export default function ExhibitorScannerPage() {
         </section>
 
         {/* Right: Leads List + CSV Export */}
-        <section className="lg:col-span-6 bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+        <section className="lg:col-span-6 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold">{t('سجل العملاء المحتملين الملتقطين', 'Captured Booth Leads')}</h2>
@@ -355,7 +355,7 @@ export default function ExhibitorScannerPage() {
             </div>
             <a
               href={csvHref}
-              className="h-9 px-3.5 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="h-9 px-3.5 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{t('تصدير CSV', 'Export CSV')}</span>

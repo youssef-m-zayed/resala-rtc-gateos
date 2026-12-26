@@ -162,7 +162,7 @@ export default function ProjectorWallPage() {
   }, [fetchState]);
 
   const ev = state?.event;
-  const accent = ev?.accent_color || '#BE123C';
+  const accent = ev?.accent_color || '#4F46E5';
   const showCounts = Boolean(state?.showCounts);
   const capacity = state?.capacity || 1000;
   const checkedIn = state?.totalCheckedIn || 0;
@@ -172,7 +172,7 @@ export default function ProjectorWallPage() {
   const announcement = ev?.live_announcement?.trim() || '';
 
   return (
-    <main className="min-h-screen bg-[#070A12] text-white flex flex-col justify-between p-6 sm:p-10 gap-6">
+    <main className="min-h-screen bg-[#050507] text-white flex flex-col justify-between p-6 sm:p-10 gap-6">
       {/* Header Bar */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-4">
@@ -245,7 +245,7 @@ export default function ProjectorWallPage() {
       <section className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Instant Gate Welcome + Featured Stage Slot / Q&A */}
         <div className="lg:col-span-7 flex flex-col gap-5 justify-between">
-          <div className="flex-1 bg-[#0B1120] border border-white/10 rounded-3xl p-8 sm:p-10 shadow-2xl flex flex-col justify-center space-y-5">
+          <div className="flex-1 bg-[#090B10] border border-white/10 rounded-3xl p-8 sm:p-10 shadow-2xl flex flex-col justify-center space-y-5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-amber-300 text-xs font-bold self-start">
               <Sparkles className="w-4 h-4" />
               <span>{t('الترحيب الفوري ببوابة الدخول', 'Instant Gate Welcome')}</span>
@@ -307,7 +307,7 @@ export default function ProjectorWallPage() {
           {(state?.currentAgenda || state?.nextAgenda) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {state.currentAgenda && (
-                <div className="bg-[#0B1120] border border-rose-500/40 rounded-2xl p-5 space-y-2">
+                <div className="bg-[#090B10] border border-rose-500/40 rounded-2xl p-5 space-y-2">
                   <div className="flex items-center gap-2 text-[11px] font-extrabold text-rose-400">
                     <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                     <span>{t('الآن على المسرح', 'ON STAGE NOW')}</span>
@@ -328,7 +328,7 @@ export default function ProjectorWallPage() {
               )}
 
               {state.nextAgenda && (
-                <div className="bg-[#0B1120] border border-white/10 rounded-2xl p-5 space-y-2">
+                <div className="bg-[#090B10] border border-white/10 rounded-2xl p-5 space-y-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-400">
                     <CalendarClock className="w-3.5 h-3.5" />
                     <span>{t('الفقرة التالية', 'UP NEXT')}</span>
@@ -356,7 +356,7 @@ export default function ProjectorWallPage() {
           {showCounts && (
             <div
               data-testid="projector-counts-card"
-              className="bg-[#0B1120] border border-white/10 rounded-3xl p-6 space-y-4"
+              className="bg-[#090B10] border border-white/10 rounded-3xl p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-slate-300 flex items-center gap-2">
@@ -386,7 +386,7 @@ export default function ProjectorWallPage() {
 
           {/* Large Scan QR to Claim Ticket */}
           {state?.claimQrDataUrl && (
-            <div className="bg-[#0B1120] border border-white/10 rounded-3xl p-6 flex items-center gap-5">
+            <div className="bg-[#090B10] border border-white/10 rounded-3xl p-6 flex items-center gap-5">
               <div className="bg-white p-2.5 rounded-2xl shrink-0">
                 <img
                   src={state.claimQrDataUrl}
@@ -412,7 +412,7 @@ export default function ProjectorWallPage() {
           )}
 
           {/* Recent Arrivals Feed */}
-          <div className="flex-1 bg-[#0B1120] border border-white/10 rounded-3xl p-6 space-y-3">
+          <div className="flex-1 bg-[#090B10] border border-white/10 rounded-3xl p-6 space-y-3">
             <div className="text-xs font-bold text-slate-400">
               {t('أحدث الواصلين للقاعة', 'Recent Arrivals')}
             </div>

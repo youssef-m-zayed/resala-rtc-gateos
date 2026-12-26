@@ -70,12 +70,12 @@ export function SocialShareCardPanel({
   return (
     <section
       data-testid="viral-attending-section"
-      className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4"
+      className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-            <Share2 className="w-4 h-4 text-[#BE123C]" />
+            <Share2 className="w-4 h-4 text-[#4F46E5]" />
             <span>{t('شارك حضورك مع أصدقائك (بدون كود التذكرة)', 'Share Your Attendance Card (Safe Public Graphic)')}</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -100,7 +100,7 @@ export function SocialShareCardPanel({
               category,
             })
           }
-          className="h-9 px-4 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white text-xs font-bold flex items-center gap-1.5"
+          className="h-9 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-xs font-bold flex items-center gap-1.5"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{t('تحميل بطاقة "أنا حاضر!" PNG', 'Download Attending Card PNG')}</span>
@@ -108,7 +108,7 @@ export function SocialShareCardPanel({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div className="md:col-span-5 rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-[#0B1120] p-2">
+        <div className="md:col-span-5 rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-[#090B10] p-2">
           <canvas
             ref={canvasRef}
             width={1080}

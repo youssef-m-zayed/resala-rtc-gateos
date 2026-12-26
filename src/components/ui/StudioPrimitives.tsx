@@ -18,7 +18,7 @@ export function StudioSurface({
       className={`rounded-2xl border border-slate-200/80 dark:border-white/[0.08] ${
         elevated
           ? 'bg-slate-50/90 dark:bg-[#111827]/75'
-          : 'bg-white dark:bg-[#0B1120] shadow-studio-light dark:shadow-studio-dark'
+          : 'bg-white dark:bg-[#090B10] shadow-studio-light dark:shadow-studio-dark'
       } ${className}`}
     >
       {children}
@@ -86,7 +86,7 @@ export function StudioSkeleton({ rows = 3 }: { rows?: number }) {
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="h-28 rounded-2xl bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] p-5 space-y-3"
+            className="h-28 rounded-2xl bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08] p-5 space-y-3"
           >
             <div className="flex justify-between">
               <div className="h-3 w-24 rounded bg-slate-200 dark:bg-white/[0.08]" />
@@ -98,13 +98,13 @@ export function StudioSkeleton({ rows = 3 }: { rows?: number }) {
         ))}
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 h-72 rounded-2xl bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08]" />
-        <div className="lg:col-span-4 h-72 rounded-2xl bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08]" />
+        <div className="lg:col-span-8 h-72 rounded-2xl bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08]" />
+        <div className="lg:col-span-4 h-72 rounded-2xl bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08]" />
       </div>
       {Array.from({ length: Math.max(0, rows - 2) }).map((_, idx) => (
         <div
           key={idx}
-          className="h-16 rounded-2xl bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08]"
+          className="h-16 rounded-2xl bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08]"
         />
       ))}
     </div>

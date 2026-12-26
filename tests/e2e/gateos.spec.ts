@@ -63,10 +63,10 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     });
     expect(loginStyles.stylesheets).toBeGreaterThan(0);
     expect(loginStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
-    expect(loginStyles.bodyBg).toBe('rgb(246, 248, 251)');
-    expect(loginStyles.btnBg).toBe('rgb(190, 18, 60)');
+    expect(loginStyles.bodyBg).toBe('rgb(250, 250, 252)');
+    expect(loginStyles.btnBg).toBe('rgb(79, 70, 229)');
     expect(loginStyles.btnRadius).toBe('12px');
-    expect(loginStyles.asideBg).toBe('rgb(11, 17, 32)');
+    expect(loginStyles.asideBg).toBe('rgb(9, 11, 16)');
     expect(loginStyles.asideDisplay).toBe('flex');
 
     // 2. Check /claim computed styles
@@ -82,7 +82,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       };
     });
     expect(claimStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
-    expect(claimStyles.btnBg).toBe('rgb(190, 18, 60)');
+    expect(claimStyles.btnBg).toBe('rgb(79, 70, 229)');
     expect(claimStyles.btnRadius).toBe('12px');
 
     // 3. Check /gate computed styles
@@ -98,8 +98,8 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       };
     });
     expect(gateStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
-    expect(gateStyles.mainBg).toBe('rgb(11, 17, 32)');
-    expect(gateStyles.btnBg).toBe('rgb(190, 18, 60)');
+    expect(gateStyles.mainBg).toBe('rgb(9, 11, 16)');
+    expect(gateStyles.btnBg).toBe('rgb(79, 70, 229)');
 
     // 4. Sign in and check /admin sidebar & workspace computed styles
     await page.goto('/login');
@@ -117,7 +117,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       };
     });
     expect(adminStyles.fontFamily.toLowerCase()).toContain('ibm plex sans arabic');
-    expect(adminStyles.asideBg).toBe('rgb(11, 17, 32)');
+    expect(adminStyles.asideBg).toBe('rgb(9, 11, 16)');
     expect(adminStyles.headerHeight).toBe('56px');
 
     await ctx.close();

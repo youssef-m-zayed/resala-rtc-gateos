@@ -315,17 +315,17 @@ export default function PublicRegisterPage() {
     }
   }
 
-  const accent = eventMeta?.accent_color || '#BE123C';
+  const accent = eventMeta?.accent_color || '#4F46E5';
   const categories = eventMeta?.categories?.length
     ? eventMeta.categories
     : ['مشارك عام', 'طالب', 'ضيف VIP', 'شريك / عارض'];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FB] dark:bg-[#070A12]">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
       <PortalHeader eventName={eventMeta?.name || orgName} accentColor={accent} logoUrl={eventMeta?.logo_url} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="rounded-2xl bg-[#0B1120] text-white p-6 border border-white/10 shadow-sm">
+        <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 shadow-sm">
           {metaLoading ? (
             <div className="h-14 animate-pulse bg-white/10 rounded-xl" />
           ) : (
@@ -356,14 +356,14 @@ export default function PublicRegisterPage() {
         </section>
 
         {!metaLoading && eventMeta?.allow_public_registration === false ? (
-          <div className="bg-white dark:bg-[#0B1120] border border-amber-300 dark:border-amber-700 rounded-2xl p-6 text-center space-y-2">
+          <div className="bg-white dark:bg-[#090B10] border border-amber-300 dark:border-amber-700 rounded-2xl p-6 text-center space-y-2">
             <ShieldAlert className="w-8 h-8 text-amber-500 mx-auto" />
             <div className="text-sm font-extrabold">{t('التسجيل الذاتي مغلق حالياً لهذه الفعالية', 'Self-Registration Currently Closed')}</div>
           </div>
         ) : !result ? (
-          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5 text-xs">
+          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5 text-xs">
             <div className="flex items-center gap-2 font-extrabold text-base text-slate-900 dark:text-white">
-              <UserPlus className="w-5 h-5 text-[#BE123C]" />
+              <UserPlus className="w-5 h-5 text-[#4F46E5]" />
               <span>{t('بيانات التذكرة والحجز', 'Ticket Checkout & Registration')}</span>
             </div>
 
@@ -411,7 +411,7 @@ export default function PublicRegisterPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10 text-sm font-semibold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 text-sm font-semibold"
                   >
                     {categories.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -434,7 +434,7 @@ export default function PublicRegisterPage() {
             {tiers.length > 0 && (
               <div className="pt-3 border-t border-slate-200 dark:border-white/10 space-y-3">
                 <div className="font-extrabold text-sm flex items-center gap-2 text-slate-900 dark:text-white">
-                  <Ticket className="w-4 h-4 text-[#BE123C]" />
+                  <Ticket className="w-4 h-4 text-[#4F46E5]" />
                   <span>{t('اختر باقة التذكرة', 'Select Ticket Tier')}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -449,7 +449,7 @@ export default function PublicRegisterPage() {
                         onClick={() => setSelectedTierId(tr.id)}
                         className={`p-3.5 rounded-xl border text-start transition flex items-start justify-between gap-2 ${
                           active
-                            ? 'border-[#BE123C] bg-rose-50/70 dark:bg-rose-950/30 ring-1 ring-[#BE123C]'
+                            ? 'border-[#4F46E5] bg-rose-50/70 dark:bg-rose-950/30 ring-1 ring-[#4F46E5]'
                             : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]'
                         } ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
                       >
@@ -523,7 +523,7 @@ export default function PublicRegisterPage() {
                     onClick={() => setPaymentMethod('instapay')}
                     className={`h-9 px-3.5 rounded-lg font-bold ${
                       paymentMethod === 'instapay'
-                        ? 'bg-[#0B1120] text-white'
+                        ? 'bg-[#090B10] text-white'
                         : 'bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15'
                     }`}
                   >
@@ -534,7 +534,7 @@ export default function PublicRegisterPage() {
                     onClick={() => setPaymentMethod('vodafone_cash')}
                     className={`h-9 px-3.5 rounded-lg font-bold ${
                       paymentMethod === 'vodafone_cash'
-                        ? 'bg-[#0B1120] text-white'
+                        ? 'bg-[#090B10] text-white'
                         : 'bg-white dark:bg-white/10 border border-slate-200 dark:border-white/15'
                     }`}
                   >
@@ -542,18 +542,18 @@ export default function PublicRegisterPage() {
                   </button>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 space-y-1">
+                <div className="p-3 rounded-xl bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 space-y-1">
                   {paymentMethod === 'instapay' ? (
                     <div>
                       {t('حساب InstaPay للتحويل:', 'InstaPay Handle:')}{' '}
-                      <span dir="ltr" className="font-mono font-extrabold text-[#BE123C]">
+                      <span dir="ltr" className="font-mono font-extrabold text-[#4F46E5]">
                         {eventMeta?.instapay_handle || t('اطلب الحساب من المنظمين', 'Contact organizer')}
                       </span>
                     </div>
                   ) : (
                     <div>
                       {t('رقم فودافون كاش:', 'Vodafone Cash Number:')}{' '}
-                      <span dir="ltr" className="font-mono font-extrabold text-[#BE123C]">
+                      <span dir="ltr" className="font-mono font-extrabold text-[#4F46E5]">
                         {eventMeta?.vodafone_cash_number || t('اطلب الرقم من المنظمين', 'Contact organizer')}
                       </span>
                     </div>
@@ -572,7 +572,7 @@ export default function PublicRegisterPage() {
                     className="h-10 px-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
                   />
                   <label className="h-10 px-3 rounded-xl bg-white dark:bg-white/5 border border-dashed border-slate-400 flex items-center justify-center gap-2 cursor-pointer font-bold">
-                    <Upload className="w-3.5 h-3.5 text-[#BE123C]" />
+                    <Upload className="w-3.5 h-3.5 text-[#4F46E5]" />
                     <span>
                       {uploadingProof
                         ? t('جاري الرفع...', 'Uploading...')
@@ -687,7 +687,7 @@ export default function PublicRegisterPage() {
                 </p>
               </section>
             ) : (
-              <section className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+              <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
                   <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -702,7 +702,7 @@ export default function PublicRegisterPage() {
                     {result.passUrl && (
                       <Link
                         href={result.passUrl}
-                        className="h-9 px-4 rounded-lg bg-[#BE123C] text-white text-xs font-bold flex items-center gap-1.5"
+                        className="h-9 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-bold flex items-center gap-1.5"
                       >
                         <QrCode className="w-3.5 h-3.5" />
                         <span>{t('بطاقة المحفظة الذكية', 'Smart Wallet Pass')}</span>
@@ -725,7 +725,7 @@ export default function PublicRegisterPage() {
                           qrToken: result.qrToken,
                         })
                       }
-                      className="h-9 px-4 rounded-lg bg-[#0B1120] text-white text-xs font-bold flex items-center gap-1.5"
+                      className="h-9 px-4 rounded-lg bg-[#090B10] text-white text-xs font-bold flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
                       {t('تحميل التذكرة PNG', 'Download PNG')}

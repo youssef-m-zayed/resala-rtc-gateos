@@ -82,7 +82,7 @@ export function buildExecutiveEmailHtml(params: {
   serialNumber?: string;
   sha256Hash?: string;
 }): string {
-  const accent = /^#[0-9A-Fa-f]{6}$/.test(params.accentColor || '') ? params.accentColor! : '#BE123C';
+  const accent = /^#[0-9A-Fa-f]{6}$/.test(params.accentColor || '') ? params.accentColor! : '#4F46E5';
   const org = escapeHtml(params.orgName || 'GateOS');
   const eventName = escapeHtml(params.eventName);
   const recipient = escapeHtml(params.recipientName || 'ضيفنا الكريم');
@@ -100,10 +100,10 @@ export function buildExecutiveEmailHtml(params: {
       <div style="margin:20px auto;padding:18px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;max-width:340px;">
         ${
           params.qrImgSrc
-            ? `<img src="${params.qrImgSrc}" alt="QR Ticket" width="220" height="220" style="display:block;margin:0 auto 12px;border:6px solid #0B1120;border-radius:12px;background:#ffffff;" />`
+            ? `<img src="${params.qrImgSrc}" alt="QR Ticket" width="220" height="220" style="display:block;margin:0 auto 12px;border:6px solid #090B10;border-radius:12px;background:#ffffff;" />`
             : ''
         }
-        <div style="font-family:monospace;font-size:15px;font-weight:800;color:#0B1120;letter-spacing:0.5px;">
+        <div style="font-family:monospace;font-size:15px;font-weight:800;color:#090B10;letter-spacing:0.5px;">
           ${escapeHtml(params.ticketCode || '')}
         </div>
         <div style="font-family:monospace;font-size:11px;color:#059669;margin-top:4px;word-break:break-all;">
@@ -118,7 +118,7 @@ export function buildExecutiveEmailHtml(params: {
       ? `
       <div style="margin:20px auto;padding:18px;border:2px solid #059669;border-radius:14px;background:#ecfdf5;max-width:440px;text-align:right;">
         <div style="font-size:12px;font-weight:700;color:#065f46;">شهادة إتمام وحضور موثقة تشفيرياً (SHA-256)</div>
-        <div style="font-family:monospace;font-size:16px;font-weight:800;color:#0B1120;margin-top:6px;">
+        <div style="font-family:monospace;font-size:16px;font-weight:800;color:#090B10;margin-top:6px;">
           ${escapeHtml(params.serialNumber)}
         </div>
         ${
@@ -128,7 +128,7 @@ export function buildExecutiveEmailHtml(params: {
         }
         ${
           params.verifyUrl
-            ? `<div style="margin-top:14px;"><a href="${escapeHtml(params.verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#0B1120;color:#ffffff;text-decoration:none;border-radius:10px;font-size:12px;font-weight:700;">عرض وتحميل الشهادة الرسمية ✓</a></div>`
+            ? `<div style="margin-top:14px;"><a href="${escapeHtml(params.verifyUrl)}" style="display:inline-block;padding:10px 18px;background:#090B10;color:#ffffff;text-decoration:none;border-radius:10px;font-size:12px;font-weight:700;">عرض وتحميل الشهادة الرسمية ✓</a></div>`
             : ''
         }
       </div>
@@ -141,8 +141,8 @@ export function buildExecutiveEmailHtml(params: {
       : '';
 
   return `
-    <div dir="rtl" style="font-family:Cairo,Tahoma,Arial,sans-serif;max-width:600px;margin:16px auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;color:#0B1120;">
-      <div style="background:#0B1120;color:#ffffff;padding:24px 28px;border-bottom:4px solid ${accent};">
+    <div dir="rtl" style="font-family:Cairo,Tahoma,Arial,sans-serif;max-width:600px;margin:16px auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;color:#090B10;">
+      <div style="background:#090B10;color:#ffffff;padding:24px 28px;border-bottom:4px solid ${accent};">
         <div style="color:#FBBF24;font-size:12px;font-weight:700;">${org}</div>
         <h2 style="margin:6px 0 0;font-size:20px;line-height:1.4;">${eventName}</h2>
         <div style="color:#cbd5e1;font-size:12px;margin-top:6px;">${dateStr} • ${timeStr} — ${venueStr}</div>

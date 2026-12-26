@@ -178,10 +178,10 @@ export function CertificatesStudioTab({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Award className="w-5 h-5 text-[#BE123C]" />
+            <Award className="w-5 h-5 text-[#4F46E5]" />
             <div>
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
                 {t('استوديو توثيق وإصدار الشهادات المشفرة (SHA-256)', 'Cryptographic Certificate Studio')}
@@ -200,7 +200,7 @@ export function CertificatesStudioTab({
               type="button"
               disabled={busy || eligibleUnissued.length === 0}
               onClick={() => issueForIds(eligibleUnissued.map((a) => a.id))}
-              className="h-10 px-4 rounded-xl bg-[#BE123C] text-white text-xs font-bold disabled:opacity-50"
+              className="h-10 px-4 rounded-xl bg-[#4F46E5] text-white text-xs font-bold disabled:opacity-50"
             >
               {t(`إصدار جماعي للمستحقين (${eligibleUnissued.length})`, `Batch Issue Eligible (${eligibleUnissued.length})`)}
             </button>
@@ -219,7 +219,7 @@ export function CertificatesStudioTab({
               type="button"
               disabled={zipBusy || validCerts.length === 0}
               onClick={handleDownloadAllZip}
-              className="h-10 px-4 rounded-xl bg-[#0B1120] dark:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+              className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-white/15 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               <span>{zipBusy ? t('جاري الضغط...', 'Zipping...') : t(`تحميل الكل ZIP (${validCerts.length})`, `Download All ZIP (${validCerts.length})`)}</span>
@@ -283,7 +283,7 @@ export function CertificatesStudioTab({
       </div>
 
       {/* Search + Registry Table */}
-      <div className="bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
         <div className="p-3.5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div className="relative flex-1 min-w-[220px] max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute top-2.5 start-3" />
@@ -369,7 +369,7 @@ export function CertificatesStudioTab({
                             type="button"
                             disabled={busy}
                             onClick={() => issueForIds([att.id], false)}
-                            className="h-8 px-3 rounded-lg bg-[#BE123C] text-white font-bold"
+                            className="h-8 px-3 rounded-lg bg-[#4F46E5] text-white font-bold"
                           >
                             {t('إصدار', 'Issue')}
                           </button>

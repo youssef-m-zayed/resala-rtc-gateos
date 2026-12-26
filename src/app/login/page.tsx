@@ -113,12 +113,12 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8FB] dark:bg-[#070A12]">
+    <div className="min-h-screen flex bg-[#FAFAFC] dark:bg-[#050507]">
       {/* Executive Obsidian Panel */}
-      <aside className="hidden lg:flex w-80 bg-[#0B1120] text-slate-300 flex-col justify-between p-7 border-e border-white/10">
+      <aside className="hidden lg:flex w-80 bg-[#090B10] text-slate-300 flex-col justify-between p-7 border-e border-white/10">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#BE123C] text-white font-extrabold text-sm flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#4F46E5] text-white font-extrabold text-sm flex items-center justify-center">
               GO
             </div>
             <div>
@@ -171,9 +171,9 @@ function LoginContent() {
 
       {/* Main Auth Area */}
       <main className="flex-1 flex flex-col">
-        <header className="h-14 px-6 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0B1120] flex items-center justify-between">
+        <header className="h-14 px-6 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#090B10] flex items-center justify-between">
           <Link href="/" className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#BE123C]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4F46E5]" />
             <span>GateOS</span>
           </Link>
           <div className="flex items-center gap-2">
@@ -197,7 +197,7 @@ function LoginContent() {
         </header>
 
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-6 shadow-studio-light dark:shadow-studio-dark space-y-5">
+          <div className="max-w-md w-full bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08] rounded-2xl p-6 shadow-studio-light dark:shadow-studio-dark space-y-5">
             <div>
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
                 {t('تسجيل دخول الفريق', 'Team Sign In')}
@@ -227,7 +227,7 @@ function LoginContent() {
                       <motion.span
                         layoutId="login-mode-pill"
                         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#131C31] shadow-sm border border-slate-200/60 dark:border-white/[0.08]"
+                        className="absolute inset-0 rounded-lg bg-white dark:bg-[#11141D] shadow-sm border border-slate-200/60 dark:border-white/[0.08]"
                       />
                     )}
                     <span className="relative z-10">{item.label}</span>
@@ -272,7 +272,7 @@ function LoginContent() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-sm font-bold transition disabled:opacity-60"
+                  className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-bold transition disabled:opacity-60"
                 >
                   {loading ? t('جاري التحقق...', 'Verifying...') : t('دخول لوحة الإدارة', 'Sign In to Admin Console')}
                 </button>
@@ -325,7 +325,7 @@ function LoginContent() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-[#BE123C] hover:bg-[#9F1239] text-white text-sm font-bold transition disabled:opacity-60"
+                  className="w-full h-11 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-bold transition disabled:opacity-60"
                 >
                   {loading ? t('جاري تسجيل الدخول...', 'Signing in...') : t('دخول بوابة الفريق', 'Sign In to Workspace')}
                 </button>
@@ -341,7 +341,7 @@ function LoginContent() {
                   <select
                     value={gateName}
                     onChange={(e) => setGateName(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-[#131C31] border border-slate-200 dark:border-white/10 text-sm font-semibold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 text-sm font-semibold"
                   >
                     <option value="البوابة الرئيسية">البوابة الرئيسية (Main Gate)</option>
                     <option value="بوابة VIP">بوابة VIP (VIP Gate)</option>
@@ -365,7 +365,7 @@ function LoginContent() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-[#0B1120] dark:bg-[#BE123C] text-white text-sm font-bold transition disabled:opacity-60"
+                  className="w-full h-11 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-sm font-bold transition disabled:opacity-60"
                 >
                   {loading ? t('جاري التفعيل...', 'Unlocking...') : t('فتح بوابة الدخول', 'Open Gate Scanner')}
                 </button>
@@ -391,7 +391,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F6F8FB] dark:bg-[#070A12]">
+        <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC] dark:bg-[#050507]">
           <div className="w-80 h-72 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         </div>
       }

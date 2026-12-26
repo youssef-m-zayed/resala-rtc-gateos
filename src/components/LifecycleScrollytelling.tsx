@@ -129,7 +129,7 @@ const CHAPTERS: StageChapter[] = [
   },
 ];
 
-export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentColor?: string }) {
+export function LifecycleScrollytelling({ accentColor = '#4F46E5' }: { accentColor?: string }) {
   const { lang, t } = usePreferences();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -213,7 +213,7 @@ export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentCol
         <div ref={trackRef} className="hidden lg:grid lg:grid-cols-12 gap-8 relative">
           {/* Left sticky visual cinema */}
           <div className="lg:col-span-7">
-            <div className="sticky top-20 rounded-3xl overflow-hidden border border-white/10 bg-[#0B1120] shadow-2xl">
+            <div className="sticky top-20 rounded-3xl overflow-hidden border border-white/10 bg-[#090B10] shadow-2xl">
               <div className="relative h-[430px] overflow-hidden">
                 {CHAPTERS.map((chap, idx) => (
                   <img
@@ -225,18 +225,18 @@ export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentCol
                     }`}
                   />
                 ))}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/45 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/45 to-transparent" />
 
                 {/* Progress pill + route indicator */}
                 <div className="absolute top-4 inset-x-4 flex items-center justify-between gap-3">
                   <span
-                    className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#0B1120]/85 backdrop-blur-md border border-white/15 tabular-nums"
+                    className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#090B10]/85 backdrop-blur-md border border-white/15 tabular-nums"
                     dir="ltr"
                   >
                     STAGE {active.step} / 05
                   </span>
                   <span
-                    className="px-3 py-1 rounded-full text-xs font-mono text-emerald-300 bg-[#0B1120]/85 backdrop-blur-md border border-emerald-500/25"
+                    className="px-3 py-1 rounded-full text-xs font-mono text-emerald-300 bg-[#090B10]/85 backdrop-blur-md border border-emerald-500/25"
                     dir="ltr"
                   >
                     {active.route}
@@ -244,7 +244,7 @@ export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentCol
                 </div>
 
                 {/* Live Interactive Control inside Sticky Cinema */}
-                <div className="absolute bottom-4 inset-x-4 rounded-2xl bg-[#0B1120]/90 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3">
+                <div className="absolute bottom-4 inset-x-4 rounded-2xl bg-[#090B10]/90 backdrop-blur-md border border-white/15 p-4 flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-lg font-extrabold text-white">
@@ -332,7 +332,7 @@ export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentCol
                   onClick={() => setActiveIndex(idx)}
                   className={`min-h-[260px] rounded-2xl p-5 border transition cursor-pointer flex flex-col justify-between ${
                     isCurrent
-                      ? 'bg-[#131C31] border-rose-500/50 shadow-xl'
+                      ? 'bg-[#11141D] border-rose-500/50 shadow-xl'
                       : 'bg-white/[0.03] border-white/10 opacity-75 hover:opacity-100'
                   }`}
                 >
@@ -370,16 +370,16 @@ export function LifecycleScrollytelling({ accentColor = '#BE123C' }: { accentCol
 
         {/* Mobile / Tablet Responsive Cinema Card Switcher (Zero Overflow on 390px) */}
         <div className="lg:hidden space-y-4">
-          <div className="rounded-3xl overflow-hidden border border-white/10 bg-[#0B1120] shadow-xl">
+          <div className="rounded-3xl overflow-hidden border border-white/10 bg-[#090B10] shadow-xl">
             <div className="relative h-56 sm:h-72">
               <img
                 src={active.image}
                 alt={lang === 'ar' ? active.imageAltAr : active.imageAltEn}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-transparent to-transparent" />
               <span
-                className="absolute top-3 start-3 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#0B1120]/85 border border-white/15 tabular-nums"
+                className="absolute top-3 start-3 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#090B10]/85 border border-white/15 tabular-nums"
                 dir="ltr"
               >
                 {active.step} / 05
