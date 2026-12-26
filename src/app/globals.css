@@ -79,6 +79,11 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+.react-flow {
+  background-color: #ffffff !important;
+  --xy-background-color: #ffffff !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
