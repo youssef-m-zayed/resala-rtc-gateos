@@ -21,6 +21,11 @@ export type DomainEventType =
   | 'certificate.issued'
   | 'incident.created'
   | 'lead.captured'
+  | 'team.member_saved'
+  | 'speaker.arrived'
+  | 'speaker.updated'
+  | 'staff.shift_checked_in'
+  | 'task.updated'
   | 'automation.test';
 
 export interface ConnectorConfig {

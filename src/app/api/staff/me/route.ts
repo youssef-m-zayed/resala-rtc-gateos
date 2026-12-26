@@ -97,6 +97,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       organization: org,
       event: safeEvent,
+      liveAnnouncement: ev?.live_announcement || null,
       member,
       tasks: myTasks,
       incidents: recentIncidents,
@@ -142,6 +143,18 @@ export async function POST(req: NextRequest) {
         action: 'staff.shift_checked_in',
         detail: `${staff.name} (${staff.email}) confirmed shift arrival`,
       });
+
+      await emitDomainEvent({
+        organizationId: staff.organizationId,
+        eventId: ev?.id || null,
+        eventType: 'staff.shift_checked_in',
+        payload: {
+          memberId: staff.memberId || null,
+          name: staff.name || staff.email,
+          role: staff.role,
+          checkedInAt: now,
+        },
+      }).catch(() => {});
 
       return NextResponse.json({ ok: true, shift_checked_in_at: now });
     }
@@ -215,6 +228,27 @@ export async function POST(req: NextRequest) {
         .single();
 
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+      await logAudit({
+        organizationId: staff.organizationId,
+        eventId: data.event_id || ev?.id || null,
+        actorRole: staff.role,
+        action: 'task.updated',
+        detail: `${staff.name} marked "${data.title}" as ${nextStatus}`,
+      });
+
+      await emitDomainEvent({
+        organizationId: staff.organizationId,
+        eventId: data.event_id || ev?.id || null,
+        eventType: 'task.updated',
+        payload: {
+          taskId: data.id,
+          title: data.title,
+          status: nextStatus,
+          updatedBy: staff.name || staff.email,
+        },
+      }).catch(() => {});
+
       return NextResponse.json({ ok: true, task: data });
     }
 

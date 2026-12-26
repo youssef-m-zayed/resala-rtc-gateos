@@ -52,7 +52,7 @@ export function CommandEngineModal({
   event: AdminEvent | null;
   attendees: AdminAttendee[];
   onNavigateTab: (
-    tab: 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings'
+    tab: 'dashboard' | 'team' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings'
   ) => void;
   onOpenNewEvent: () => void;
   onOpenAttendeeDrawer: (id: string) => void;
@@ -139,6 +139,24 @@ export function CommandEngineModal({
         run: () => {
           window.open('/exhibitor', '_blank', 'noopener,noreferrer');
         },
+      },
+      {
+        id: 'nav-staff',
+        title: t('فتح بوابة المنظمين والورديات (/staff)', 'Open Staff Workspace (/staff)'),
+        subtitle: t('تسجيل حضور الوردية، المهام، والبلاغات', 'Shift clock-in, tasks & zone incidents'),
+        group: 'navigate',
+        icon: UserCheck,
+        run: () => {
+          window.open('/staff', '_blank', 'noopener,noreferrer');
+        },
+      },
+      {
+        id: 'nav-team-hub',
+        title: t('إدارة الفريق وحسابات الرعاة والبوابات', 'Open Team, Sponsors & Portals Hub'),
+        subtitle: t('إنشاء حسابات الموظفين والعارضين والمتحدثين', 'Create & link crew, exhibitor & speaker accounts'),
+        group: 'navigate',
+        icon: Layers,
+        run: () => onNavigateTab('team'),
       },
       {
         id: 'nav-projector',

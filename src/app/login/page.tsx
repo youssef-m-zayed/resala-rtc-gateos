@@ -22,7 +22,7 @@ import { usePreferences } from '@/components/AppPreferencesProvider';
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/admin';
+  const rawNext = searchParams.get('next') || '';
   const reason = searchParams.get('reason');
   const rawTab = searchParams.get('tab');
   const initialTab = rawTab === 'code' ? 'code' : rawTab === 'gate' ? 'gate' : 'supabase';
@@ -86,12 +86,17 @@ function LoginContent() {
         setError(msgMap[String(data.error)] || data.error || t('بيانات الدخول غير صحيحة', 'Invalid credentials'));
         return;
       }
-      const dest =
-        nextPath && (nextPath.startsWith('/admin') || nextPath.startsWith('/staff'))
-          ? data.redirectTo === '/staff' && nextPath.startsWith('/admin')
-            ? '/staff'
-            : nextPath
-          : data.redirectTo || '/admin';
+      const roleDest = data.redirectTo || '/admin';
+      let dest = roleDest;
+      if (rawNext && rawNext.startsWith('/')) {
+        if (roleDest === '/admin') {
+          dest = rawNext;
+        } else if (roleDest === '/exhibitor' && rawNext.startsWith('/exhibitor')) {
+          dest = rawNext;
+        } else if (roleDest === '/staff' && (rawNext.startsWith('/staff') || rawNext.startsWith('/gate'))) {
+          dest = rawNext;
+        }
+      }
       router.push(dest);
       router.refresh();
     } catch {
@@ -208,10 +213,10 @@ function LoginContent() {
             <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1">
               <div className="font-bold text-white flex items-center gap-1.5">
                 <QrCode className="w-4 h-4 text-amber-400" />
-                {t('دخول البوابة السريع (PIN)', 'Quick Gate Kiosk PIN')}
+                {t('كل البوابات من شاشة واحدة', 'One Login Across Roles')}
               </div>
               <p className="text-slate-400">
-                {t('لتفعيل أجهزة وموبايلات البوابة الميدانية بدون صلاحيات تعديل إدارية.', 'Activates entrance scanners rapidly with strict gate-only isolation.')}
+                {t('المدير يدخل لـ /admin، المنظم لـ /staff، والراعي/العارض لـ /exhibitor، أو البوابات السريعة بـ Gate PIN.', 'Directors route to /admin, crew to /staff, sponsors to /exhibitor, and door scanners via Gate PIN.')}
               </p>
             </div>
             <div className="p-3.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between text-[11px]">

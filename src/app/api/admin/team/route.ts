@@ -5,6 +5,7 @@ import { getAdminSessionFromRequest } from '@/lib/session';
 import { hashApiKey } from '@/lib/crypto';
 import { sendEmailWithFallback } from '@/lib/email-router';
 import { logAudit } from '@/lib/realtime';
+import { emitDomainEvent } from '@/lib/event-bus';
 
 const VALID_ROLES = [
   'super_admin',
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   const sb = getAdminSupabase();
   const { data, error } = await sb
     .from('organization_members')
-    .select('id, user_id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
+    .select('id, user_id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, sponsor_id, created_at')
     .eq('organization_id', admin.organizationId)
     .order('created_at', { ascending: true });
 
@@ -129,6 +130,18 @@ export async function POST(req: NextRequest) {
       detail: `Saved ${email} as ${role}${committee ? ` (${committee})` : ''}${authCreated ? ' + Auth' : ''}${inviteMail.ok ? ` + Invite(${inviteMail.provider})` : ''}`,
     });
 
+    await emitDomainEvent({
+      organizationId: admin.organizationId,
+      eventType: 'team.member_saved',
+      payload: {
+        memberId: data.id,
+        email,
+        fullName: fullName || email,
+        role,
+        sponsorId: sponsorId || null,
+      },
+    }).catch(() => {});
+
     return NextResponse.json(
       {
         member: data,
@@ -169,6 +182,7 @@ export async function PATCH(req: NextRequest) {
     if (body.assignedZone !== undefined) updates.assigned_zone = body.assignedZone ? String(body.assignedZone).trim() : null;
     if (body.shiftStart !== undefined) updates.shift_start = body.shiftStart ? String(body.shiftStart).trim() : null;
     if (body.shiftEnd !== undefined) updates.shift_end = body.shiftEnd ? String(body.shiftEnd).trim() : null;
+    if (body.sponsorId !== undefined) updates.sponsor_id = body.sponsorId ? String(body.sponsorId).trim() : null;
 
     const sb = getAdminSupabase();
     const { data, error } = await sb
@@ -176,7 +190,7 @@ export async function PATCH(req: NextRequest) {
       .update(updates)
       .eq('id', id)
       .eq('organization_id', admin.organizationId)
-      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
+      .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, sponsor_id, created_at')
       .single();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });

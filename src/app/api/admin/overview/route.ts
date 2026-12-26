@@ -71,6 +71,10 @@ export async function GET(req: NextRequest) {
       { data: exhibitorLeads },
       { data: agendaRows },
       { data: sessionLogs },
+      { data: speakersRows },
+      { data: tasksRows },
+      { data: incidentsRows },
+      { data: domainEventsRows },
     ] = await Promise.all([
       sb
         .from('attendees')
@@ -118,7 +122,7 @@ export async function GET(req: NextRequest) {
         .limit(100),
       sb
         .from('organization_members')
-        .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, created_at')
+        .select('id, email, full_name, role, committee, assigned_zone, shift_start, shift_end, shift_checked_in_at, sponsor_id, created_at')
         .eq('organization_id', ev.organization_id)
         .order('created_at', { ascending: true }),
       sb
@@ -129,10 +133,33 @@ export async function GET(req: NextRequest) {
       sb.from('ticket_tiers').select('id, name, price_cents, currency, sold_count').eq('event_id', ev.id).order('sort_order', { ascending: true }),
       sb.from('promo_codes').select('id, code, used_count, max_uses').eq('event_id', ev.id),
       sb.from('orders').select('id, tier_id, promo_code_id, total_cents, discount_cents, currency').eq('event_id', ev.id).eq('status', 'paid'),
-      sb.from('sponsors').select('id, name, tier').eq('event_id', ev.id).order('sort_order', { ascending: true }),
+      sb.from('sponsors').select('id, name, tier, logo_url, website_url').eq('event_id', ev.id).order('sort_order', { ascending: true }),
       sb.from('exhibitor_leads').select('sponsor_id, rating').eq('event_id', ev.id),
       sb.from('agenda_items').select('id, title, start_time, end_time, hall').eq('event_id', ev.id).order('sort_order', { ascending: true }),
       sb.from('session_checkins').select('attendee_id, agenda_item_id, direction, scanned_at').eq('event_id', ev.id),
+      sb
+        .from('speakers')
+        .select('id, full_name, title, organization_name, assigned_pr_name, status, slides_url, self_service_token')
+        .eq('event_id', ev.id)
+        .order('created_at', { ascending: true }),
+      sb
+        .from('event_tasks')
+        .select('id, title, committee, owner_member_id, status, priority')
+        .eq('event_id', ev.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      sb
+        .from('event_incidents')
+        .select('id, reporter_name, zone, severity, status, description, created_at')
+        .eq('event_id', ev.id)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      sb
+        .from('domain_events')
+        .select('id, event_type, status, payload, created_at')
+        .eq('organization_id', ev.organization_id)
+        .order('created_at', { ascending: false })
+        .limit(15),
     ]);
 
     const checkinMap = new Map((checkins || []).map((c) => [c.attendee_id, c]));
@@ -321,6 +348,11 @@ export async function GET(req: NextRequest) {
       emailLogs: emailLogs || [],
       teamMembers: teamMembers || [],
       apiKeys: apiKeys || [],
+      sponsors: sponsors || [],
+      speakers: speakersRows || [],
+      opsTasks: tasksRows || [],
+      opsIncidents: incidentsRows || [],
+      domainEvents: domainEventsRows || [],
       stats: {
         totalRegistered: enriched.length,
         ticketsSent,

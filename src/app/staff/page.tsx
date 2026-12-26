@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { createClient } from '@supabase/supabase-js';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -14,6 +15,7 @@ import {
   MapPin,
   Moon,
   QrCode,
+  Radio,
   Shield,
   Sun,
 } from 'lucide-react';
@@ -23,6 +25,7 @@ import { PrSpeakersAgendaTab } from '@/components/admin/PrSpeakersAgendaTab';
 
 interface StaffProfile {
   organization: { name: string } | null;
+  liveAnnouncement?: string | null;
   event: {
     id: string;
     name: string;
@@ -91,6 +94,24 @@ export default function StaffWorkspacePage() {
 
   useEffect(() => {
     loadStaff();
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+
+    const sb = createClient(url, key, { auth: { persistSession: false } });
+    const ch = sb
+      .channel('staff-workspace-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_tasks' }, () => loadStaff())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_incidents' }, () => loadStaff())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'events' }, () => loadStaff())
+      .subscribe();
+
+    return () => {
+      sb.removeChannel(ch);
+    };
   }, [loadStaff]);
 
   async function handleShiftCheckin() {
@@ -229,6 +250,14 @@ export default function StaffWorkspacePage() {
       </header>
 
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+        {data.liveAnnouncement && (
+          <div className="p-3.5 rounded-2xl bg-[#0071E3] text-white text-xs font-bold flex items-center gap-2.5 shadow-sm">
+            <Radio className="w-4 h-4 shrink-0 animate-pulse" />
+            <span>
+              {t('توجيه حي من غرفة العمليات:', 'Live Operations Broadcast:')} {data.liveAnnouncement}
+            </span>
+          </div>
+        )}
         {/* Identity, Zone, Shift Check-in & Lanyard Badge */}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-5">
           <div className="md:col-span-8 bg-[#1D1D1F] text-white rounded-2xl p-6 border border-white/10 shadow-sm flex flex-col justify-between gap-4">

@@ -521,6 +521,8 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       expect(spPatch.ok()).toBeTruthy();
       const spUpdated = await spPatch.json();
       expect(spUpdated.speaker.status).toBe('slides_received');
+      await spPage.getByRole('button', { name: /Notify Backstage I Arrived|أؤكد وصولي للقاعة الآن/ }).click();
+      await expect(spPage.getByRole('button', { name: /Arrived at Venue|تم تأكيد وصولك/ })).toBeVisible({ timeout: 10_000 });
       await spCtx.close();
 
       // 3. Admin session locking /gate respects GATE_LOCKED_COOKIE
@@ -799,17 +801,47 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       expect(netRaw).not.toContain(`buyer.${runId}@acme-e2e.test`);
       expect(netRaw).not.toContain(`0107${runId.slice(-7)}`);
 
-      // 6. Wave 2 Exhibitor Booth Lead Capture UI (/exhibitor) + CSV Export
-      const exhPage = await orgCtx.newPage();
-      await exhPage.goto('/exhibitor');
-      const sponsorSelect = exhPage.locator('select');
-      await expect(sponsorSelect).toBeVisible({ timeout: 10_000 });
-      await sponsorSelect.selectOption(sponsorId);
+      // 6. Verify unauthenticated /exhibitor redirects cleanly to /login, then test Sponsor-linked Exhibitor UI + CSV Export
+      const unauthExhPage = await pubCtx.newPage();
+      await unauthExhPage.goto('/exhibitor');
+      await unauthExhPage.waitForURL('**/login**', { timeout: 10_000 });
+      await unauthExhPage.close();
+
+      // Create sponsor-bound Exhibitor account via Team Hub -> login via /login -> lands on /exhibitor!
+      const exhEmail = `booth.${runId}@acme-e2e.test`;
+      const exhPass = 'BoothPass2026!';
+      const adminHubPage = await orgCtx.newPage();
+      await adminHubPage.goto('/admin');
+      await expect(adminHubPage.getByText(/Connected Role Accounts|شبكة الحسابات والبوابات/)).toBeVisible({ timeout: 15_000 });
+      await adminHubPage.locator('aside').getByRole('button', { name: /Team, Sponsors|الفريق والحسابات/ }).click();
+      await expect(adminHubPage.getByRole('button', { name: /Create Login|تفعيل حساب البوث/ }).first()).toBeVisible({ timeout: 10_000 });
+      await adminHubPage.close();
+
+      const createExh = await orgCtx.request.post('/api/admin/team', {
+        data: {
+          fullName: `Booth Rep ${runId.slice(-4)}`,
+          email: exhEmail,
+          role: 'exhibitor',
+          sponsorId,
+          password: exhPass,
+        },
+      });
+      expect(createExh.status()).toBe(201);
+
+      const exhCtx = await browser.newContext();
+      const exhPage = await exhCtx.newPage();
+      await exhPage.goto('/login');
+      await exhPage.locator('input[type="email"]').fill(exhEmail);
+      await exhPage.locator('input[type="password"]').fill(exhPass);
+      await exhPage.locator('button[type="submit"]').click();
+      await exhPage.waitForURL('**/exhibitor', { timeout: 15_000 });
       const qrToken = approveJson.qrToken as string;
       await exhPage.getByPlaceholder(/RTC1\|/).fill(qrToken);
       await exhPage.locator('textarea').fill('Hot enterprise lead from UI');
       await exhPage.locator('button[type="submit"]').click();
       await expect(exhPage.getByTestId('exhibitor-lead-saved')).toBeVisible({ timeout: 15_000 });
+      await exhCtx.close();
+
       const csvRes = await orgCtx.request.get(`/api/exhibitor/leads?eventId=${eventId}&format=csv`);
       expect(csvRes.ok()).toBeTruthy();
       expect(await csvRes.text()).toContain(`Buyer E2E ${runId.slice(-4)}`);

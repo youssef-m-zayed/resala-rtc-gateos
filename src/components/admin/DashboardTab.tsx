@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   Activity,
@@ -9,7 +10,9 @@ import {
   Building2,
   CheckCircle2,
   DoorOpen,
+  ExternalLink,
   Mail,
+  Mic,
   Radio,
   ShieldCheck,
   Ticket,
@@ -23,12 +26,26 @@ import {
   GateVelocityGauge,
   RegistrationTimelineChart,
 } from './DashboardCharts';
-import type { AdminEmailCampaign, AdminEvent, AdminStats } from './AdminTypes';
+import type {
+  AdminDomainEventSummary,
+  AdminEmailCampaign,
+  AdminEvent,
+  AdminSpeakerSummary,
+  AdminSponsorSummary,
+  AdminStats,
+  AdminTeamMember,
+} from './AdminTypes';
 
 export function DashboardTab({
   event,
   stats,
   campaigns,
+  teamMembers = [],
+  sponsors = [],
+  speakers = [],
+  domainEvents = [],
+  opsTasks = [],
+  opsIncidents = [],
   realtimeLive,
   dbHealthOk,
   onNavigateTab,
@@ -36,9 +53,15 @@ export function DashboardTab({
   event: AdminEvent | null;
   stats: AdminStats | null;
   campaigns?: AdminEmailCampaign[];
+  teamMembers?: AdminTeamMember[];
+  sponsors?: AdminSponsorSummary[];
+  speakers?: AdminSpeakerSummary[];
+  domainEvents?: AdminDomainEventSummary[];
+  opsTasks?: Array<{ id: string; status: string }>;
+  opsIncidents?: Array<{ id: string; status: string }>;
   realtimeLive: boolean;
   dbHealthOk: boolean | null;
-  onNavigateTab?: (tab: 'dashboard' | 'crm' | 'tickets' | 'certificates' | 'settings' | 'automations') => void;
+  onNavigateTab?: (tab: 'dashboard' | 'team' | 'crm' | 'tickets' | 'pr' | 'ops' | 'certificates' | 'settings' | 'automations') => void;
 }) {
   const { t } = usePreferences();
   const [cronBusy, setCronBusy] = useState(false);
@@ -444,6 +467,117 @@ export function DashboardTab({
           </div>
         </StudioSurface>
       </div>
+
+      {/* Live Interconnected Role Mesh & Cross-Portal Pulse */}
+      <StudioSurface className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Radio className={`w-4 h-4 ${realtimeLive ? 'text-emerald-500 animate-pulse' : 'text-[#0071E3]'}`} />
+              <span>{t('شبكة الحسابات والبوابات المتصلة لحظياً', 'Connected Role Accounts & Live Mesh')}</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {t('كل حسابات الفريق والرعاة والمتحدثين والمهام متصلة عبر Realtime والـ Event Bus.', 'Crew shifts, sponsor booths, speaker portals, and gate scans stream here live.')}
+            </p>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('team')}
+              className="h-9 px-4 rounded-xl bg-[#0071E3] text-white text-xs font-bold hover:opacity-90"
+            >
+              {t('إدارة وإضافة كل الحسابات', 'Manage & Create Accounts')}
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+            <div className="flex items-center justify-between font-bold">
+              <span>{t('حسابات الفريق (/staff)', 'Staff Portals (/staff)')}</span>
+              <Users className="w-3.5 h-3.5 text-[#0071E3]" />
+            </div>
+            <div className="text-lg font-extrabold font-mono tabular">
+              {teamMembers.filter((m) => Boolean(m.shift_checked_in_at)).length} / {teamMembers.length} {t('في الوردية', 'on-shift')}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{opsTasks.filter((tk) => tk.status === 'done').length}/{opsTasks.length} {t('مهام', 'tasks')}</span>
+              <Link href="/staff" target="_blank" className="text-[#0071E3] font-bold hover:underline inline-flex items-center gap-0.5">
+                {t('فتح', 'Open')} <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+            <div className="flex items-center justify-between font-bold">
+              <span>{t('الرعاة والعارضون (/exhibitor)', 'Exhibitors (/exhibitor)')}</span>
+              <Building2 className="w-3.5 h-3.5 text-sky-500" />
+            </div>
+            <div className="text-lg font-extrabold font-mono tabular">
+              {sponsors.length} {t('راعي', 'booths')} • {(stats?.bi?.sponsorFootfall || []).reduce((s, f) => s + f.leadsCount, 0)} Leads
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{teamMembers.filter((m) => m.role === 'exhibitor').length} {t('حساب بوث', 'logins')}</span>
+              <Link href="/exhibitor" target="_blank" className="text-[#0071E3] font-bold hover:underline inline-flex items-center gap-0.5">
+                {t('فتح', 'Open')} <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+            <div className="flex items-center justify-between font-bold">
+              <span>{t('المتحدثون (/speaker)', 'Speakers (/speaker)')}</span>
+              <Mic className="w-3.5 h-3.5 text-amber-500" />
+            </div>
+            <div className="text-lg font-extrabold font-mono tabular">
+              {speakers.filter((sp) => Boolean(sp.slides_url) || sp.status === 'arrived').length} / {speakers.length} {t('جاهز', 'ready')}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{speakers.filter((sp) => sp.status === 'arrived').length} {t('وصل للقاعة', 'arrived')}</span>
+              {onNavigateTab && (
+                <button type="button" onClick={() => onNavigateTab('pr')} className="text-[#0071E3] font-bold hover:underline">
+                  {t('الأجندة والروابط', 'Agenda')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+            <div className="flex items-center justify-between font-bold">
+              <span>{t('البوابات والبلاغات (/gate)', 'Doors & Incidents')}</span>
+              <Activity className="w-3.5 h-3.5 text-emerald-500" />
+            </div>
+            <div className="text-lg font-extrabold font-mono tabular">
+              {checked} {t('دخل', 'in')} • {opsIncidents.filter((i) => i.status !== 'resolved').length} {t('بلاغ نشط', 'open')}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <span>{stats?.bi?.scansLast15Min || 0} / 15m</span>
+              <Link href="/gate" target="_blank" className="text-[#0071E3] font-bold hover:underline inline-flex items-center gap-0.5">
+                {t('فتح البوابة', 'Gate')} <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {domainEvents.length > 0 && (
+          <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
+            <div className="text-[11px] font-bold text-slate-500">
+              {t('آخر الأحداث الفورية عبر المنظومة (Event Bus Stream):', 'Latest Live Cross-Portal Stream:')}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {domainEvents.slice(0, 6).map((de) => (
+                <span
+                  key={de.id}
+                  dir="ltr"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-mono"
+                >
+                  <b className="text-[#0071E3]">{de.event_type}</b> · {de.status}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </StudioSurface>
     </div>
   );
 }

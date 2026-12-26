@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@supabase/supabase-js';
 import {
   Building2,
   Camera,
@@ -46,6 +48,7 @@ interface LeadRow {
 const PRESET_TAGS = ['ديمو منتج', 'شراكة أعمال', 'توظيف', 'عرض سعر', 'متابعة فورية'];
 
 export default function ExhibitorScannerPage() {
+  const router = useRouter();
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
 
   const [loading, setLoading] = useState(true);
@@ -70,6 +73,10 @@ export default function ExhibitorScannerPage() {
     try {
       const qs = spId ? `?sponsorId=${encodeURIComponent(spId)}` : '';
       const res = await fetch(`/api/exhibitor/leads${qs}`, { cache: 'no-store' });
+      if (res.status === 401) {
+        router.replace('/login?next=/exhibitor');
+        return;
+      }
       if (res.ok) {
         const d = await res.json();
         setEventMeta(d.event || null);
@@ -81,11 +88,27 @@ export default function ExhibitorScannerPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     loadLeads();
-  }, [loadLeads]);
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return;
+
+    const sb = createClient(url, key, { auth: { persistSession: false } });
+    const ch = sb
+      .channel('exhibitor-leads-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'exhibitor_leads' }, () => loadLeads(selectedSponsorId || undefined))
+      .subscribe();
+
+    return () => {
+      sb.removeChannel(ch);
+    };
+  }, [loadLeads, selectedSponsorId]);
 
   const stopCamera = useCallback(async () => {
     if (scannerRef.current) {

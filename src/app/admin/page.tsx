@@ -20,6 +20,7 @@ import {
   RefreshCw,
   Search,
   Settings2,
+  ShieldCheck,
   Sun,
   Ticket,
   Users,
@@ -66,12 +67,16 @@ const ConnectorsAutomationsTab = dynamic(
   () => import('@/components/admin/ConnectorsAutomationsTab').then((m) => m.ConnectorsAutomationsTab),
   { loading: () => <StudioSkeleton rows={3} /> }
 );
+const TeamPortalsTab = dynamic(
+  () => import('@/components/admin/TeamPortalsTab').then((m) => m.TeamPortalsTab),
+  { loading: () => <StudioSkeleton rows={4} /> }
+);
 const IntegrationsSettingsTab = dynamic(
   () => import('@/components/admin/IntegrationsSettingsTab').then((m) => m.IntegrationsSettingsTab),
   { loading: () => <StudioSkeleton rows={3} /> }
 );
 
-type TabKey = 'dashboard' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings';
+type TabKey = 'dashboard' | 'team' | 'crm' | 'tickets' | 'finance' | 'pr' | 'ops' | 'certificates' | 'automations' | 'settings';
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -158,6 +163,13 @@ export default function AdminConsolePage() {
       .on('broadcast', { event: 'checkin' }, () => {
         loadOverview();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkins' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'organization_members' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'exhibitor_leads' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'speakers' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_tasks' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_incidents' }, () => loadOverview())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOverview())
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') setRealtimeLive(true);
       });
@@ -277,6 +289,12 @@ export default function AdminConsolePage() {
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { key: 'dashboard', label: t('لوحة القيادة الحية', 'Live Dashboard'), icon: LayoutDashboard },
+    {
+      key: 'team',
+      label: t('الفريق والحسابات والبوابات', 'Team, Sponsors & Portals'),
+      icon: ShieldCheck,
+      badge: (data?.teamMembers?.length || 0) + (data?.speakers?.length || 0),
+    },
     { key: 'crm', label: t('سجل المسجلين (CRM)', 'Attendee CRM'), icon: Users, badge: stats?.totalRegistered || 0 },
     { key: 'tickets', label: t('استوديو التذاكر والجماعي', 'Tickets & Bulk Mail'), icon: Ticket, badge: pendingTicketsBadge },
     { key: 'finance', label: t('المالية والطلبات والتذاكر', 'Finance & Paid Tiers'), icon: Banknote },
@@ -523,9 +541,28 @@ export default function AdminConsolePage() {
                   event={ev}
                   stats={stats}
                   campaigns={data?.campaigns || []}
+                  teamMembers={data?.teamMembers || []}
+                  sponsors={data?.sponsors || []}
+                  speakers={data?.speakers || []}
+                  domainEvents={data?.domainEvents || []}
+                  opsTasks={data?.opsTasks || []}
+                  opsIncidents={data?.opsIncidents || []}
                   realtimeLive={realtimeLive}
                   dbHealthOk={dbHealthOk}
                   onNavigateTab={(tab) => setActiveTab(tab)}
+                />
+              )}
+              {activeTab === 'team' && (
+                <TeamPortalsTab
+                  event={ev}
+                  attendees={data?.attendees || []}
+                  teamMembers={data?.teamMembers || []}
+                  sponsors={data?.sponsors || []}
+                  speakers={data?.speakers || []}
+                  stats={stats}
+                  opsTasks={data?.opsTasks || []}
+                  onNavigateTab={(tab) => setActiveTab(tab)}
+                  onRefresh={() => loadOverview()}
                 />
               )}
               {activeTab === 'crm' && (

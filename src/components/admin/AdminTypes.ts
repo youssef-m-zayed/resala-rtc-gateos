@@ -152,6 +152,34 @@ export interface AdminTeamMember {
   shift_start?: string | null;
   shift_end?: string | null;
   shift_checked_in_at?: string | null;
+  sponsor_id?: string | null;
+  created_at: string;
+}
+
+export interface AdminSponsorSummary {
+  id: string;
+  name: string;
+  tier: string;
+  logo_url?: string | null;
+  website_url?: string | null;
+}
+
+export interface AdminSpeakerSummary {
+  id: string;
+  full_name: string;
+  title?: string | null;
+  organization_name?: string | null;
+  assigned_pr_name?: string | null;
+  status: string;
+  slides_url?: string | null;
+  self_service_token: string;
+}
+
+export interface AdminDomainEventSummary {
+  id: string;
+  event_type: string;
+  status: string;
+  payload: Record<string, unknown>;
   created_at: string;
 }
 
@@ -209,5 +237,10 @@ export interface AdminOverviewData {
   emailLogs: AdminEmailLog[];
   teamMembers: AdminTeamMember[];
   apiKeys: AdminApiKey[];
+  sponsors?: AdminSponsorSummary[];
+  speakers?: AdminSpeakerSummary[];
+  domainEvents?: AdminDomainEventSummary[];
+  opsTasks?: Array<{ id: string; title: string; committee: string; owner_member_id?: string | null; status: string; priority: string }>;
+  opsIncidents?: Array<{ id: string; reporter_name: string; zone: string; severity: string; status: string; description: string; created_at: string }>;
   stats: AdminStats | null;
 }
