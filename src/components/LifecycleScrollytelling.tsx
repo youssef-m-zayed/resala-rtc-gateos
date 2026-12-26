@@ -88,7 +88,7 @@ const CHAPTERS: StageChapter[] = [
     route: '/live',
     routeLabelAr: 'ادخل قاعة التفاعل والأسئلة',
     routeLabelEn: 'Open Live Audience Q&A',
-    highlightsAr: ['مسح IN/OUT لحساب ساعات الحضور المعتمدة', 'تطبيق /exhibitor خاص بالرعاة لتقييم الزوار', 'بث إعلانات المسرح وأسئلة الجمهور عبر Supabase Realtime'],
+    highlightsAr: ['مسح IN/OUT لحساب ساعات الحضور المعتمدة', 'بوابة العارضين الخاصة بالرعاة لتقييم الزوار', 'بث إعلانات المسرح وأسئلة الجمهور عبر Supabase Realtime'],
     highlightsEn: ['Workshop IN/OUT accreditation hours engine', 'Sponsor /exhibitor booth lead scorer & CSV export', 'Supabase Realtime projector feed without exposing counts'],
   },
   {

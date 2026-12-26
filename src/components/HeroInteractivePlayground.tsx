@@ -118,19 +118,19 @@ export function HeroInteractivePlayground({
   ];
 
   return (
-    <div className="rounded-3xl bg-[#0D0F17] text-white border border-white/[0.1] shadow-2xl overflow-hidden">
+    <div className="w-full max-w-full rounded-3xl bg-[#0D0F17] text-white border border-white/[0.1] shadow-2xl overflow-hidden">
       {/* Studio Top Bar */}
-      <div className="px-4 py-3 border-b border-white/[0.08] bg-white/[0.02] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-          <span dir="ltr" className="ms-2 font-mono text-[11px] text-slate-400">
+      <div className="px-3 sm:px-4 py-3 border-b border-white/[0.08] bg-white/[0.02] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80 shrink-0" />
+          <span dir="ltr" className="ms-2 font-mono text-[11px] text-slate-400 truncate">
             sandbox.gateos.live
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06]">
+        <div className="flex flex-wrap items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.06] max-w-full">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

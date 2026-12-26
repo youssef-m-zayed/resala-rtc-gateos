@@ -102,7 +102,7 @@ export function PortalHeader({
 
       <nav
         aria-label="Compact Navigation"
-        className="xl:hidden flex items-center gap-1 overflow-x-auto px-4 py-1.5 bg-slate-50 dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10"
+        className="xl:hidden flex items-center gap-1 overflow-x-auto px-3 py-1.5 bg-slate-50 dark:bg-[#0B1120] border-b border-slate-200 dark:border-white/10"
       >
         {links.map((item) => {
           const active = pathname === item.href;
@@ -110,7 +110,7 @@ export function PortalHeader({
             <Link
               key={item.href}
               href={item.href}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition ${
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
                 active
                   ? 'bg-[#0B1120] dark:bg-[#BE123C] text-white'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10'

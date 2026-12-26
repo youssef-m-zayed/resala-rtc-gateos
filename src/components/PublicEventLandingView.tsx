@@ -72,24 +72,31 @@ export function PublicEventLandingView({
       waitlistActive: false,
     }
   );
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
+    if (initialData?.event && !initialOrgSlug) return;
+    const controller = new AbortController();
     const qs = new URLSearchParams();
     if (initialOrgSlug) qs.set('orgSlug', initialOrgSlug);
     if (initialEventSlug) qs.set('eventSlug', initialEventSlug);
-    fetch(`/api/public/showcase${qs.toString() ? `?${qs.toString()}` : ''}`, { cache: 'no-store' })
+    fetch(`/api/public/showcase${qs.toString() ? `?${qs.toString()}` : ''}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
       .then((res) => res.json())
       .then((json: ShowcasePayload) => {
         if (json?.event) setData(json);
       })
       .catch(() => {});
-  }, [initialOrgSlug, initialEventSlug]);
+    return () => controller.abort();
+  }, [initialOrgSlug, initialEventSlug, initialData]);
 
   const accent = data.organization?.accent_color || data.event?.accent_color || '#BE123C';
   const orgName = data.organization?.name || 'NEXUS Global Tech Collective';
@@ -100,6 +107,7 @@ export function PublicEventLandingView({
   const logoUrl = data.organization?.logo_url || data.event?.logo_url || null;
 
   const countdown = useMemo(() => {
+    if (now === null) return { days: 0, hours: 0, mins: 0, secs: 0 };
     const target = new Date(`${eventDate}T09:30:00+02:00`).getTime();
     const diff = Math.max(0, target - now);
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -114,7 +122,7 @@ export function PublicEventLandingView({
 
   return (
     <SmoothScrollProvider>
-      <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#070A12] text-slate-900 dark:text-slate-100">
+      <div className="min-h-screen overflow-x-clip bg-[#F6F8FB] dark:bg-[#070A12] text-slate-900 dark:text-slate-100">
         <PortalHeader eventName={orgName} accentColor={accent} logoUrl={logoUrl} />
 
         {/* Live Stage Broadcast Banner */}
@@ -140,7 +148,7 @@ export function PublicEventLandingView({
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 space-y-8">
             <div className="grid lg:grid-cols-12 gap-8 items-start">
               {/* Left: Core Value Prop, CTAs, Live Event Anchors, Countdown */}
-              <div className="lg:col-span-6 space-y-6">
+              <div className="lg:col-span-6 min-w-0 space-y-6">
                 <div className="space-y-4">
                   <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.15] text-white">
                     {isTenantPortal
@@ -259,7 +267,7 @@ export function PublicEventLandingView({
               </div>
 
               {/* Right: Interactive Sandbox + Live 3D WebGL Earth */}
-              <div className="lg:col-span-6 space-y-5">
+              <div className="lg:col-span-6 min-w-0 space-y-5">
                 <HeroInteractivePlayground eventName={eventName} eventDate={eventDate} accent={accent} />
                 <Globe3DCanvas accentColor={accent} />
               </div>
@@ -392,7 +400,7 @@ export function PublicEventLandingView({
 
         {/* SECTION 6: Agenda + Sponsors */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="lg:col-span-7 min-w-0 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black text-slate-900 dark:text-white">
                 {t('جدول الجلسات والورش (IN/OUT Accreditation)', 'Live Agenda & Workshop Tracks')}
@@ -432,7 +440,7 @@ export function PublicEventLandingView({
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="lg:col-span-5 min-w-0 bg-white dark:bg-[#0B1120] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-black text-slate-900 dark:text-white">
                 {t('الرعاة وشركاء التقنية', 'Exhibitors & Technology Partners')}
