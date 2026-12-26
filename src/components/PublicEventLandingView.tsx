@@ -188,8 +188,8 @@ export function PublicEventLandingView({
                 <div className="rounded-xl border border-white/[0.1] bg-[#090B10]/85 backdrop-blur-xl px-4 py-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="text-[11px] font-semibold text-indigo-300 block">{orgName}</span>
-                      <h2 className="text-sm sm:text-base font-bold text-white truncate">{eventName}</h2>
+                      <span className="text-[11px] font-semibold text-indigo-300 block" dir="ltr">{orgName}</span>
+                      <h2 className="text-sm sm:text-base font-bold text-white leading-snug" dir="ltr">{eventName}</h2>
                     </div>
                     <a
                       href="#lifecycle-cinema"

@@ -210,7 +210,7 @@ export function HeroInteractivePlayground({
                         HMAC-SHA256 VERIFIED
                       </span>
                     </div>
-                    <h3 className="text-sm sm:text-base font-bold truncate pt-1">{eventName}</h3>
+                    <h3 className="text-xs sm:text-sm font-bold leading-snug pt-1" dir="ltr">{eventName}</h3>
                     <div
                       className={`text-[11px] font-mono tabular ${
                         passTheme === 'obsidian' ? 'text-slate-400' : 'text-slate-600'

@@ -152,21 +152,19 @@ export function EventLifecycleCinema({ accentColor = '#4F46E5' }: { accentColor?
       if (!pinSectionRef.current || !stage3dRef.current) return;
       const mm = gsap.matchMedia();
 
-      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      mm.add('(min-width: 1024px)', () => {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: pinSectionRef.current,
-            start: 'top 64px',
-            end: '+=2400',
-            pin: true,
-            scrub: 0.7,
-            anticipatePin: 1,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.6,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               const idx = Math.min(CHAPTERS.length - 1, Math.max(0, Math.floor(self.progress * CHAPTERS.length)));
               setActiveIndex((prev) => (prev === idx ? prev : idx));
               if (progressBarRef.current) {
-                progressBarRef.current.style.transform = `scaleX(${Math.max(0.04, self.progress)})`;
+                progressBarRef.current.style.transform = `scaleX(${Math.max(0.05, self.progress)})`;
               }
             },
           },
@@ -174,10 +172,10 @@ export function EventLifecycleCinema({ accentColor = '#4F46E5' }: { accentColor?
 
         tl.fromTo(
           stage3dRef.current,
-          { rotateX: 8, rotateY: -4, scale: 0.94 },
+          { rotateX: 7, rotateY: -3, scale: 0.96 },
           { rotateX: 0, rotateY: 0, scale: 1, ease: 'power1.out', duration: 0.3 }
         )
-          .to(stage3dRef.current, { rotateY: 3, rotateX: -2, scale: 1.01, ease: 'none', duration: 0.4 })
+          .to(stage3dRef.current, { rotateY: 2.5, rotateX: -1.5, scale: 1.01, ease: 'none', duration: 0.4 })
           .to(stage3dRef.current, { rotateY: 0, rotateX: 0, scale: 0.99, ease: 'power1.out', duration: 0.3 });
       });
 
@@ -206,8 +204,9 @@ export function EventLifecycleCinema({ accentColor = '#4F46E5' }: { accentColor?
       id="lifecycle-cinema"
       className="relative bg-[#050507] text-white border-y border-white/[0.08]"
     >
-      {/* Desktop GSAP ScrollTrigger Pinned 3D Stage */}
-      <div ref={pinSectionRef} className="hidden lg:flex flex-col justify-center min-h-[calc(100vh-64px)] py-10 max-w-7xl mx-auto px-6">
+      {/* Desktop Sticky + GSAP ScrollTrigger Scrub 3D Stage */}
+      <div ref={pinSectionRef} className="hidden lg:block min-h-[280vh] relative max-w-7xl mx-auto px-6 py-12">
+        <div className="sticky top-[72px] flex flex-col justify-center min-h-[calc(100vh-96px)]">
         <div className="flex items-end justify-between gap-6 mb-6">
           <div className="max-w-2xl space-y-1.5">
             <h2 className="text-3xl xl:text-4xl font-bold tracking-tight text-white">
@@ -375,6 +374,7 @@ export function EventLifecycleCinema({ accentColor = '#4F46E5' }: { accentColor?
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
 

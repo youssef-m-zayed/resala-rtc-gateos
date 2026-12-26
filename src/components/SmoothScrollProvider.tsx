@@ -2,6 +2,10 @@
 
 import { useEffect } from 'react';
 import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -17,7 +21,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       respectReducedMotion: true,
     });
 
+    lenis.on('scroll', ScrollTrigger.update);
+    const timer = setTimeout(() => ScrollTrigger.refresh(), 200);
+
     return () => {
+      clearTimeout(timer);
       lenis.destroy();
     };
   }, []);
