@@ -96,7 +96,7 @@ const CHAPTERS: StageChapter[] = [
     routeLabelAr: 'استعرض وحدة البوابات',
     routeLabelEn: 'Open Door Console',
     telemetryTag: 'Offline Sync · /gate',
-    highlightsAr: ['قفل ذري 409 يمنع استخدام التذكرة مرتين', 'تسجيل ضيوف اللحظة الأخيرة Walk-In فوراً', 'رفع بلاغات الطوارئ من /staff إلى غرفة العمليات'],
+    highlightsAr: ['قفل ذري 409 يمنع استخدام التذكرة مرتين', 'تسجيل ضيوف اللحظة الأخيرة Walk-In فوراً', 'رفع بلاغات الطوارئ من بوابة الفريق إلى غرفة العمليات'],
     highlightsEn: ['Atomic 409 collision lock stops shared passes', 'Instant Walk-In issuance + Undo rollback', 'Live incident escalation to Ops Room'],
   },
   {
@@ -105,7 +105,7 @@ const CHAPTERS: StageChapter[] = [
     titleAr: 'الكواليس والمسرح: سلايدز المتحدثين والبروجكتور',
     titleEn: 'Phase 04: Backstage Production & Live Stage Q&A',
     summaryAr:
-      'يرفع المتحدث عرضه ونبذته من رابطه الخاص /speaker/[token]، ويدير المنسق ترتيب الفقرات على المسرح بينما يصوّت الجمهور على الأسئلة للبروجكتور.',
+      'يرفع المتحدث عرضه ونبذته من رابطه الخاص، ويدير المنسق ترتيب الفقرات على المسرح بينما يصوّت الجمهور على الأسئلة للبروجكتور.',
     summaryEn:
       'Speakers submit slides cleanly via private portals while stage producers cue transitions and beam moderated audience questions onto the main projector.',
     image: '/images/stage-production.jpg',
@@ -124,7 +124,7 @@ const CHAPTERS: StageChapter[] = [
     titleAr: 'المعرض والرعاة: مسح الزوار وعائد الأجنحة',
     titleEn: 'Phase 05: Sponsor Booths & Accredited Networking',
     summaryAr:
-      'كل شريك أو عارض يحصل على تطبيق /exhibitor لالتقاط بيانات المهتمين عند جناحه بتقييم من 5 نجوم وتصدير CSV، مع دليل تشبيك اختياري للحضور.',
+      'كل شريك أو عارض يحصل على بوابة العارضين لالتقاط بيانات المهتمين عند جناحه بتقييم من 5 نجوم وتصدير CSV، مع دليل تشبيك اختياري للحضور.',
     summaryEn:
       'Booth sponsors use /exhibitor on any phone to scan badges, score leads 1-5 stars, and export CSVs while attendees connect via opt-in networking.',
     image: '/images/vip-networking.jpg',

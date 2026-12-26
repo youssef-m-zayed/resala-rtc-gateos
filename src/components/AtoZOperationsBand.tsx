@@ -38,7 +38,7 @@ export function AtoZOperationsBand() {
     },
     {
       icon: Users,
-      titleAr: '4. حسابات الفريق والورديات (/staff)',
+      titleAr: '4. حسابات الفريق والورديات المستقلة',
       titleEn: '4. Staff Accounts & Field Shifts',
       bodyAr: 'كل منظم يدخل بحسابه المستقل ليرى منطقته، يثبت حضور ورديته، يحمل بادجه، ويرفع بلاغاً فورياً.',
       bodyEn: 'Each team member receives an isolated account for shift check-in, badge export, and zone escalation.',

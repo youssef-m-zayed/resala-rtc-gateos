@@ -180,7 +180,7 @@ export function PublicEventLandingView({
                   alt={t('غرفة عمليات الفعالية وفريق الإدارة قبل انطلاق الحدث', 'Event operations directors collaborating around venue floorplans before opening')}
                   className="w-full h-full object-cover object-center"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <div className="absolute bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
                   <div className="space-y-1">
                     <span className="text-xs font-medium text-zinc-200 block" dir="ltr">
@@ -273,7 +273,7 @@ export function PublicEventLandingView({
                         alt={sp.full_name}
                         className="w-full h-full object-cover object-top"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                       <div className="absolute bottom-3.5 inset-x-4 flex items-end justify-between gap-2 text-white">
                         <div>
                           <h3 className="text-base font-bold">{sp.full_name}</h3>

@@ -35,7 +35,7 @@ const ROWS: MoatRow[] = [
     titleEn: 'Teams, Shifts & Vendor Budgets',
     diyAr: 'جداول Excel ومجموعات شات متفرقة لا يرى فيها القائد من حضر ورديته أو أين صُرفت الميزانية.',
     diyEn: 'Scattered spreadsheets and group chats where directors have zero visibility into shift check-ins or costs.',
-    osAr: 'حساب خاص لكل منظم عبر /staff مع إثبات حضور الوردية ومهام اللجان ومتابعة المخطط مقابل الفعلي.',
+    osAr: 'حساب خاص لكل منظم في بوابة الفريق مع إثبات حضور الوردية ومهام اللجان ومتابعة المخطط مقابل الفعلي.',
     osEn: 'Role-isolated /staff workspaces tracking shift clock-ins, committee deliverables, and planned vs. actual spend.',
     proof: 'A-to-Z Team OS',
   },
@@ -55,7 +55,7 @@ const ROWS: MoatRow[] = [
     titleEn: 'Workshops & Exhibitor Booths',
     diyAr: 'لا يوجد سجل لعدد ساعات حضور كل متدرب ولا أداة لالتقاط عملاء الرعاة في المعرض.',
     diyEn: 'No record of actual workshop credit hours and zero lead-scoring tools for booth sponsors.',
-    osAr: 'مسح دخول IN وخروج OUT للورش لحساب ساعات الاعتماد مع تطبيق /exhibitor لتقييم الزوار وتصدير CSV.',
+    osAr: 'مسح دخول IN وخروج OUT للورش لحساب ساعات الاعتماد مع تطبيق الرعاة لتقييم الزوار وتصدير CSV.',
     osEn: 'IN/OUT session scanning computing verified CME hours alongside dedicated sponsor /exhibitor lead capture.',
     proof: 'IN/OUT + Exhibitor App',
   },
@@ -164,7 +164,7 @@ export function OperationsProofBand({ accentColor = '#0071E3' }: { accentColor?:
                 </div>
                 <p className="text-[11px] text-[#6E6E73] dark:text-zinc-300 leading-relaxed">
                   {t(
-                    'الضيوف يمسحون شاراتهم عند أجنحة الرعاة ويتواصلون عبر دليل /network الاختياري مع احتساب ROI كل شريك بدقة.',
+                    'الضيوف يمسحون شاراتهم عند أجنحة الرعاة ويتواصلون عبر دليل التشبيك الاختياري مع احتساب ROI كل شريك بدقة.',
                     'Attendees connect seamlessly via opt-in /network while booth hosts score leads and measure exact sponsor ROI.'
                   )}
                 </p>
