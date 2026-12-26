@@ -75,10 +75,10 @@ export default function SmartPassPage() {
       .finally(() => setLoading(false));
   }, [token, t]);
 
-  const accent = data?.event?.accent_color || '#4F46E5';
+  const accent = data?.event?.accent_color || '#0071E3';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000]">
       <PortalHeader
         eventName={data?.event?.name || data?.organization?.name || 'GateOS'}
         accentColor={accent}
@@ -89,7 +89,7 @@ export default function SmartPassPage() {
         {loading ? (
           <div className="h-96 rounded-3xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         ) : error || !data ? (
-          <div className="bg-white dark:bg-[#090B10] border border-rose-200 rounded-2xl p-6 text-center text-sm font-bold text-rose-600">
+          <div className="bg-white dark:bg-[#1D1D1F] border border-rose-200 rounded-2xl p-6 text-center text-sm font-bold text-rose-600">
             {error || 'Pass not found'}
           </div>
         ) : (
@@ -97,7 +97,7 @@ export default function SmartPassPage() {
             {/* Digital Wallet Pass Card */}
             <section
               data-testid="smart-wallet-pass"
-              className="rounded-3xl bg-[#090B10] text-white border border-white/10 overflow-hidden shadow-xl"
+              className="rounded-3xl bg-[#1D1D1F] text-white border border-white/10 overflow-hidden shadow-xl"
             >
               <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3" style={{ borderTop: `6px solid ${accent}` }}>
                 <div>
@@ -212,9 +212,9 @@ export default function SmartPassPage() {
 
             {/* Personal Schedule */}
             {data.agenda.length > 0 && (
-              <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-3">
+              <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-3">
                 <h2 className="text-sm font-extrabold flex items-center gap-2">
-                  <Wallet className="w-4 h-4 text-[#4F46E5]" />
+                  <Wallet className="w-4 h-4 text-[#0071E3]" />
                   <span>{t('الجدول الشخصي والجلسات المشمولة بباقتك', 'Your Event Schedule')}</span>
                 </h2>
                 <div className="space-y-2 text-xs">

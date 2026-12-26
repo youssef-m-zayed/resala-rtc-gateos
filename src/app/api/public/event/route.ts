@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
             event_time: ev.event_time,
             venue: ev.venue,
             capacity: ev.capacity,
-            accent_color: ev.accent_color || org?.accent_color || '#4F46E5',
+            accent_color: ev.accent_color || org?.accent_color || '#0071E3',
             logo_url: ev.logo_url || org?.logo_url || null,
             categories: Array.isArray(ev.categories) ? ev.categories : [],
             signatory_name: ev.signatory_name,

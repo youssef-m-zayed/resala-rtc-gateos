@@ -1,18 +1,19 @@
-/* GateOS — Precision Carbon & Electric Indigo Design System */
+/* GateOS — Architectural Daylight & Apple-Grade Studio Design System */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --accent: #4F46E5;
-  --accent-cyan: #06B6D4;
-  --surface-dark: #090B10;
-  --canvas-dark: #050507;
-  --canvas-light: #FAFAFC;
+  --accent: #0071E3;
+  --accent-hover: #0077ED;
+  --surface-paper: #FFFFFF;
+  --surface-silver: #F5F5F7;
+  --surface-graphite: #1D1D1F;
+  --canvas-dark: #000000;
 }
 
 body {
-  font-family: var(--font-arabic), var(--font-latin), 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-arabic), var(--font-latin), 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.65;
   text-rendering: optimizeLegibility;
 }
@@ -30,32 +31,24 @@ body {
 code,
 pre,
 kbd {
-  font-family: var(--font-mono), var(--font-arabic), ui-monospace, SFMono-Regular, sans-serif;
+  font-family: var(--font-mono), var(--font-arabic), ui-monospace, SFMono-Regular, monospace;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Carbon Obsidian & Crisp Platinum Elevation Layers */
+/* Crisp Apple Platinum & Studio Charcoal Elevation Layers */
 .studio-card {
-  @apply bg-white dark:bg-[#090B10] border border-zinc-200/80 dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark;
+  @apply bg-white dark:bg-[#1D1D1F] border border-black/[0.06] dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark;
 }
 
 .studio-surface-elevated {
-  @apply bg-zinc-50/90 dark:bg-[#11141D]/80 border border-zinc-200/80 dark:border-white/[0.08];
+  @apply bg-[#F5F5F7] dark:bg-[#2C2C2E]/85 border border-black/[0.06] dark:border-white/[0.08];
 }
 
 .studio-divider {
-  @apply border-zinc-200/80 dark:border-white/[0.08];
-}
-
-/* Architectural Grid Hairline Background (for Stage & Telemetry canvases) */
-.architectural-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
+  @apply border-black/[0.07] dark:border-white/[0.08];
 }
 
 /* Crisp subtle scrollbars */
@@ -69,12 +62,12 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.35);
+  background: rgba(110, 110, 115, 0.35);
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 button:focus-visible,
@@ -82,7 +75,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #4F46E5;
+  outline: 2px solid #0071E3;
   outline-offset: 2px;
 }
 

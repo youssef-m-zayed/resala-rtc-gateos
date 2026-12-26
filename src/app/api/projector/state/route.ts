@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
     const claimQrDataUrl = await QRCode.toDataURL(claimUrl, {
       width: 280,
       margin: 1,
-      color: { dark: '#090B10', light: '#FFFFFF' },
+      color: { dark: '#1D1D1F', light: '#FFFFFF' },
     });
 
     const orgRes = await sb
@@ -138,7 +138,7 @@ export async function GET(req: NextRequest) {
         event_date: ev.event_date,
         event_time: ev.event_time,
         venue: ev.venue,
-        accent_color: ev.accent_color || orgRes.data?.accent_color || '#4F46E5',
+        accent_color: ev.accent_color || orgRes.data?.accent_color || '#0071E3',
         logo_url: ev.logo_url || orgRes.data?.logo_url || null,
         live_announcement: ev.live_announcement || '',
         projector_show_counts: showCounts,

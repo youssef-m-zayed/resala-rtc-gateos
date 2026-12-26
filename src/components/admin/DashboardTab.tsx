@@ -69,7 +69,7 @@ export function DashboardTab({
   const sent = stats?.ticketsSent || 0;
   const checked = stats?.checkedInCount || 0;
   const certs = stats?.certificatesIssued || 0;
-  const accent = event?.accent_color || '#4F46E5';
+  const accent = event?.accent_color || '#0071E3';
   const emailStats = stats?.emailStats;
   const emailPoolReady = (emailStats?.activeSenders || 0) > 0;
 
@@ -154,7 +154,7 @@ export function DashboardTab({
             <button
               type="button"
               onClick={() => onNavigateTab('settings')}
-              className="h-9 px-4 rounded-xl bg-[#090B10] dark:bg-white text-white dark:text-[#090B10] text-xs font-bold shrink-0 hover:opacity-90 transition"
+              className="h-9 px-4 rounded-xl bg-[#1D1D1F] dark:bg-white text-white dark:text-[#1D1D1F] text-xs font-bold shrink-0 hover:opacity-90 transition"
             >
               {t('إعداد حسابات الإرسال', 'Configure Pool')}
             </button>
@@ -172,7 +172,7 @@ export function DashboardTab({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, delay: idx * 0.04 }}
-              className="rounded-2xl p-5 bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark flex flex-col justify-between"
+              className="rounded-2xl p-5 bg-white dark:bg-[#1D1D1F] border border-slate-200/80 dark:border-white/[0.08] shadow-studio-light dark:shadow-studio-dark flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{k.label}</span>
@@ -283,7 +283,7 @@ export function DashboardTab({
         {/* Gate-by-Gate + Recent Bulk Campaigns */}
         <StudioSurface className="lg:col-span-4 p-5 space-y-4">
           <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
-            <DoorOpen className="w-4 h-4 text-[#4F46E5]" />
+            <DoorOpen className="w-4 h-4 text-[#0071E3]" />
             <span>{t('حركة البوابات والحملات', 'Gates & Email Campaigns')}</span>
           </div>
 
@@ -325,7 +325,7 @@ export function DashboardTab({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('tickets')}
-                  className="text-[11px] text-[#4F46E5] hover:underline"
+                  className="text-[11px] text-[#0071E3] hover:underline"
                 >
                   {t('فتح الاستوديو', 'Open Studio')}
                 </button>
@@ -435,7 +435,7 @@ export function DashboardTab({
               type="button"
               disabled={cronBusy}
               onClick={triggerRemindersNow}
-              className="w-full h-9 px-3 rounded-xl bg-[#090B10] dark:bg-white/[0.08] border border-transparent dark:border-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
+              className="w-full h-9 px-3 rounded-xl bg-[#1D1D1F] dark:bg-white/[0.08] border border-transparent dark:border-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 transition"
             >
               <BellRing className="w-3.5 h-3.5 text-amber-400" />
               <span>{cronBusy ? t('جاري الإرسال...', 'Running...') : t('تشغيل تذكيرات الـ 24 ساعة الآن', 'Send 24h Event Reminders Now')}</span>

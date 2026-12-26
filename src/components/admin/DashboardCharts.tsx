@@ -114,7 +114,7 @@ export function RegistrationTimelineChart({
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#090B10' : '#FFFFFF',
+                    backgroundColor: theme === 'dark' ? '#1D1D1F' : '#FFFFFF',
                     borderColor: theme === 'dark' ? 'rgba(255,255,255,0.12)' : '#E2E8F0',
                     borderRadius: '12px',
                     fontSize: '12px',
@@ -214,7 +214,7 @@ export function BreakdownBarChart({
                 <Tooltip
                   formatter={(v) => `${Number(v || 0).toLocaleString()}${unitSuffix ? ` ${unitSuffix}` : ''}`}
                   contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#090B10' : '#FFFFFF',
+                    backgroundColor: theme === 'dark' ? '#1D1D1F' : '#FFFFFF',
                     borderColor: theme === 'dark' ? 'rgba(255,255,255,0.12)' : '#E2E8F0',
                     borderRadius: '12px',
                     fontSize: '12px',

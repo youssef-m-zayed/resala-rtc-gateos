@@ -7,25 +7,25 @@ const config: Config = {
     extend: {
       colors: {
         obsidian: {
-          950: '#050507',
-          900: '#090B10',
-          850: '#0D1017',
-          800: '#11141D',
-          700: '#1A1F2E',
+          950: '#000000',
+          900: '#1D1D1F',
+          850: '#242426',
+          800: '#2C2C2E',
+          700: '#3A3A3C',
         },
         brand: {
-          500: '#6366F1',
-          600: '#4F46E5',
-          700: '#4338CA',
+          500: '#147CE5',
+          600: '#0071E3',
+          700: '#005BB5',
         },
       },
       boxShadow: {
-        'studio-light': '0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -14px rgba(9, 9, 11, 0.08)',
-        'studio-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 18px 40px -16px rgba(0, 0, 0, 0.78)',
+        'studio-light': '0 2px 8px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.08)',
+        'studio-dark': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.06), 0 18px 40px -16px rgba(0, 0, 0, 0.72)',
       },
       fontFamily: {
-        sans: ['var(--font-arabic)', 'var(--font-latin)', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-        display: ['var(--font-latin)', 'var(--font-arabic)', 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'sans-serif'],
+        sans: ['var(--font-arabic)', 'var(--font-latin)', 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['var(--font-latin)', 'var(--font-arabic)', 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', '-apple-system', 'sans-serif'],
         mono: ['var(--font-mono)', 'var(--font-arabic)', 'JetBrains Mono', 'IBM Plex Sans Arabic', 'monospace'],
       },
     },

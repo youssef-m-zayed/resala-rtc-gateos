@@ -16,14 +16,14 @@ interface HubNode {
 }
 
 const HUBS: HubNode[] = [
-  { id: 'cairo', nameAr: 'القاهرة · العقدة الرئيسية', nameEn: 'Cairo · Core Node', coords: [30.0444, 31.2357], phi: 4.18, theta: 0.38, metric: '18ms' },
-  { id: 'riyadh', nameAr: 'الرياض · الخليج', nameEn: 'Riyadh · GCC Edge', coords: [24.7136, 46.6753], phi: 3.9, theta: 0.32, metric: '24ms' },
+  { id: 'cairo', nameAr: 'القاهرة · المقر الرئيسي', nameEn: 'Cairo · Core Node', coords: [30.0444, 31.2357], phi: 4.18, theta: 0.38, metric: '18ms' },
+  { id: 'riyadh', nameAr: 'الرياض · الخليج', nameEn: 'Riyadh · GCC Hub', coords: [24.7136, 46.6753], phi: 3.9, theta: 0.32, metric: '24ms' },
   { id: 'dubai', nameAr: 'دبي · المعارض', nameEn: 'Dubai · Expo Hub', coords: [25.2048, 55.2708], phi: 3.74, theta: 0.34, metric: '29ms' },
   { id: 'london', nameAr: 'لندن · أوروبا', nameEn: 'London · EU West', coords: [51.5072, -0.1276], phi: 4.72, theta: 0.62, metric: '38ms' },
   { id: 'sf', nameAr: 'سان فرانسيسكو · أمريكا', nameEn: 'San Francisco · US', coords: [37.7749, -122.4194], phi: 0.56, theta: 0.44, metric: '61ms' },
 ];
 
-export function Globe3DCanvas({ accentColor = '#4F46E5' }: { accentColor?: string }) {
+export function Globe3DCanvas({ accentColor = '#0071E3' }: { accentColor?: string }) {
   const { lang, t } = usePreferences();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerDownX = useRef<number | null>(null);
@@ -60,14 +60,14 @@ export function Globe3DCanvas({ accentColor = '#4F46E5' }: { accentColor?: strin
     const markers: Marker[] = HUBS.map((hub, idx) => ({
       id: hub.id,
       location: hub.coords,
-      size: idx === 0 ? 0.08 : 0.055,
-      color: idx === 0 ? [0.39, 0.40, 0.95] : [0.02, 0.71, 0.83],
+      size: idx === 0 ? 0.08 : 0.05,
+      color: idx === 0 ? [0.0, 0.44, 0.89] : [0.06, 0.72, 0.51],
     }));
 
     const arcs: Arc[] = HUBS.slice(1).map((hub) => ({
       from: HUBS[0].coords,
       to: hub.coords,
-      color: [0.39, 0.40, 0.95],
+      color: [0.0, 0.44, 0.89],
     }));
 
     try {
@@ -77,25 +77,25 @@ export function Globe3DCanvas({ accentColor = '#4F46E5' }: { accentColor?: strin
         height: width * 2,
         phi: currentPhi,
         theta: currentTheta,
-        dark: 1,
-        diffuse: 1.35,
+        dark: 0,
+        diffuse: 1.2,
         mapSamples: 14000,
-        mapBrightness: 6.5,
+        mapBrightness: 4.5,
         mapBaseBrightness: 0.06,
-        baseColor: [0.07, 0.08, 0.13],
-        markerColor: [0.39, 0.40, 0.95],
-        glowColor: [0.12, 0.15, 0.30],
-        arcColor: [0.02, 0.71, 0.83],
+        baseColor: [0.96, 0.96, 0.97],
+        markerColor: [0.0, 0.44, 0.89],
+        glowColor: [0.90, 0.93, 0.98],
+        arcColor: [0.0, 0.44, 0.89],
         arcWidth: 1.25,
-        arcHeight: 0.25,
-        opacity: 0.95,
+        arcHeight: 0.24,
+        opacity: 0.96,
         markers,
         arcs,
       });
 
       const tick = () => {
         if (!globe) return;
-        const autoSpin = pointerDownX.current === null ? 0.002 : 0;
+        const autoSpin = pointerDownX.current === null ? 0.0018 : 0;
         targetPhiRef.current += autoSpin;
         currentPhi += (targetPhiRef.current + dragOffsetRef.current - currentPhi) * 0.08;
         currentTheta += (targetThetaRef.current - currentTheta) * 0.08;
@@ -125,31 +125,31 @@ export function Globe3DCanvas({ accentColor = '#4F46E5' }: { accentColor?: strin
     <div className="flex flex-col justify-between h-full">
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Globe2 className="w-4 h-4 text-indigo-400 shrink-0" />
-          <span className="text-xs font-bold text-white tracking-tight truncate">
-            {t('شبكة البوابات متعددة المناطق', 'Global Edge Telemetry Mesh')}
+          <Globe2 className="w-4 h-4 text-[#0071E3] shrink-0" />
+          <span className="text-xs font-bold text-[#1D1D1F] dark:text-white tracking-tight truncate">
+            {t('تشغيل الفعاليات في أي مدينة حول العالم', 'Multi-City Live Venue Network')}
           </span>
         </div>
         <span
-          className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-400/20 tabular-nums shrink-0"
+          className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#0071E3]/10 text-[#0071E3] tabular-nums shrink-0"
           dir="ltr"
         >
-          {currentNode.metric} · Edge
+          {currentNode.metric} · Sync
         </span>
       </div>
 
       <div className="relative mx-auto w-full max-w-[270px] aspect-square flex items-center justify-center">
         {webglFailed ? (
-          <div className="w-full h-full rounded-full border border-white/10 bg-[#0D1017] flex flex-col items-center justify-center gap-2 p-6 text-center">
-            <Globe2 className="w-10 h-10 text-indigo-400" />
-            <p className="text-xs font-semibold text-zinc-300">
+          <div className="w-full h-full rounded-full border border-black/10 dark:border-white/10 bg-[#F5F5F7] dark:bg-[#2C2C2E] flex flex-col items-center justify-center gap-2 p-6 text-center">
+            <Globe2 className="w-10 h-10 text-[#0071E3]" />
+            <p className="text-xs font-semibold text-[#1D1D1F] dark:text-zinc-200">
               {t('القاهرة ⇄ الرياض ⇄ دبي ⇄ لندن', 'Cairo ⇄ Riyadh ⇄ Dubai ⇄ London')}
             </p>
           </div>
         ) : (
           <canvas
             ref={canvasRef}
-            aria-label={t('كرة أرضية ثلاثية الأبعاد لمناطق تشغيل GateOS', 'Interactive 3D deployment telemetry globe')}
+            aria-label={t('كرة أرضية ثلاثية الأبعاد لمواقع تشغيل الفعاليات', 'Interactive 3D venue operations globe')}
             onPointerDown={(e) => {
               pointerDownX.current = e.clientX;
             }}
@@ -184,10 +184,10 @@ export function Globe3DCanvas({ accentColor = '#4F46E5' }: { accentColor?: strin
               key={hub.id}
               type="button"
               onClick={() => selectHub(hub)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition border ${
+              className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition border ${
                 isActive
                   ? 'text-white border-transparent'
-                  : 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-white hover:border-white/20'
+                  : 'bg-[#F5F5F7] dark:bg-white/[0.06] border-black/[0.06] dark:border-white/[0.1] text-[#1D1D1F] dark:text-zinc-300 hover:bg-black/[0.06]'
               }`}
               style={isActive ? { background: accentColor } : undefined}
             >

@@ -28,29 +28,29 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gateos-platform.ve
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'GateOS — Global Event Operations, Offline Gates & Audited Credentials',
+  title: 'GateOS — End-to-End Event Operations Team & Command OS',
   description:
-    'White-label multi-tenant Event Operating System for paid ticketing, offline-resilient QR gates, workshop accreditation, exhibitor lead scanners, and SHA-256 credentials.',
+    'Run complete events from idea, budget & team shifts to offline-resilient QR doors, speaker backstage production, sponsor lead capture & audited SHA-256 credentials.',
   manifest: '/manifest.json',
   openGraph: {
-    title: 'GateOS — Global Event Operations & Verifiable Credentials OS',
+    title: 'GateOS — Full-Lifecycle Event Operations Command System',
     description:
-      'Launch white-label summits in 60s with 3D wallet passes, offline-resilient QR gate telemetry, exhibitor lead scanners, CME credits, and an AES-256 Event Bus.',
+      'Replace fragmented spreadsheets and DIY QR forms with an integrated A-to-Z operating system for event teams, ops rooms, gates, exhibitors & executive reports.',
     type: 'website',
     images: [
       {
         url: '/images/og-cover.jpg',
         width: 1408,
         height: 768,
-        alt: 'GateOS — Event Operations Platform',
+        alt: 'GateOS — End-to-End Event Operations Platform',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'GateOS — Global Event Operating System',
+    title: 'GateOS — End-to-End Event Operations OS',
     description:
-      'Multi-tenant event ticketing, QR gate telemetry, verifiable credentials & workflow automation.',
+      'Full A-to-Z team workflows: ops room, budgets, speaker portals, offline QR gates, exhibitor scanners & verified credentials.',
     images: ['/images/og-cover.jpg'],
   },
 };
@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${ibmPlexArabic.variable} ${plusJakarta.variable} ${jetbrains.variable}`}
     >
-      <body className="bg-[#FAFAFC] dark:bg-[#050507] text-zinc-900 dark:text-zinc-100 antialiased min-h-screen selection:bg-[#4F46E5]/20 selection:text-[#4F46E5]">
+      <body className="bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7] antialiased min-h-screen selection:bg-[#0071E3]/15 selection:text-[#0071E3]">
         <AppPreferencesProvider>{children}</AppPreferencesProvider>
       </body>
     </html>

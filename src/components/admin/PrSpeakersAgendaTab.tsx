@@ -267,11 +267,11 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
       {/* Live Projector Broadcast + Privacy Controls */}
       <form
         onSubmit={saveBroadcastSettings}
-        className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
+        className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-extrabold text-sm">
-            <Megaphone className="w-4 h-4 text-[#4F46E5]" />
+            <Megaphone className="w-4 h-4 text-[#0071E3]" />
             <span>{t('بث الإعلان الحي والتحكم في شاشة البروجكتور', 'Live Projector Broadcast & Visibility')}</span>
           </div>
           <label className="flex items-center gap-2 font-bold cursor-pointer">
@@ -293,7 +293,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
           />
           <button
             type="submit"
-            className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white font-bold shrink-0"
+            className="h-10 px-5 rounded-xl bg-[#0071E3] text-white font-bold shrink-0"
           >
             {t('حفظ وبث على البروجكتور', 'Save & Broadcast')}
           </button>
@@ -301,9 +301,9 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
       </form>
 
       {/* Speakers CRM + Banners + VIP Badges */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2 text-sm font-extrabold">
-          <Mic className="w-4 h-4 text-[#4F46E5]" />
+          <Mic className="w-4 h-4 text-[#0071E3]" />
           <span>{t('إدارة المتحدثين والعلاقات العامة (Speakers CRM & Badges)', 'Speakers & PR Operations')}</span>
         </div>
 
@@ -354,7 +354,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
             placeholder={t('المتطلبات التقنية (HDMI / Mic)', 'Tech Needs')}
             className="h-9 px-3 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10"
           />
-          <button type="submit" className="h-9 px-4 rounded-lg bg-[#4F46E5] text-white font-bold flex items-center justify-center gap-1">
+          <button type="submit" className="h-9 px-4 rounded-lg bg-[#0071E3] text-white font-bold flex items-center justify-center gap-1">
             <Plus className="w-3.5 h-3.5" />
             <span>{t('إضافة متحدث', 'Add Speaker')}</span>
           </button>
@@ -400,7 +400,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
                     <select
                       value={s.status}
                       onChange={(e) => handleSpeakerStatus(s.id, e.target.value)}
-                      className="h-8 px-2 rounded-lg bg-white dark:bg-[#11141D] border border-slate-200 dark:border-white/10 font-bold"
+                      className="h-8 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 font-bold"
                     >
                       <option value="invited">{t('مدعو', 'Invited')}</option>
                       <option value="confirmed">{t('مؤكد', 'Confirmed')}</option>
@@ -440,7 +440,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
                               photoUrl: s.photo_url,
                             })
                           }
-                          className="h-8 px-2.5 rounded-lg bg-[#090B10] text-white font-bold flex items-center gap-1"
+                          className="h-8 px-2.5 rounded-lg bg-[#1D1D1F] text-white font-bold flex items-center gap-1"
                         >
                           <Sparkles className="w-3 h-3 text-amber-400" />
                           <span>{t('بانر 1080×1080', 'Banner PNG')}</span>
@@ -463,7 +463,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
                               'vip-badge'
                             )
                           }
-                          className="h-8 px-2.5 rounded-lg bg-[#4F46E5] text-white font-bold flex items-center gap-1"
+                          className="h-8 px-2.5 rounded-lg bg-[#0071E3] text-white font-bold flex items-center gap-1"
                         >
                           <Download className="w-3 h-3" />
                           <span>{t('بادج VIP', 'VIP Badge')}</span>
@@ -488,9 +488,9 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
 
       {/* Agenda & Run-of-Show + Sponsors + PR Attribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <section className="lg:col-span-7 bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-extrabold">
-            <CalendarClock className="w-4 h-4 text-[#4F46E5]" />
+            <CalendarClock className="w-4 h-4 text-[#0071E3]" />
             <span>{t('الأجندة والتحكم المباشر في المسرح (Run of Show)', 'Agenda & Live Stage Control')}</span>
           </div>
 
@@ -521,7 +521,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
             <select
               value={agSpeakerId}
               onChange={(e) => setAgSpeakerId(e.target.value)}
-              className="col-span-2 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
+              className="col-span-2 h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10"
             >
               <option value="">{t('بدون متحدث محدد', 'No linked speaker')}</option>
               {speakers.map((s) => (
@@ -534,7 +534,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
               placeholder={t('القاعة', 'Hall')}
               className="h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
             />
-            <button type="submit" className="h-9 px-3 rounded-lg bg-[#090B10] text-white font-bold">
+            <button type="submit" className="h-9 px-3 rounded-lg bg-[#1D1D1F] text-white font-bold">
               {t('إضافة فقرة', 'Add Slot')}
             </button>
           </form>
@@ -547,7 +547,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
                 <div key={item.id} className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <div className="font-bold flex items-center gap-2">
-                      <span dir="ltr" className="font-sans tabular text-[#4F46E5]">{item.start_time} - {item.end_time}</span>
+                      <span dir="ltr" className="font-sans tabular text-[#0071E3]">{item.start_time} - {item.end_time}</span>
                       <span>{item.title}</span>
                     </div>
                     <div className="text-[11px] text-slate-500">
@@ -594,7 +594,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
 
         <section className="lg:col-span-5 space-y-5">
           {/* Sponsors */}
-          <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+          <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
             <div className="flex items-center gap-2 text-sm font-extrabold">
               <Award className="w-4 h-4 text-amber-500" />
               <span>{t('الرعاة والشركاء (Sponsors)', 'Sponsors & Partners')}</span>
@@ -610,7 +610,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
               <select
                 value={snTier}
                 onChange={(e) => setSnTier(e.target.value as 'platinum' | 'gold' | 'partner' | 'media')}
-                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 font-bold"
+                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 font-bold"
               >
                 <option value="platinum">Platinum</option>
                 <option value="gold">Gold</option>
@@ -624,7 +624,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
                 dir="ltr"
                 className="col-span-2 h-9 px-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
               />
-              <button type="submit" className="h-9 px-3 rounded-lg bg-[#4F46E5] text-white font-bold">
+              <button type="submit" className="h-9 px-3 rounded-lg bg-[#0071E3] text-white font-bold">
                 {t('إضافة', 'Add')}
               </button>
             </form>
@@ -649,7 +649,7 @@ export function PrSpeakersAgendaTab({ eventId }: { eventId?: string }) {
           </div>
 
           {/* PR Referral Attribution */}
-          <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-2.5 text-xs">
+          <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-2.5 text-xs">
             <div className="font-extrabold text-sm">
               {t('تتبع حملات التسويق وروابط الـ PR', 'PR & Referral Link Attribution')}{' '}
               (<span dir="ltr" className="inline-block font-mono text-[11px]">?ref=</span>)

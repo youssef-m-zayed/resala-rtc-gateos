@@ -60,11 +60,11 @@ export function buildInvoiceHtml(params: {
   paidAt: string;
   accentColor?: string;
 }): string {
-  const accent = /^#[0-9A-Fa-f]{6}$/.test(params.accentColor || '') ? params.accentColor! : '#4F46E5';
+  const accent = /^#[0-9A-Fa-f]{6}$/.test(params.accentColor || '') ? params.accentColor! : '#0071E3';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Invoice ${escapeHtml(params.orderId.slice(0, 8).toUpperCase())}</title></head>
 <body style="font-family:'Cairo','Segoe UI',sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-    <div style="background:#090B10;color:#ffffff;padding:22px 26px;border-bottom:4px solid ${accent};display:flex;justify-content:space-between;align-items:center;">
+    <div style="background:#1D1D1F;color:#ffffff;padding:22px 26px;border-bottom:4px solid ${accent};display:flex;justify-content:space-between;align-items:center;">
       <div>
         <div style="font-size:12px;color:#cbd5e1;">${escapeHtml(params.orgName)}</div>
         <h1 style="margin:4px 0 0;font-size:18px;">فاتورة إلكترونية / Official Receipt</h1>

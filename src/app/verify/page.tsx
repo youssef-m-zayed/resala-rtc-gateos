@@ -122,7 +122,7 @@ function VerifyContent() {
       eventName: cert.events?.name || 'GateOS Featured Event',
       eventDate: cert.events?.event_date || '2026-12-30',
       venue: cert.events?.venue || 'Main Convention Hall',
-      accentColor: cert.events?.accent_color || '#4F46E5',
+      accentColor: cert.events?.accent_color || '#0071E3',
       logoUrl: cert.events?.logo_url,
       attendeeName: cert.attendees?.full_name || 'Participant',
       category: cert.attendees?.category,
@@ -144,7 +144,7 @@ function VerifyContent() {
         eventName: cert.events?.name || 'Resala RTC Event',
         eventDate: cert.events?.event_date || '2026-12-11',
         venue: cert.events?.venue || 'Resala Mohandessin',
-        accentColor: cert.events?.accent_color || '#4F46E5',
+        accentColor: cert.events?.accent_color || '#0071E3',
         logoUrl: cert.events?.logo_url,
         attendeeName: cert.attendees?.full_name || 'Participant',
         category: cert.attendees?.category,
@@ -210,16 +210,16 @@ function VerifyContent() {
   const isRevoked = data?.status === 'revoked' && cert;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000]">
       <PortalHeader
         eventName={cert?.events?.name || defaultEv?.name}
-        accentColor={cert?.events?.accent_color || defaultEv?.accent_color || '#4F46E5'}
+        accentColor={cert?.events?.accent_color || defaultEv?.accent_color || '#0071E3'}
       />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#090B10] text-amber-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1D1D1F] text-amber-400 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -256,7 +256,7 @@ function VerifyContent() {
             <button
               type="submit"
               disabled={loading}
-              className="h-11 px-6 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-sm font-bold disabled:opacity-60 shrink-0"
+              className="h-11 px-6 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white text-sm font-bold disabled:opacity-60 shrink-0"
             >
               {loading ? t('جاري الفحص...', 'Verifying...') : t('تحقق من الشهادة', 'Verify Now')}
             </button>
@@ -275,7 +275,7 @@ function VerifyContent() {
                 onClick={startQrScan}
                 className="h-11 px-4 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
               >
-                <Camera className="w-4 h-4 text-[#4F46E5]" />
+                <Camera className="w-4 h-4 text-[#0071E3]" />
                 <span>{t('مسح QR بالكاميرا', 'Scan QR')}</span>
               </button>
             )}
@@ -388,7 +388,7 @@ function VerifyContent() {
                       type="button"
                       onClick={handleDownloadPng}
                       disabled={downloading}
-                      className="h-9 px-4 rounded-lg bg-[#090B10] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 disabled:opacity-60"
+                      className="h-9 px-4 rounded-lg bg-[#1D1D1F] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 disabled:opacity-60"
                     >
                       <Download className="w-3.5 h-3.5" />
                       {downloading ? t('جاري التجهيز...', 'Rendering...') : t('تحميل الشهادة PNG', 'Download Certificate PNG')}
@@ -433,7 +433,7 @@ function VerifyContent() {
 
               <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/40 p-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-                  <Award className="w-4 h-4 text-[#4F46E5]" />
+                  <Award className="w-4 h-4 text-[#0071E3]" />
                   <span>{t('معاينة الشهادة الرسمية عالية الدقة (1200×850)', 'Official High-Res Certificate Preview (1200x850)')}</span>
                 </div>
                 <canvas
@@ -455,7 +455,7 @@ export default function VerifyCertificatePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC] dark:bg-[#050507]">
+        <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-[#000000]">
           <div className="w-96 h-64 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         </div>
       }

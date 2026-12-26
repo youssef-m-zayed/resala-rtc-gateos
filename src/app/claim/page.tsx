@@ -115,14 +115,14 @@ export default function ClaimTicketPage() {
     }
   }
 
-  const accent = eventMeta?.accent_color || '#4F46E5';
+  const accent = eventMeta?.accent_color || '#0071E3';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000]">
       <PortalHeader eventName={eventMeta?.name} accentColor={accent} />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 shadow-sm">
+        <section className="rounded-2xl bg-[#1D1D1F] text-white p-6 border border-white/10 shadow-sm">
           {metaLoading ? (
             <div className="space-y-3 animate-pulse">
               <div className="h-4 w-40 bg-white/10 rounded" />
@@ -169,9 +169,9 @@ export default function ClaimTicketPage() {
         </section>
 
         {/* Search Card with Two-Factor Verification */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[#4F46E5] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-[#0071E3] flex items-center justify-center shrink-0">
               <Ticket className="w-5 h-5" />
             </div>
             <div>
@@ -256,7 +256,7 @@ export default function ClaimTicketPage() {
                   {result.passUrl && (
                     <Link
                       href={result.passUrl}
-                      className="h-9 px-4 rounded-lg bg-[#4F46E5] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
+                      className="h-9 px-4 rounded-lg bg-[#0071E3] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
                     >
                       <QrCode className="w-3.5 h-3.5" />
                       {t('بطاقة المحفظة الذكية', 'Smart Pass')}
@@ -279,7 +279,7 @@ export default function ClaimTicketPage() {
                         qrToken: result.qrToken,
                       })
                     }
-                    className="h-9 px-4 rounded-lg bg-[#090B10] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
+                    className="h-9 px-4 rounded-lg bg-[#1D1D1F] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
                   >
                     <Download className="w-3.5 h-3.5" />
                     {t('تحميل التذكرة PNG', 'Download PNG')}

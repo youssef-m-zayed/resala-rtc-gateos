@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const accentColor =
       typeof body.accent_color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(body.accent_color)
         ? body.accent_color
-        : '#4F46E5';
+        : '#0071E3';
     const kioskPin = String(body.kiosk_pin || '1234').trim() || '1234';
     const categories =
       Array.isArray(body.categories) && body.categories.length > 0
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
         event_time: eventTime,
         venue,
         capacity,
-        accent_color: accentColor || org?.accent_color || '#4F46E5',
+        accent_color: accentColor || org?.accent_color || '#0071E3',
         logo_url: body.logo_url ?? org?.logo_url ?? null,
         kiosk_pin: kioskPin,
         categories,

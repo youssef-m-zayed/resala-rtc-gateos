@@ -115,22 +115,22 @@ export default function SpeakerSelfServicePage({
     }
   }
 
-  const accent = ev?.accent_color || '#4F46E5';
+  const accent = ev?.accent_color || '#0071E3';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000]">
       <PortalHeader eventName={ev?.name} accentColor={accent} />
 
       <main className="flex-1 max-w-2xl w-full mx-auto p-4 sm:p-6 space-y-6">
         {loading ? (
           <div className="h-64 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         ) : error && !speaker ? (
-          <div className="bg-white dark:bg-[#090B10] border border-rose-200 rounded-2xl p-6 text-center text-sm font-bold text-rose-600">
+          <div className="bg-white dark:bg-[#1D1D1F] border border-rose-200 rounded-2xl p-6 text-center text-sm font-bold text-rose-600">
             {error}
           </div>
         ) : (
           <>
-            <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 space-y-2">
+            <section className="rounded-2xl bg-[#1D1D1F] text-white p-6 border border-white/10 space-y-2">
               <div className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
                 <Mic className="w-4 h-4" />
                 <span>{t('بوابة المتحدثين الذاتية — تحديث الملف والعرض التقديمي', 'Speaker Self-Service Portal')}</span>
@@ -143,7 +143,7 @@ export default function SpeakerSelfServicePage({
 
             <form
               onSubmit={handleSave}
-              className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4 text-xs"
+              className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4 text-xs"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -185,7 +185,7 @@ export default function SpeakerSelfServicePage({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold mb-1 flex items-center gap-1">
-                    <UploadCloud className="w-3.5 h-3.5 text-[#4F46E5]" />
+                    <UploadCloud className="w-3.5 h-3.5 text-[#0071E3]" />
                     <span>{t('رابط العرض التقديمي (Slides URL)', 'Presentation Slides URL')}</span>
                   </label>
                   <input value={slidesUrl} onChange={(e) => setSlidesUrl(e.target.value)} dir="ltr" placeholder="https://drive.google.com/..." className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10" />

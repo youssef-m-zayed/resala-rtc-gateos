@@ -386,7 +386,7 @@ export function TicketsStudioTab({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="h-9 px-4 rounded-xl bg-[#090B10] text-white text-xs font-bold shrink-0"
+            className="h-9 px-4 rounded-xl bg-[#1D1D1F] text-white text-xs font-bold shrink-0"
           >
             {activeSenders.length > 0 ? t('إدارة الحسابات', 'Manage Pool') : t('إعداد حسابات الإرسال', 'Add Sender Account')}
           </button>
@@ -394,11 +394,11 @@ export function TicketsStudioTab({
       </div>
 
       {/* BULK CAMPAIGN ENGINE */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <Send className="w-4 h-4 text-[#4F46E5]" />
+              <Send className="w-4 h-4 text-[#0071E3]" />
               <span>{t('محرك الإرسال الجماعي المتدرج على دفعات', 'Chunked Bulk Email & Campaign Dispatcher')}</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -424,7 +424,7 @@ export function TicketsStudioTab({
               type="button"
               disabled={bulkBusy}
               onClick={() => handleStartBulkCampaign()}
-              className="h-10 px-5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+              className="h-10 px-5 rounded-xl bg-[#0071E3] hover:bg-[#005BB5] text-white text-xs font-bold flex items-center gap-2 disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5" />
               <span>
@@ -451,7 +451,7 @@ export function TicketsStudioTab({
             <select
               value={bulkType}
               onChange={(e) => setBulkType(e.target.value as 'ticket' | 'certificate' | 'announcement')}
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10"
             >
               <option value="ticket">{t('تذاكر QR + .ics', 'QR Ticket + .ics')}</option>
               <option value="certificate">{t('الشهادات الموثقة SHA-256', 'Verified Certificates')}</option>
@@ -463,7 +463,7 @@ export function TicketsStudioTab({
             <select
               value={audienceFilter}
               onChange={(e) => setAudienceFilter(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10"
             >
               <option value="pending_tickets">{t(`المتبقيون بدون تذكرة (${pendingCount})`, `Pending Tickets (${pendingCount})`)}</option>
               <option value="all_with_email">{t(`جميع المسجلين (${attendees.length})`, `All Attendees (${attendees.length})`)}</option>
@@ -482,7 +482,7 @@ export function TicketsStudioTab({
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10"
               >
                 {(event?.categories || []).map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -543,7 +543,7 @@ export function TicketsStudioTab({
                   <button
                     type="button"
                     onClick={() => handlePauseResume(runningCampaign)}
-                    className="h-7 px-2.5 rounded-lg bg-[#090B10] text-white font-bold flex items-center gap-1"
+                    className="h-7 px-2.5 rounded-lg bg-[#1D1D1F] text-white font-bold flex items-center gap-1"
                   >
                     {bulkBusy ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                     <span>{bulkBusy ? t('إيقاف مؤقت', 'Pause') : t('استئناف', 'Resume')}</span>
@@ -553,7 +553,7 @@ export function TicketsStudioTab({
             </div>
             <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
               <div
-                className="h-full bg-[#4F46E5] transition-all duration-300"
+                className="h-full bg-[#0071E3] transition-all duration-300"
                 style={{
                   width: `${
                     runningCampaign.total_targeted
@@ -585,7 +585,7 @@ export function TicketsStudioTab({
       {/* SINGLE DISPATCH + LIVE BOARDING PASS PREVIEW */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Live Search List */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className="lg:col-span-5 bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold">{t('إرسال مباشر لمشارك محدد', 'Single Attendee Dispatch')}</h2>
             <button
@@ -620,13 +620,13 @@ export function TicketsStudioTab({
                 onClick={() => selectAttendee(att)}
                 className={`w-full text-start p-3 rounded-xl border text-xs transition ${
                   selected?.id === att.id
-                    ? 'border-[#4F46E5] bg-rose-50/70 dark:bg-rose-950/20'
+                    ? 'border-[#0071E3] bg-rose-50/70 dark:bg-rose-950/20'
                     : 'border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
                   <span>{att.full_name}</span>
-                  <span className="font-mono text-[11px] text-[#4F46E5]">{att.ticket_code}</span>
+                  <span className="font-mono text-[11px] text-[#0071E3]">{att.ticket_code}</span>
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5 font-mono truncate" dir="ltr">
                   {att.phones.join(', ') || 'No phone'} • {att.emails.join(', ') || 'No email'}
@@ -637,7 +637,7 @@ export function TicketsStudioTab({
         </div>
 
         {/* Right: Omnichannel Dispatch + 840x460 Preview */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-5">
+        <div className="lg:col-span-7 bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-5">
           {!selected ? (
             <div className="py-16 text-center text-xs text-slate-400">
               {t('اختر مشاركاً من القائمة لمعاينة تذكرته وإرسالها عبر البريد أو واتساب.', 'Select an attendee to preview and dispatch.')}
@@ -685,7 +685,7 @@ export function TicketsStudioTab({
               {/* Email Dispatch */}
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-extrabold">
-                  <Mail className="w-4 h-4 text-[#4F46E5]" />
+                  <Mail className="w-4 h-4 text-[#0071E3]" />
                   <span>{t('إرسال مباشر مع QR مدمج + .ics', 'Direct Email with Embedded QR PNG + .ics')}</span>
                 </div>
                 {selected.emails.length === 0 ? (
@@ -697,7 +697,7 @@ export function TicketsStudioTab({
                         value={targetEmail}
                         onChange={(e) => setTargetEmail(e.target.value)}
                         dir="ltr"
-                        className="flex-1 h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 text-xs font-mono"
+                        className="flex-1 h-10 px-3 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 text-xs font-mono"
                       >
                         {selected.emails.map((em) => (
                           <option key={em} value={em}>{em}</option>
@@ -707,7 +707,7 @@ export function TicketsStudioTab({
                         <select
                           value={preferredSenderId}
                           onChange={(e) => setPreferredSenderId(e.target.value)}
-                          className="h-10 px-2.5 rounded-xl bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 text-xs"
+                          className="h-10 px-2.5 rounded-xl bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 text-xs"
                         >
                           <option value="">{t('تدوير تلقائي (Auto Pool)', 'Auto Rotate Pool')}</option>
                           {activeSenders.map((s) => (
@@ -721,7 +721,7 @@ export function TicketsStudioTab({
                         type="button"
                         disabled={sendingEmail}
                         onClick={handleSendEmail}
-                        className="h-10 px-5 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        className="h-10 px-5 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{sendingEmail ? t('جاري الإرسال...', 'Sending...') : t('إرسال التذكرة', 'Send Email')}</span>
@@ -787,7 +787,7 @@ export function TicketsStudioTab({
       </div>
 
       {/* Outbox Delivery & Diagnostics Log */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold">{t('سجل تسليم البريد الإلكتروني وتشخيص الأخطاء (Email Outbox)', 'Email Delivery Outbox & Diagnostics')}</h3>
           <span className="text-xs text-slate-500 font-sans tabular">

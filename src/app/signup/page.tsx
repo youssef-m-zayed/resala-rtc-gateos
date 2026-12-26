@@ -18,7 +18,7 @@ export default function OrgSignupPage() {
   const [eventName, setEventName] = useState('');
   const [eventDate, setEventDate] = useState('2026-12-20');
   const [venue, setVenue] = useState('');
-  const [accentColor, setAccentColor] = useState('#4F46E5');
+  const [accentColor, setAccentColor] = useState('#0071E3');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -66,8 +66,8 @@ export default function OrgSignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#050507] flex flex-col">
-      <header className="h-14 bg-white dark:bg-[#090B10] border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] flex flex-col">
+      <header className="h-14 bg-white dark:bg-[#1D1D1F] border-b border-slate-200 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5">
           <span
             className="w-8 h-8 rounded-lg text-white font-extrabold text-xs flex items-center justify-center"
@@ -104,7 +104,7 @@ export default function OrgSignupPage() {
       </header>
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-5 bg-[#090B10] text-white rounded-3xl p-7 border border-white/[0.08] space-y-5 shadow-studio-dark">
+        <section className="lg:col-span-5 bg-[#1D1D1F] text-white rounded-3xl p-7 border border-white/[0.08] space-y-5 shadow-studio-dark">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-bold">
             <Rocket className="w-3.5 h-3.5" />
             <span>{t('إطلاق منظمتك في 60 ثانية', 'Launch Your Event OS in 60 Seconds')}</span>
@@ -133,10 +133,10 @@ export default function OrgSignupPage() {
           </div>
         </section>
 
-        <section className="lg:col-span-7 bg-white dark:bg-[#090B10] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-studio-light dark:shadow-studio-dark">
+        <section className="lg:col-span-7 bg-white dark:bg-[#1D1D1F] border border-slate-200/80 dark:border-white/[0.08] rounded-3xl p-6 sm:p-8 shadow-studio-light dark:shadow-studio-dark">
           <form onSubmit={handleSignup} className="space-y-4 text-xs">
             <div className="flex items-center gap-2 font-extrabold text-base text-slate-900 dark:text-white">
-              <Building2 className="w-5 h-5 text-[#4F46E5]" />
+              <Building2 className="w-5 h-5 text-[#0071E3]" />
               <span>{t('بيانات المنظمة والفعالية الأولى', 'Organization & First Event Setup')}</span>
             </div>
 
@@ -209,7 +209,7 @@ export default function OrgSignupPage() {
 
             <div className="pt-2 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2 flex items-center gap-2 font-extrabold text-slate-700 dark:text-slate-200">
-                <Calendar className="w-4 h-4 text-[#4F46E5]" />
+                <Calendar className="w-4 h-4 text-[#0071E3]" />
                 <span>{t('الفعالية الافتراضية الأولى', 'First Active Event')}</span>
               </div>
               <input

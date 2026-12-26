@@ -76,7 +76,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ token: 
         serialNumber: attendee.ticket_code,
         organizationName: org?.name || 'GateOS',
         description: `${ev.name} — Entry Pass`,
-        backgroundColor: '#090B10',
+        backgroundColor: '#1D1D1F',
         foregroundColor: '#FFFFFF',
         labelColor: '#FBBF24',
         relevantDate: `${ev.event_date}T10:00:00Z`,
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ token: 
     const qrDataUrl = await QRCode.toDataURL(qrToken, {
       width: 320,
       margin: 1,
-      color: { dark: '#090B10', light: '#FFFFFF' },
+      color: { dark: '#1D1D1F', light: '#FFFFFF' },
     });
 
     const { byAttendee } = computeSessionStatsAndHours(sessLogs || [], agendaRows || []);
@@ -133,7 +133,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ token: 
         event_date: ev.event_date,
         event_time: ev.event_time,
         venue: ev.venue,
-        accent_color: ev.accent_color || org?.accent_color || '#4F46E5',
+        accent_color: ev.accent_color || org?.accent_color || '#0071E3',
         logo_url: ev.logo_url || org?.logo_url || null,
       },
       attendee: {

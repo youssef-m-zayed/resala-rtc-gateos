@@ -251,25 +251,25 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
 
       {/* Revenue KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('صافي الإيرادات المعتمدة', 'Net Paid Revenue')}</div>
           <div className="text-2xl font-extrabold font-sans tabular text-emerald-600 dark:text-emerald-400 mt-1">
             {(metrics.grossPaidCents / 100).toLocaleString()} EGP
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('إيصالات بانتظار المراجعة', 'Pending Proofs')}</div>
           <div className={`text-2xl font-extrabold font-sans tabular mt-1 ${metrics.pendingCount > 0 ? 'text-amber-500' : 'text-slate-900 dark:text-white'}`}>
             {metrics.pendingCount}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('الطلبات المدفوعة', 'Paid Orders')}</div>
           <div className="text-2xl font-extrabold font-sans tabular mt-1 text-slate-900 dark:text-white">
             {metrics.paidCount}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('إجمالي خصومات Promo', 'Promo Discounts')}</div>
           <div className="text-2xl font-extrabold font-sans tabular mt-1 text-slate-900 dark:text-white">
             {(metrics.discountTotalCents / 100).toLocaleString()} EGP
@@ -278,7 +278,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
       </div>
 
       {/* Payment Gateway Receiving Handles */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
         <div className="flex items-center gap-2 font-extrabold text-sm">
           <Banknote className="w-4 h-4 text-emerald-500" />
           <span>{t('بيانات استقبال التحويلات المالية (InstaPay & Vodafone Cash)', 'Manual Transfer Receiving Details')}</span>
@@ -307,7 +307,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
           <button
             type="submit"
             disabled={savingPayConfig}
-            className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold"
+            className="h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold"
           >
             {savingPayConfig ? t('جاري الحفظ...', 'Saving...') : t('حفظ بيانات التحويل', 'Save Payment Details')}
           </button>
@@ -316,9 +316,9 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Ticket Tiers Management */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 font-extrabold text-sm">
-            <Ticket className="w-4 h-4 text-[#4F46E5]" />
+            <Ticket className="w-4 h-4 text-[#0071E3]" />
             <span>{t('فئات التذاكر والأسعار والورش المسموحة', 'Ticket Tiers & Session Access')}</span>
           </div>
           <form onSubmit={handleCreateTier} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
@@ -362,7 +362,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
                   {agendaSessions.map((s) => {
                     const checked = tierSessions.includes(s.id);
                     return (
-                      <label key={s.id} className="inline-flex items-center gap-1 cursor-pointer bg-white dark:bg-[#11141D] px-2 py-1 rounded border border-slate-200 dark:border-white/10">
+                      <label key={s.id} className="inline-flex items-center gap-1 cursor-pointer bg-white dark:bg-[#2C2C2E] px-2 py-1 rounded border border-slate-200 dark:border-white/10">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -381,7 +381,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
             )}
             <button
               type="submit"
-              className="sm:col-span-2 h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold inline-flex items-center justify-center gap-1.5"
+              className="sm:col-span-2 h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold inline-flex items-center justify-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('إضافة فئة تذكرة', 'Add Ticket Tier')}</span>
@@ -394,7 +394,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
                 <div>
                   <div className="font-bold text-slate-900 dark:text-white">
                     {tr.name} —{' '}
-                    <span className="text-[#4F46E5] font-sans tabular">
+                    <span className="text-[#0071E3] font-sans tabular">
                       {tr.price_cents === 0 ? t('مجاني', 'Free') : `${tr.price_cents / 100} ${tr.currency}`}
                     </span>
                   </div>
@@ -415,7 +415,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
         </section>
 
         {/* Promo Codes Management */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <Percent className="w-4 h-4 text-sky-500" />
             <span>{t('أكواد الخصم الترويجية (Promo Codes)', 'Promotional Discount Codes')}</span>
@@ -457,7 +457,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
             />
             <button
               type="submit"
-              className="col-span-2 sm:col-span-4 h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold inline-flex items-center justify-center gap-1.5"
+              className="col-span-2 sm:col-span-4 h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold inline-flex items-center justify-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t('إضافة كود خصم', 'Create Promo Code')}</span>
@@ -492,7 +492,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
       </div>
 
       {/* Payment Proof Review & Orders Table */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <Receipt className="w-4 h-4 text-amber-500" />
@@ -513,7 +513,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
                 onClick={() => setOrderFilter(k)}
                 className={`px-3 py-1.5 rounded-lg font-bold ${
                   orderFilter === k
-                    ? 'bg-[#090B10] dark:bg-[#4F46E5] text-white'
+                    ? 'bg-[#1D1D1F] dark:bg-[#0071E3] text-white'
                     : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -641,7 +641,7 @@ export function FinanceOrdersTab({ eventId }: { eventId?: string }) {
       {/* Invoice HTML Modal */}
       {invoicePreviewHtml && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#090B10] rounded-2xl max-w-2xl w-full p-5 space-y-3 border border-slate-200 dark:border-white/10 shadow-2xl">
+          <div className="bg-white dark:bg-[#1D1D1F] rounded-2xl max-w-2xl w-full p-5 space-y-3 border border-slate-200 dark:border-white/10 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm">{t('فاتورة الطلب الإلكترونية', 'Official Order Invoice')}</h3>
               <button

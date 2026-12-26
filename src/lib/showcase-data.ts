@@ -73,7 +73,7 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
   organization: {
     slug: 'nexus-summit',
     name: 'NEXUS Global Tech Collective',
-    accent_color: '#6366F1',
+    accent_color: '#147CE5',
   },
   event: {
     id: 'demo-nexus-2026',
@@ -83,7 +83,7 @@ const FALLBACK_SHOWCASE: ShowcasePayload = {
     event_time: '09:30 AM',
     venue: 'Cairo International Convention Center — Hall A',
     capacity: 1200,
-    accent_color: '#6366F1',
+    accent_color: '#147CE5',
     allow_public_registration: true,
     networking_enabled: true,
   },
@@ -270,7 +270,7 @@ async function fetchShowcaseCore(opts: {
       event_time: ev.event_time,
       venue: ev.venue,
       capacity: ev.capacity,
-      accent_color: ev.accent_color || org?.accent_color || '#6366F1',
+      accent_color: ev.accent_color || org?.accent_color || '#147CE5',
       logo_url: ev.logo_url || org?.logo_url || null,
       allow_public_registration: ev.allow_public_registration !== false,
       live_announcement: ev.live_announcement || null,

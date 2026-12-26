@@ -290,7 +290,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
       )}
 
       {/* Executive Summary Banner + Link to Printable Report */}
-      <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
             {t('غرفة العمليات واللوجستيات والميزانية', 'Operations Room, Logistics & Budget Control')}
@@ -302,7 +302,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
         <Link
           href={eventId ? `/admin/report?eventId=${encodeURIComponent(eventId)}` : '/admin/report'}
           target="_blank"
-          className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white text-xs font-bold inline-flex items-center gap-2 hover:opacity-90"
+          className="h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white text-xs font-bold inline-flex items-center gap-2 hover:opacity-90"
         >
           <FileBarChart2 className="w-4 h-4" />
           <span>{t('فتح التقرير التنفيذي للطباعة PDF', 'Open Printable Executive Report')}</span>
@@ -311,25 +311,25 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('إنجاز المهام', 'Tasks Completed')}</div>
           <div className="text-2xl font-extrabold font-sans tabular mt-1 text-slate-900 dark:text-white">
             {doneTasks} / {tasks.length}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('الفعلي من الميزانية', 'Budget Actual / Planned')}</div>
           <div className="text-2xl font-extrabold font-sans tabular mt-1 text-slate-900 dark:text-white">
             {budgetSummary.actualTotal.toLocaleString()} / {budgetSummary.plannedTotal.toLocaleString()}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('حضور ورديات الفريق', 'Staff Shifts Checked In')}</div>
           <div className="text-2xl font-extrabold font-sans tabular mt-1 text-emerald-600 dark:text-emerald-400">
             {checkedShifts} / {shifts.length}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+        <div className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
           <div className="text-xs font-bold text-slate-500">{t('بلاغات نشطة الآن', 'Active Open Incidents')}</div>
           <div className={`text-2xl font-extrabold font-sans tabular mt-1 ${openIncidents > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
             {openIncidents}
@@ -339,9 +339,9 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 1. Committee Tasks */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 font-extrabold text-sm">
-            <ClipboardCheck className="w-4 h-4 text-[#4F46E5]" />
+            <ClipboardCheck className="w-4 h-4 text-[#0071E3]" />
             <span>{t('مهام اللجان قبل وأثناء الفعالية', 'Committee Tasks & Ownership')}</span>
           </div>
 
@@ -389,7 +389,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
               </select>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold inline-flex items-center gap-1"
+                className="h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t('إضافة', 'Add')}</span>
@@ -451,7 +451,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
         </section>
 
         {/* 2. Live Incident Log */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <ShieldAlert className="w-4 h-4 text-amber-500" />
             <span>{t('سجل الحوادث والأزمات الحي', 'Live Operations Incident Log')}</span>
@@ -529,7 +529,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
                       <select
                         value={inc.status}
                         onChange={(e) => updateIncidentStatus(inc, e.target.value as OpsIncident['status'])}
-                        className="h-7 px-2 rounded-lg bg-white dark:bg-[#11141D] border border-slate-200 dark:border-white/15 text-[11px] font-bold"
+                        className="h-7 px-2 rounded-lg bg-white dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/15 text-[11px] font-bold"
                       >
                         <option value="open">{t('مفتوح', 'Open')}</option>
                         <option value="in_progress">{t('جاري الحل', 'In Progress')}</option>
@@ -552,7 +552,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
       </div>
 
       {/* 3. Budget & Vendors Tracker */}
-      <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <Wallet className="w-4 h-4 text-emerald-500" />
@@ -604,7 +604,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
           />
           <button
             type="submit"
-            className="h-10 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold inline-flex items-center justify-center gap-1"
+            className="h-10 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold inline-flex items-center justify-center gap-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{t('إضافة بند', 'Add Item')}</span>
@@ -669,7 +669,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 4. Team Shifts Monitor */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center gap-2 font-extrabold text-sm">
             <Clock className="w-4 h-4 text-sky-500" />
             <span>{t('جدول الورديات وحضور المنظمين', 'Staff Shifts & Zone Attendance')}</span>
@@ -710,7 +710,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
         </section>
 
         {/* 5. Post-Event Debrief Notes */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3">
           <div className="font-extrabold text-sm">
             {t('ملاحظات الدروس المستفادة (تُدرج في تقرير مدير الفرع)', 'Post-Event Debrief (Included in Executive Report)')}
           </div>
@@ -739,7 +739,7 @@ export function OperationsRoomTab({ eventId }: { eventId?: string }) {
             <button
               type="submit"
               disabled={savingDebrief}
-              className="h-9 px-4 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold"
+              className="h-9 px-4 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold"
             >
               {savingDebrief ? t('جاري الحفظ...', 'Saving...') : t('حفظ الدروس المستفادة', 'Save Debrief Notes')}
             </button>

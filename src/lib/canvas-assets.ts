@@ -70,14 +70,14 @@ export async function renderBoardingPassCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const accent = opts.accentColor || '#4F46E5';
+  const accent = opts.accentColor || '#0071E3';
 
   // Background Porcelain Card
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
 
-  // Top Executive Header Band (#090B10)
-  ctx.fillStyle = '#090B10';
+  // Top Executive Header Band (#1D1D1F)
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(0, 0, width, 118);
 
   // Accent vertical & bottom stripe
@@ -184,7 +184,7 @@ export async function renderBoardingPassCanvas(
   await QRCode.toCanvas(qrCanvas, opts.qrToken, {
     width: 224,
     margin: 1,
-    color: { dark: '#090B10', light: '#FFFFFF' },
+    color: { dark: '#1D1D1F', light: '#FFFFFF' },
     errorCorrectionLevel: 'M',
   });
   drawRoundedRect(ctx, 582, 152, 224, 224, 14);
@@ -257,7 +257,7 @@ export async function renderCertificateCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const accent = opts.accentColor || '#4F46E5';
+  const accent = opts.accentColor || '#0071E3';
   const orgName = opts.organizationName || 'GateOS Official Credential';
 
   // Crisp Executive Cream/Porcelain Certificate Background
@@ -265,7 +265,7 @@ export async function renderCertificateCanvas(
   ctx.fillRect(0, 0, width, height);
 
   // Outer Navy Frame & Inner Gold/Accent Rule
-  ctx.strokeStyle = '#090B10';
+  ctx.strokeStyle = '#1D1D1F';
   ctx.lineWidth = 18;
   ctx.strokeRect(24, 24, width - 48, height - 48);
 
@@ -274,7 +274,7 @@ export async function renderCertificateCanvas(
   ctx.strokeRect(46, 46, width - 92, height - 92);
 
   // Top Crest Header Band
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(70, 70, width - 140, 120);
   ctx.fillStyle = accent;
   ctx.fillRect(70, 186, width - 140, 6);
@@ -314,7 +314,7 @@ export async function renderCertificateCanvas(
   ctx.font = '600 20px Cairo, Inter, sans-serif';
   ctx.fillText('تشهد إدارة الفعالية بأن المشارك / Participant:', width / 2, 266);
 
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.font = '800 48px Cairo, Inter, sans-serif';
   ctx.fillText(opts.attendeeName, width / 2, 344);
 
@@ -351,7 +351,7 @@ export async function renderCertificateCanvas(
 
   // Footer: Signatory Left, Verification QR Right, Crypto Digest Center
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.font = '800 22px Cairo, Inter, sans-serif';
   ctx.fillText(opts.signatoryName || 'Event Director', 110, 686);
   ctx.fillStyle = '#64748B';
@@ -373,7 +373,7 @@ export async function renderCertificateCanvas(
   await QRCode.toCanvas(qrCanvas, verifyUrl, {
     width: 148,
     margin: 1,
-    color: { dark: '#090B10', light: '#FFFFFF' },
+    color: { dark: '#1D1D1F', light: '#FFFFFF' },
   });
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(width - 258, 608, 152, 152);
@@ -448,10 +448,10 @@ export async function renderSocialAttendingCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const accent = opts.accentColor || '#4F46E5';
+  const accent = opts.accentColor || '#0071E3';
 
   // Obsidian Executive Canvas
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(0, 0, size, size);
 
   // Subtle architectural frame
@@ -495,7 +495,7 @@ export async function renderSocialAttendingCard(
 
   // Main Center Spotlight Card
   drawRoundedRect(ctx, 96, 270, size - 192, 470, 28);
-  ctx.fillStyle = '#11141D';
+  ctx.fillStyle = '#2C2C2E';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.14)';
   ctx.lineWidth = 2;
@@ -572,11 +572,11 @@ export async function renderLanyardBadgeCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const accent = opts.accentColor || '#4F46E5';
+  const accent = opts.accentColor || '#0071E3';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(0, 0, w, 250);
   ctx.fillStyle = accent;
   ctx.fillRect(0, 250, w, 10);
@@ -653,7 +653,7 @@ export async function renderLanyardBadgeCanvas(
     await QRCode.toCanvas(qrCanvas, opts.qrValue, {
       width: 210,
       margin: 1,
-      color: { dark: '#090B10', light: '#FFFFFF' },
+      color: { dark: '#1D1D1F', light: '#FFFFFF' },
     });
     drawRoundedRect(ctx, w / 2 - 115, 636, 230, 230, 16);
     ctx.fillStyle = '#F8FAFC';
@@ -664,7 +664,7 @@ export async function renderLanyardBadgeCanvas(
     ctx.drawImage(qrCanvas, w / 2 - 105, 646, 210, 210);
   }
 
-  ctx.fillStyle = '#090B10';
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(0, h - 54, w, 54);
   ctx.fillStyle = '#CBD5E1';
   ctx.font = '700 16px Cairo, Inter, sans-serif';
@@ -705,8 +705,8 @@ export async function downloadSpeakerBannerPng(opts: SpeakerBannerOptions): Prom
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const accent = opts.accentColor || '#4F46E5';
-  ctx.fillStyle = '#090B10';
+  const accent = opts.accentColor || '#0071E3';
+  ctx.fillStyle = '#1D1D1F';
   ctx.fillRect(0, 0, size, size);
 
   ctx.fillStyle = accent;
@@ -771,7 +771,7 @@ export async function downloadSpeakerBannerPng(opts: SpeakerBannerOptions): Prom
 
   if (opts.sessionTitle) {
     drawRoundedRect(ctx, 110, 706, size - 220, 108, 20);
-    ctx.fillStyle = '#11141D';
+    ctx.fillStyle = '#2C2C2E';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 2;

@@ -558,7 +558,7 @@ export async function sendEmailWithFallback(payload: EmailPayload): Promise<Emai
       qrBuffer = await QRCode.toBuffer(payload.qrPayload, {
         width: 280,
         margin: 2,
-        color: { dark: '#090B10', light: '#FFFFFF' },
+        color: { dark: '#1D1D1F', light: '#FFFFFF' },
       });
     } catch {
       qrBuffer = null;

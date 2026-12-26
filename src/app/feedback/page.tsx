@@ -76,14 +76,14 @@ function FeedbackContent() {
     }
   }
 
-  const accent = ev?.accent_color || '#4F46E5';
+  const accent = ev?.accent_color || '#0071E3';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFC] dark:bg-[#050507]">
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000]">
       <PortalHeader eventName={ev?.name} accentColor={accent} />
 
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-8 space-y-6">
-        <section className="rounded-2xl bg-[#090B10] text-white p-6 border border-white/10 space-y-2">
+        <section className="rounded-2xl bg-[#1D1D1F] text-white p-6 border border-white/10 space-y-2">
           <div className="text-xs font-bold text-amber-400">
             {t('تقييم الفعالية واستلام شهادة الحضور', 'Event Feedback & Certificate Unlock')}
           </div>
@@ -93,7 +93,7 @@ function FeedbackContent() {
           </p>
         </section>
 
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-5">
           {!result ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
@@ -178,7 +178,7 @@ function FeedbackContent() {
               </div>
 
               {result.certificate && result.certificate.status === 'valid' ? (
-                <div className="p-5 rounded-2xl bg-[#090B10] text-white space-y-3">
+                <div className="p-5 rounded-2xl bg-[#1D1D1F] text-white space-y-3">
                   <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
                     <Award className="w-4 h-4" />
                     <span>{t('شهادتك الموثّقة جاهزة للتحميل والمشاركة!', 'Your Verified Certificate is Ready!')}</span>
@@ -191,7 +191,7 @@ function FeedbackContent() {
                   </div>
                   <Link
                     href={`/verify?code=${encodeURIComponent(result.certificate.serial_number)}`}
-                    className="h-10 px-4 rounded-xl bg-[#4F46E5] text-white text-xs font-bold inline-flex items-center gap-2"
+                    className="h-10 px-4 rounded-xl bg-[#0071E3] text-white text-xs font-bold inline-flex items-center gap-2"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>{t('فتح وتحميل الشهادة PNG وإضافتها لـ LinkedIn', 'Open Certificate & Add to LinkedIn')}</span>
@@ -216,7 +216,7 @@ export default function FeedbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#FAFAFC] dark:bg-[#050507]">
+        <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-[#000000]">
           <div className="w-80 h-48 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
         </div>
       }

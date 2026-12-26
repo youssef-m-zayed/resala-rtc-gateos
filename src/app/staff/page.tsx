@@ -154,7 +154,7 @@ export default function StaffWorkspacePage() {
 
   if (loading || !data) {
     return (
-      <main className="min-h-screen bg-[#FAFAFC] dark:bg-[#050507] p-6">
+      <main className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] p-6">
         <div className="max-w-5xl mx-auto h-64 rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
       </main>
     );
@@ -178,10 +178,10 @@ export default function StaffWorkspacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#050507] flex flex-col">
-      <header className="h-14 bg-[#090B10] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 border-b border-white/10">
+    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] flex flex-col">
+      <header className="h-14 bg-[#1D1D1F] text-white px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 border-b border-white/10">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#4F46E5] flex items-center justify-center font-extrabold text-xs shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0071E3] flex items-center justify-center font-extrabold text-xs shrink-0">
             RTC
           </div>
           <div className="min-w-0">
@@ -204,7 +204,7 @@ export default function StaffWorkspacePage() {
             </>
           )}
           {canGate && (
-            <Link href="/gate" className="h-9 px-3 rounded-lg bg-[#4F46E5] text-xs font-bold flex items-center gap-1.5">
+            <Link href="/gate" className="h-9 px-3 rounded-lg bg-[#0071E3] text-xs font-bold flex items-center gap-1.5">
               <QrCode className="w-3.5 h-3.5" />
               <span>{t('فتح البوابة', 'Gate Scanner')}</span>
             </Link>
@@ -231,7 +231,7 @@ export default function StaffWorkspacePage() {
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
         {/* Identity, Zone, Shift Check-in & Lanyard Badge */}
         <section className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          <div className="md:col-span-8 bg-[#090B10] text-white rounded-2xl p-6 border border-white/10 shadow-sm flex flex-col justify-between gap-4">
+          <div className="md:col-span-8 bg-[#1D1D1F] text-white rounded-2xl p-6 border border-white/10 shadow-sm flex flex-col justify-between gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-amber-300 text-xs font-bold">
@@ -263,7 +263,7 @@ export default function StaffWorkspacePage() {
                   className={`h-10 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
                     m.shift_checked_in_at
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'
+                      : 'bg-[#0071E3] hover:bg-[#005BB5] text-white'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -314,7 +314,7 @@ export default function StaffWorkspacePage() {
           {/* Quick Incident Reporting Card */}
           <form
             onSubmit={handleReportIncident}
-            className="md:col-span-4 bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
+            className="md:col-span-4 bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
           >
             <div className="flex items-center gap-2 text-sm font-extrabold">
               <AlertTriangle className="w-4 h-4 text-amber-500" />
@@ -330,7 +330,7 @@ export default function StaffWorkspacePage() {
               <select
                 value={incSeverity}
                 onChange={(e) => setIncSeverity(e.target.value as 'normal' | 'urgent' | 'critical')}
-                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-[#11141D] border border-slate-200 dark:border-white/10 font-bold"
+                className="h-9 px-2 rounded-lg bg-slate-50 dark:bg-[#2C2C2E] border border-slate-200 dark:border-white/10 font-bold"
               >
                 <option value="normal">{t('عادي', 'Normal')}</option>
                 <option value="urgent">{t('عاجل', 'Urgent')}</option>
@@ -346,16 +346,16 @@ export default function StaffWorkspacePage() {
               className="w-full p-2.5 rounded-lg bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10"
             />
             {incMsg && <div className="text-emerald-600 font-bold">{incMsg}</div>}
-            <button type="submit" className="w-full h-9 rounded-xl bg-[#090B10] dark:bg-[#4F46E5] text-white font-bold">
+            <button type="submit" className="w-full h-9 rounded-xl bg-[#1D1D1F] dark:bg-[#0071E3] text-white font-bold">
               {t('إرسال البلاغ فوراً', 'Submit Incident')}
             </button>
           </form>
         </section>
 
         {/* Assigned Tasks */}
-        <section className="bg-white dark:bg-[#090B10] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
+        <section className="bg-white dark:bg-[#1D1D1F] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
           <div className="flex items-center gap-2 text-sm font-extrabold">
-            <ClipboardCheck className="w-4 h-4 text-[#4F46E5]" />
+            <ClipboardCheck className="w-4 h-4 text-[#0071E3]" />
             <span>{t('مهامك المكلف بها', 'Assigned Tasks')}</span>
           </div>
           {data.tasks.length === 0 ? (
@@ -380,7 +380,7 @@ export default function StaffWorkspacePage() {
                     className={`h-8 px-3 rounded-lg font-bold ${
                       task.status === 'done'
                         ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-[#090B10] text-white'
+                        : 'bg-[#1D1D1F] text-white'
                     }`}
                   >
                     {task.status === 'done' ? t('مكتملة ✓', 'Done ✓') : t('تحديد كمكتملة', 'Complete')}
