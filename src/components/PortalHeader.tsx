@@ -95,7 +95,7 @@ export function PortalHeader({
             style={{ background: accent }}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t('بوابة الفريق', 'Team Console')}</span>
+            <span>{t('تسجيل الدخول', 'Sign In')}</span>
           </Link>
         </div>
       </header>

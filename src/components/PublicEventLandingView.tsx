@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   ArrowUpRight,
   Building2,
@@ -17,10 +18,14 @@ import {
 import { PortalHeader } from '@/components/PortalHeader';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 import { ProductWorkspaceShowcase } from '@/components/ProductWorkspaceShowcase';
-import { EventLifecycleCinema } from '@/components/EventLifecycleCinema';
 import { CompetitorBenchmarksBand } from '@/components/CompetitorBenchmarksBand';
 import { SmoothScrollProvider } from '@/components/SmoothScrollProvider';
 import type { ShowcasePayload } from '@/lib/showcase-data';
+
+const EventLifecycleCinema = dynamic(
+  () => import('@/components/EventLifecycleCinema').then((m) => m.EventLifecycleCinema),
+  { loading: () => <div className="min-h-[480px] bg-[#111113]" /> }
+);
 
 function formatMoney(cents: number, currency: string, lang: 'ar' | 'en') {
   if (!cents) return lang === 'ar' ? 'مجانية' : 'Free';
@@ -178,6 +183,7 @@ export function PublicEventLandingView({
                   ref={videoRef}
                   src="/videos/gateos-showreel.mp4"
                   poster="/images/team-warroom.jpg"
+                  preload="metadata"
                   autoPlay
                   loop
                   muted

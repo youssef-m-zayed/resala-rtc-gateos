@@ -24,7 +24,8 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next') || '/admin';
   const reason = searchParams.get('reason');
-  const initialTab = searchParams.get('tab') === 'staff' ? 'supabase' : 'code';
+  const rawTab = searchParams.get('tab');
+  const initialTab = rawTab === 'code' ? 'code' : rawTab === 'gate' ? 'gate' : 'supabase';
   const prefillEmail = searchParams.get('email') || '';
   const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
 
@@ -34,6 +35,12 @@ function LoginContent() {
   const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryStep, setRecoveryStep] = useState<'request' | 'confirm'>('request');
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
+  const [recoveryMsg, setRecoveryMsg] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
   const [pin, setPin] = useState('');
   const [gateName, setGateName] = useState('البوابة الرئيسية');
   const [loading, setLoading] = useState(false);
@@ -70,7 +77,13 @@ function LoginContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || t('بيانات الدخول غير صحيحة', 'Invalid credentials'));
+        const msgMap: Record<string, string> = {
+          INVALID_CREDENTIALS: t('البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'Invalid email or password.'),
+          INVALID_ACCESS_CODE: t('رمز الإدارة غير صحيح.', 'Invalid Admin Access Code.'),
+          EMAIL_AND_PASSWORD_REQUIRED: t('أدخل البريد الإلكتروني وكلمة المرور.', 'Email and password are required.'),
+          TOO_MANY_ATTEMPTS: t('محاولات كثيرة متتالية، انتظر دقيقة.', 'Too many attempts, wait a minute.'),
+        };
+        setError(msgMap[String(data.error)] || data.error || t('بيانات الدخول غير صحيحة', 'Invalid credentials'));
         return;
       }
       const dest =
@@ -109,6 +122,61 @@ function LoginContent() {
       setError(t('تعذر الاتصال بالخادم', 'Network error'));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRecoveryRequest() {
+    setRecoveryBusy(true);
+    setRecoveryMsg('');
+    setError('');
+    try {
+      const res = await fetch('/api/auth/recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request', email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t('تعذر إرسال رمز الاستعادة', 'Recovery request failed'));
+        return;
+      }
+      setRecoveryMsg(data.message || '');
+      if (data.sent && data.method === 'otp') {
+        setRecoveryStep('confirm');
+      }
+    } catch {
+      setError(t('تعذر الاتصال بالخادم', 'Network error'));
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
+
+  async function handleRecoveryConfirm(e?: React.SyntheticEvent) {
+    e?.preventDefault();
+    setRecoveryBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/auth/recovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'confirm',
+          email,
+          code: recoveryCode,
+          newPassword: recoveryNewPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || t('تعذر تأكيد كلمة المرور الجديدة', 'Failed to reset password'));
+        return;
+      }
+      router.push(data.redirectTo || '/admin');
+      router.refresh();
+    } catch {
+      setError(t('تعذر الاتصال بالخادم', 'Network error'));
+    } finally {
+      setRecoveryBusy(false);
     }
   }
 
@@ -203,15 +271,15 @@ function LoginContent() {
                 {t('تسجيل دخول الفريق', 'Team Sign In')}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {t('اختر طريقة الدخول: رمز الإدارة الرئيسي، حسابك الشخصي كمنظم، أو رمز البوابة.', 'Sign in via Admin Secret, Personal Organizer Account, or Gate Kiosk PIN.')}
+                {t('ادخل ببريدك وكلمة المرور، أو فعّل جهاز البوابة بـ PIN، أو استخدم رمز الإدارة.', 'Sign in with Email & Password, Gate Kiosk PIN, or Admin Key.')}
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08]">
               {[
-                { key: 'code' as const, label: t('رمز الإدارة', 'Admin Key') },
-                { key: 'supabase' as const, label: t('حساب المنظم', 'Organizer') },
+                { key: 'supabase' as const, label: t('البريد وكلمة المرور', 'Email & Pass') },
                 { key: 'gate' as const, label: t('البوابة PIN', 'Gate PIN') },
+                { key: 'code' as const, label: t('رمز الإدارة', 'Admin Key') },
               ].map((item) => {
                 const active = tab === item.key;
                 return (
@@ -329,6 +397,75 @@ function LoginContent() {
                 >
                   {loading ? t('جاري تسجيل الدخول...', 'Signing in...') : t('دخول بوابة الفريق', 'Sign In to Workspace')}
                 </button>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecoveryOpen((v) => !v);
+                      setRecoveryMsg('');
+                      setError('');
+                    }}
+                    className="text-[#0071E3] hover:underline font-semibold"
+                  >
+                    {t('نسيت كلمة المرور؟ استعادة عبر البريد', 'Forgot password? Reset via email')}
+                  </button>
+                  <Link href="/signup" className="text-slate-500 hover:text-slate-900 dark:hover:text-white font-semibold">
+                    {t('إنشاء منظمة جديدة', 'New Org')}
+                  </Link>
+                </div>
+
+                {recoveryOpen && (
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-3 text-xs">
+                    {recoveryStep === 'request' ? (
+                      <>
+                        <div className="font-bold text-slate-800 dark:text-slate-200">
+                          {t('إرسال رمز استعادة إلى بريدك المسجل', 'Send recovery code to your email')}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={recoveryBusy || !email.includes('@')}
+                          onClick={handleRecoveryRequest}
+                          className="w-full h-9 rounded-lg bg-[#1D1D1F] dark:bg-white dark:text-black text-white font-bold disabled:opacity-50"
+                        >
+                          {recoveryBusy
+                            ? t('جاري الإرسال...', 'Sending...')
+                            : t('إرسال رمز التحقق الآن', 'Send Recovery Code')}
+                        </button>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <input
+                          value={recoveryCode}
+                          onChange={(e) => setRecoveryCode(e.target.value)}
+                          placeholder={t('أدخل الرمز المكون من 6 أرقام', '6-digit code')}
+                          dir="ltr"
+                          className="w-full h-9 px-3 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono"
+                        />
+                        <input
+                          type="password"
+                          value={recoveryNewPassword}
+                          onChange={(e) => setRecoveryNewPassword(e.target.value)}
+                          placeholder={t('كلمة المرور الجديدة (6+ أحرف)', 'New password (6+ chars)')}
+                          className="w-full h-9 px-3 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10"
+                        />
+                        <button
+                          type="button"
+                          disabled={recoveryBusy}
+                          onClick={handleRecoveryConfirm}
+                          className="w-full h-9 rounded-lg bg-[#0071E3] text-white font-bold"
+                        >
+                          {recoveryBusy ? t('جاري التحديث...', 'Updating...') : t('تعيين كلمة المرور والدخول', 'Reset Password & Sign In')}
+                        </button>
+                      </div>
+                    )}
+                    {recoveryMsg && (
+                      <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 leading-relaxed">
+                        {recoveryMsg}
+                      </div>
+                    )}
+                  </div>
+                )}
               </form>
             )}
 

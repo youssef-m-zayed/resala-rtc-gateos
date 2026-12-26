@@ -39,8 +39,12 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
 
-    // 1. Check /login computed styles & security hardening (no hardcoded secret in placeholder)
+    // 1. Check /login defaults to Email + Password, shows Forgot Password, and no hardcoded secret in Admin Key placeholder
     await page.goto('/login');
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Forgot password|نسيت كلمة المرور/ })).toBeVisible();
+    await page.getByRole('button', { name: /Admin Key|رمز الإدارة/ }).click();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
     const loginPlaceholder = await page.locator('input[type="password"]').getAttribute('placeholder');
     expect(loginPlaceholder || '').not.toContain('RTC-ADMIN-2026');
@@ -101,8 +105,8 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     expect(gateStyles.mainBg).toBe('rgb(29, 29, 31)');
     expect(gateStyles.btnBg).toBe('rgb(0, 113, 227)');
 
-    // 4. Sign in and check /admin sidebar & workspace computed styles
-    await page.goto('/login');
+    // 4. Sign in via Admin Key tab and check /admin sidebar & workspace computed styles
+    await page.goto('/login?tab=code');
     await page.locator('input[type="password"]').fill(ADMIN_CODE);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL('**/admin');
@@ -160,8 +164,8 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     let createdAttendeeId = '';
 
     try {
-      // 1. Admin Login via /login UI
-      await adminPage.goto('/login');
+      // 1. Admin Login via /login UI (Admin Key tab)
+      await adminPage.goto('/login?tab=code');
       await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
       await adminPage.locator('button[type="submit"]').click();
       await adminPage.waitForURL('**/admin');
@@ -294,7 +298,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     let apiKeyId = '';
 
     try {
-      await adminPage.goto('/login');
+      await adminPage.goto('/login?tab=code');
       await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
       await adminPage.locator('button[type="submit"]').click();
       await adminPage.waitForURL('**/admin');
@@ -446,7 +450,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     const staffPin = '776655';
 
     try {
-      await adminPage.goto('/login');
+      await adminPage.goto('/login?tab=code');
       await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
       await adminPage.locator('button[type="submit"]').click();
       await adminPage.waitForURL('**/admin');
@@ -473,7 +477,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       const staffCtx = await browser.newContext();
       const staffPage = await staffCtx.newPage();
       await staffPage.goto('/login');
-      await staffPage.getByRole('button', { name: /Organizer|حساب المنظم/ }).click();
+      await expect(staffPage.locator('input[type="email"]')).toBeVisible();
       await staffPage.locator('input[type="email"]').fill(staffEmail);
       await staffPage.locator('input[type="password"]').fill(staffPin);
       await staffPage.locator('button[type="submit"]').click();
@@ -551,7 +555,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     let prevDebrief: { went_well?: string | null; to_improve?: string | null; action_items?: string | null } | null = null;
 
     try {
-      await adminPage.goto('/login');
+      await adminPage.goto('/login?tab=code');
       await adminPage.locator('input[type="password"]').fill(ADMIN_CODE);
       await adminPage.locator('button[type="submit"]').click();
       await adminPage.waitForURL('**/admin');
@@ -845,13 +849,30 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
       expect(biOverview.stats.bi.sessionOccupancy[0]?.totalEntered).toBe(1);
       expect((await orgCtx.request.post('/api/cron/reminders')).ok()).toBeTruthy();
 
-      // Verify newly signed up Org Admin can re-authenticate via /login Organizer Email+Password
+      // Verify newly signed up Org Admin can re-authenticate via /login default Email+Password UI
+      // AND verify founder can create a 2nd Event via UI, use Forgot Password recovery feedback, and open /admin/report
       const reLoginCtx = await browser.newContext();
-      const reLoginRes = await reLoginCtx.request.post('/api/auth/login', {
-        data: { mode: 'member', email: orgEmail, password: orgPass },
-      });
-      expect(reLoginRes.ok()).toBeTruthy();
-      expect((await reLoginRes.json()).organizationId).toBe(ov.organization.id);
+      const reLoginPage = await reLoginCtx.newPage();
+      await reLoginPage.goto('/login');
+      await expect(reLoginPage.locator('input[type="email"]')).toBeVisible();
+      await reLoginPage.locator('input[type="email"]').fill(orgEmail);
+      await reLoginPage.getByRole('button', { name: /Forgot password|نسيت كلمة المرور/ }).click();
+      await reLoginPage.getByRole('button', { name: /Send Recovery Code|إرسال رمز التحقق/ }).click();
+      await expect(reLoginPage.locator('body')).toContainText(/Gmail|Resend|رمز التحقق|NO_EMAIL_PROVIDER/i, { timeout: 10_000 });
+      await reLoginPage.locator('input[type="password"]').fill(orgPass);
+      await reLoginPage.locator('button[type="submit"]').click();
+      await reLoginPage.waitForURL('**/admin', { timeout: 15_000 });
+
+      // Founder creates Event #2 from Admin UI modal
+      const createEvBtn = reLoginPage.getByRole('button', { name: /Create Event|إنشاء فعالية|\+ فعالية/i }).first();
+      await createEvBtn.click();
+      await reLoginPage.getByPlaceholder(/New Event Name|اسم الفعالية الجديدة/).fill(`Founder Second Summit ${runId.slice(-4)}`);
+      await reLoginPage.locator('form').getByRole('button', { name: /Create Event|إنشاء وتفعيل/ }).click();
+      await expect(reLoginPage.locator('aside')).toContainText(`Founder Second Summit ${runId.slice(-4)}`, { timeout: 10_000 });
+
+      // Check /admin/report loads cleanly for founder
+      await reLoginPage.goto(`/admin/report?eventId=${encodeURIComponent(eventId)}`);
+      await expect(reLoginPage.locator('body')).toContainText('Acme Summits', { timeout: 10_000 });
       await reLoginCtx.close();
 
       await pubCtx.close();
@@ -879,7 +900,7 @@ test.describe('GateOS Enterprise Cloud Full Lifecycle E2E', () => {
     const secretToken = `TOP_SECRET_HMAC_${runId}`;
 
     try {
-      await page.goto('/login');
+      await page.goto('/login?tab=code');
       await page.locator('input[type="password"]').fill(ADMIN_CODE);
       await page.locator('button[type="submit"]').click();
       await page.waitForURL('**/admin');

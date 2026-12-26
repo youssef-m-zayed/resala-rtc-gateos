@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSupabase } from '@/lib/supabase';
 import { getAdminSessionFromRequest } from '@/lib/session';
 import { hashApiKey } from '@/lib/crypto';
+import { sendEmailWithFallback } from '@/lib/email-router';
 import { logAudit } from '@/lib/realtime';
 
 const VALID_ROLES = [
@@ -98,14 +99,48 @@ export async function POST(req: NextRequest) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+    const { data: orgRow } = await sb
+      .from('organizations')
+      .select('name')
+      .eq('id', admin.organizationId)
+      .maybeSingle();
+
+    const orgName = orgRow?.name || 'GateOS';
+    const inviteLoginUrl = `${req.nextUrl.origin}/login?tab=supabase&email=${encodeURIComponent(email)}`;
+    const inviteMail = await sendEmailWithFallback({
+      organizationId: admin.organizationId,
+      to: email,
+      subject: `دعوة انضمام لفريق ${orgName} — GateOS`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px">
+          <h2 style="margin:0 0 8px;color:#111827">تمت إضافتك إلى فريق ${orgName}</h2>
+          <p style="color:#4b5563;font-size:14px">أهلاً ${fullName || email}، دورك المخصص هو <strong>${role}</strong>${committee ? ` (${committee})` : ''}${assignedZone ? ` — المنطقة: ${assignedZone}` : ''}.</p>
+          <p style="margin:16px 0"><a href="${inviteLoginUrl}" style="display:inline-block;padding:10px 18px;background:#0071e3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">تسجيل الدخول لبوابة الفريق</a></p>
+          <p style="color:#6b7280;font-size:12px">سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور أو الكود الشخصي الذي حدده مديرك.</p>
+        </div>
+      `,
+      routingStrategy: 'priority_failover',
+    }).catch(() => ({ ok: false, provider: 'none', error: 'NO_SENDER' }));
+
     await logAudit({
       organizationId: admin.organizationId,
       actorRole: admin.role,
       action: 'team.member_saved',
-      detail: `Saved ${email} as ${role}${committee ? ` (${committee})` : ''}${authCreated ? ' + Auth' : ''}`,
+      detail: `Saved ${email} as ${role}${committee ? ` (${committee})` : ''}${authCreated ? ' + Auth' : ''}${inviteMail.ok ? ` + Invite(${inviteMail.provider})` : ''}`,
     });
 
-    return NextResponse.json({ member: data, authCreated }, { status: 201 });
+    return NextResponse.json(
+      {
+        member: data,
+        authCreated,
+        inviteEmail: {
+          sent: Boolean(inviteMail.ok),
+          provider: inviteMail.provider || 'none',
+          error: inviteMail.ok ? null : inviteMail.error || 'NO_SENDER',
+        },
+      },
+      { status: 201 }
+    );
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to save team member' },

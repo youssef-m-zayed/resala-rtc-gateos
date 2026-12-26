@@ -1,24 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import {
-  ReactFlow,
-  Background,
-  MarkerType,
-  type Edge,
-  type Node,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import {
-  Area,
-  AreaChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import {
   Activity,
   ArrowUpRight,
@@ -34,6 +18,22 @@ import {
   Zap,
 } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
+
+const DynamicTelemetryChart = dynamic(
+  () => import('@/components/showcase/CommandTelemetryChart').then((m) => m.CommandTelemetryChart),
+  {
+    ssr: false,
+    loading: () => <div className="w-full h-full rounded-lg bg-slate-200/70 dark:bg-white/10 animate-pulse" />,
+  }
+);
+
+const DynamicConnectedRolesFlow = dynamic(
+  () => import('@/components/showcase/ConnectedRolesFlow').then((m) => m.ConnectedRolesFlow),
+  {
+    ssr: false,
+    loading: () => <div className="w-full h-full rounded-xl bg-slate-200/70 dark:bg-white/10 animate-pulse" />,
+  }
+);
 
 type StudioLens = 'command' | 'scanner' | 'roles' | 'bus';
 
@@ -92,30 +92,6 @@ export function ProductWorkspaceShowcase({
       setBusRunning(false);
     }, 620);
   };
-
-  const flowNodes: Node[] = useMemo(
-    () => [
-      { id: 'director', position: { x: 175, y: 12 }, data: { label: t('المدير وغرفة العمليات', 'Director Console') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#1D1D1F', color: '#fff', border: 'none', width: 155 } },
-      { id: 'crew', position: { x: 20, y: 108 }, data: { label: t('المتطوع والورديات', 'Field Crew') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'speaker', position: { x: 180, y: 108 }, data: { label: t('المتحدث والـ PR', 'Speakers Desk') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'sponsor', position: { x: 340, y: 108 }, data: { label: t('الراعي والمعرض', 'Sponsor Booth') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#F5F5F7', color: '#1D1D1F', border: '1px solid #E5E5EA', width: 145 } },
-      { id: 'gate', position: { x: 95, y: 205 }, data: { label: t('البوابة الأوفلاين', 'Offline Gate') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 700, background: '#0071E3', color: '#fff', border: 'none', width: 145 } },
-      { id: 'cert', position: { x: 265, y: 205 }, data: { label: t('الشهادة الموثقة', 'Audited Cert') }, style: { borderRadius: 10, padding: '8px 12px', fontSize: 11, fontWeight: 600, background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', width: 145 } },
-    ],
-    [t]
-  );
-
-  const flowEdges: Edge[] = useMemo(
-    () => [
-      { id: 'e1', source: 'crew', target: 'director', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#0071E3' }, style: { stroke: '#0071E3' } },
-      { id: 'e2', source: 'speaker', target: 'director', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#0071E3' }, style: { stroke: '#0071E3' } },
-      { id: 'e3', source: 'sponsor', target: 'director', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#0071E3' }, style: { stroke: '#0071E3' } },
-      { id: 'e4', source: 'crew', target: 'gate', animated: true, style: { stroke: '#94A3B8' } },
-      { id: 'e5', source: 'gate', target: 'cert', animated: true, markerEnd: { type: MarkerType.ArrowClosed, color: '#10B981' }, style: { stroke: '#10B981' } },
-      { id: 'e6', source: 'sponsor', target: 'cert', animated: true, style: { stroke: '#94A3B8' } },
-    ],
-    []
-  );
 
   const lenses: { id: StudioLens; label: string; icon: typeof ClipboardCheck }[] = [
     { id: 'command', label: t('غرفة العمليات', 'Command Room'), icon: ClipboardCheck },
@@ -237,15 +213,7 @@ export function ProductWorkspaceShowcase({
                     <span className="font-mono text-[10px] text-emerald-600">Live Telemetry</span>
                   </div>
                   <div className="flex-1 pt-2">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={series}>
-                        <XAxis dataKey="time" tick={{ fontSize: 11 }} />
-                        <YAxis hide />
-                        <Tooltip />
-                        <Area type="monotone" dataKey="door" stroke="#0071E3" fill="#0071E3" fillOpacity={0.14} strokeWidth={2.5} />
-                        <Area type="monotone" dataKey="leads" stroke="#10B981" fill="#10B981" fillOpacity={0.14} strokeWidth={2} />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    <DynamicTelemetryChart data={series} />
                   </div>
                 </div>
               </div>
@@ -254,10 +222,9 @@ export function ProductWorkspaceShowcase({
             {lens === 'scanner' && (
               <div className="grid sm:grid-cols-12 gap-5 items-center">
                 <div className="sm:col-span-5 rounded-xl bg-[#F5F5F7] dark:bg-[#2C2C2E] p-6 flex flex-col items-center justify-center relative overflow-hidden">
-                  <motion.div
-                    animate={{ top: `${scanLineY}%` }}
-                    transition={{ duration: 0.4, ease: 'easeInOut' }}
-                    className="absolute inset-x-6 h-0.5 bg-[#0071E3]"
+                  <div
+                    style={{ top: `${scanLineY}%` }}
+                    className="absolute inset-x-6 h-0.5 bg-[#0071E3] transition-all duration-300 ease-in-out"
                   />
                   <QrCode className="w-28 h-28 text-[#1D1D1F] dark:text-white" strokeWidth={1.25} />
                   <span dir="ltr" className="mt-2 font-mono text-[11px] text-[#6E6E73]">
@@ -314,17 +281,7 @@ export function ProductWorkspaceShowcase({
             {lens === 'roles' && (
               <div className="grid lg:grid-cols-12 gap-5 items-center">
                 <div className="lg:col-span-7 h-[270px] rounded-xl border border-black/[0.06] overflow-hidden bg-white" dir="ltr">
-                  <ReactFlow
-                    nodes={flowNodes}
-                    edges={flowEdges}
-                    fitView
-                    nodesDraggable={false}
-                    nodesConnectable={false}
-                    zoomOnScroll={false}
-                    style={{ backgroundColor: '#ffffff' }}
-                  >
-                    <Background gap={18} size={1} color="#E5E5EA" />
-                  </ReactFlow>
+                  <DynamicConnectedRolesFlow />
                 </div>
                 <div className="lg:col-span-5 space-y-3 text-xs">
                   {[

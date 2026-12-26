@@ -4,6 +4,7 @@ import { getAdminSupabase } from '@/lib/supabase';
 import { hashApiKey } from '@/lib/crypto';
 import { normalizeEmail } from '@/lib/phone';
 import { ADMIN_COOKIE, checkRateLimit, getClientIp, signSessionToken } from '@/lib/session';
+import { sendEmailWithFallback } from '@/lib/email-router';
 import { logAudit } from '@/lib/realtime';
 
 function toSlug(input: string, fallbackPrefix = 'org'): string {
@@ -100,11 +101,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: orgErr?.message || 'SIGNUP_ORG_ERROR' }, { status: 500 });
     }
 
+    let authUserId: string = crypto.randomUUID();
+    const { data: createdAuth, error: authErr } = await sb.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName, org_name: org.name },
+    });
+    if (!authErr && createdAuth.user) {
+      authUserId = createdAuth.user.id;
+    }
+
     const { data: member, error: memErr } = await sb
       .from('organization_members')
       .insert({
         organization_id: org.id,
-        user_id: crypto.randomUUID(),
+        user_id: authUserId,
         email,
         full_name: fullName,
         role: 'super_admin',
@@ -177,6 +189,22 @@ export async function POST(req: NextRequest) {
       exp: Date.now() + 1000 * 60 * 60 * 12,
     });
 
+    const loginUrl = `${req.nextUrl.origin}/login?tab=supabase&email=${encodeURIComponent(email)}`;
+    const welcomeRes = await sendEmailWithFallback({
+      organizationId: org.id,
+      to: email,
+      subject: `مرحباً بك في GateOS — تم إطلاق منظمة ${org.name}`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px">
+          <h2 style="margin:0 0 8px;color:#111827">تم تجهيز مساحة عمل ${org.name}</h2>
+          <p style="color:#4b5563;font-size:14px">أهلاً ${fullName}، تم إنشاء منظمتك وأول فعالية (${ev.name}) بنجاح.</p>
+          <p style="margin:16px 0"><a href="${loginUrl}" style="display:inline-block;padding:10px 18px;background:#0071e3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">الدخول إلى لوحة الإدارة</a></p>
+          <p style="color:#6b7280;font-size:12px">الرابط العام للفعالية: ${req.nextUrl.origin}/${org.slug}/${ev.slug}</p>
+        </div>
+      `,
+      routingStrategy: 'priority_failover',
+    }).catch(() => ({ ok: false, provider: 'none', error: 'Send skipped' }));
+
     const res = NextResponse.json(
       {
         ok: true,
@@ -184,6 +212,10 @@ export async function POST(req: NextRequest) {
         event: { id: ev.id, slug: ev.slug, name: ev.name, event_date: ev.event_date, venue: ev.venue },
         publicUrl: `/${org.slug}/${ev.slug}`,
         redirectTo: '/admin',
+        welcomeEmail: {
+          sent: Boolean(welcomeRes?.ok),
+          provider: welcomeRes?.provider || 'none',
+        },
       },
       { status: 201 }
     );

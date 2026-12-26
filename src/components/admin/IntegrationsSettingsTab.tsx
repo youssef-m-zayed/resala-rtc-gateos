@@ -293,9 +293,20 @@ export function IntegrationsSettingsTab({
       setMemberZone('');
       setMemberPassword('');
       setTeamMsg(
-        data.authCreated
-          ? t('تمت إضافة المنظم وإنشاء حساب الدخول المستقل ✓', 'Organizer added + Auth created ✓')
-          : t('تم حفظ حساب المنظم والكود الشخصي ✓', 'Organizer saved ✓')
+        data.inviteEmail?.sent
+          ? t(
+              `تم حفظ المنظم وإرسال دعوة الدخول بالبريد عبر ${data.inviteEmail.provider} ✓`,
+              `Organizer saved & invite email sent via ${data.inviteEmail.provider} ✓`
+            )
+          : data.authCreated
+            ? t(
+                'تم إنشاء حساب المنظم ✓ (لم يُفعّل مرسل بريد بعد — شارك رابط الدخول يدوياً أو فعّل Gmail/Resend أعلاه)',
+                'Organizer account created ✓ (No active mail sender yet — share login link or enable Gmail/Resend above)'
+              )
+            : t(
+                'تم حفظ حساب المنظم ✓ (لم يُفعّل مرسل بريد بعد — شارك كلمة المرور يدوياً)',
+                'Organizer saved ✓ (No active mail sender — share credentials manually)'
+              )
       );
       await onRefresh();
     } else {

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import confetti from 'canvas-confetti';
 import { ArrowUpRight, Award, ClipboardList, Mic, QrCode, Sparkles } from 'lucide-react';
 import { usePreferences } from '@/components/AppPreferencesProvider';
 
@@ -106,8 +105,9 @@ export function EventLifecycleCinema({ accentColor = '#0071E3' }: { accentColor?
     { scope: trackRef }
   );
 
-  const mintSample = () => {
+  const mintSample = async () => {
     if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const { default: confetti } = await import('canvas-confetti');
       void confetti({ particleCount: 48, spread: 60, origin: { y: 0.7 }, colors: [accentColor, '#10B981', '#FFFFFF'] });
     }
   };

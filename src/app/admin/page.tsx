@@ -496,6 +496,24 @@ export default function AdminConsolePage() {
             </div>
           )}
 
+          {!loading && data && (data.emailSenders || []).filter((s) => s.active).length === 0 && activeTab !== 'settings' && (
+            <div className="mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold">
+                {t(
+                  'تنبيه الإرسال البريدي: لم يتم ربط حساب Gmail App Password أو Resend أو Brevo لهذه المنظمة بعد — رسائل التذاكر والدعوات واستعادة كلمة المرور تتطلب تفعيل مرسل واحد على الأقل.',
+                  'Email Dispatch Notice: No active Gmail App Password, Resend, or Brevo sender is connected yet — ticket emails, team invites, and OTP resets need at least 1 active sender.'
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                className="h-8 px-3.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0"
+              >
+                {t('ربط مرسل البريد الآن', 'Connect Mail Sender')}
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <StudioSkeleton rows={4} />
           ) : (
