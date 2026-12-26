@@ -109,16 +109,16 @@ function VenueAssembly({
   useFrame((state, delta) => {
     const speed = Math.min(1, delta * 5.5);
     if (opsRef.current) {
-      opsRef.current.position.y = THREE.MathUtils.lerp(opsRef.current.position.y, exploded ? 2.6 : 1.35, speed);
+      opsRef.current.position.y = THREE.MathUtils.lerp(opsRef.current.position.y, exploded ? 2.15 : 1.35, speed);
     }
     if (stageRef.current) {
-      stageRef.current.position.z = THREE.MathUtils.lerp(stageRef.current.position.z, exploded ? -2.9 : -1.9, speed);
+      stageRef.current.position.z = THREE.MathUtils.lerp(stageRef.current.position.z, exploded ? -2.35 : -1.8, speed);
     }
     if (gatesRef.current) {
-      gatesRef.current.position.z = THREE.MathUtils.lerp(gatesRef.current.position.z, exploded ? 3.2 : 2.1, speed);
+      gatesRef.current.position.z = THREE.MathUtils.lerp(gatesRef.current.position.z, exploded ? 2.55 : 2.0, speed);
     }
     if (expoRef.current) {
-      expoRef.current.position.x = THREE.MathUtils.lerp(expoRef.current.position.x, exploded ? 3.1 : 2.2, speed);
+      expoRef.current.position.x = THREE.MathUtils.lerp(expoRef.current.position.x, exploded ? 2.65 : 2.1, speed);
     }
     if (pulseRef.current) {
       pulseRef.current.position.z = 1.9 - ((state.clock.elapsedTime * 1.1) % 3.2);
@@ -262,7 +262,7 @@ function VenueAssembly({
       {/* ZONE 4: Elevated Command & Ops Mezzanine */}
       <group
         ref={opsRef}
-        position={[-2.9, 1.35, -0.1]}
+        position={[-2.35, 1.35, -0.1]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectZone('ops');
@@ -363,7 +363,7 @@ export function VenueDigitalTwin3D() {
           {/* Interactive Three.js R3F Canvas (8 cols) */}
           <div className="lg:col-span-8 min-w-0 rounded-2xl overflow-hidden bg-[#F5F5F7] dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] h-[380px] sm:h-[440px] relative">
             <WebGLErrorBoundary fallback={fallbackUi}>
-              <Canvas shadows camera={{ position: [5.5, 4.8, 6.4], fov: 44 }}>
+              <Canvas shadows camera={{ position: [6.8, 5.6, 8.2], fov: 42 }}>
                 <color attach="background" args={['#F5F5F7']} />
                 <ambientLight intensity={0.85} />
                 <directionalLight position={[6, 10, 6]} intensity={1.15} castShadow />

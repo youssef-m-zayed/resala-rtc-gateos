@@ -211,13 +211,13 @@ export function EcosystemControlPlane() {
     };
 
     return [
-      { id: 'director', position: { x: 240, y: 18 }, data: { label: t('1. المدير وغرفة العمليات (/admin)', '1. Director Ops (/admin)') }, style: mkStyle('director') },
-      { id: 'pr', position: { x: 20, y: 120 }, data: { label: t('2. المتحدثون والـ PR (/speaker)', '2. PR & Speakers (/speaker)') }, style: mkStyle('pr') },
-      { id: 'finance', position: { x: 240, y: 120 }, data: { label: t('3. التذاكر والمالية (/register)', '3. Commerce (/register)') }, style: mkStyle('finance') },
-      { id: 'crew', position: { x: 460, y: 120 }, data: { label: t('4. المتطوع والورديات (/staff)', '4. Crew Shifts (/staff)') }, style: mkStyle('crew') },
-      { id: 'gate', position: { x: 110, y: 235 }, data: { label: t('5. البوابات الأوفلاين (/gate)', '5. Door Scanner (/gate)') }, style: mkStyle('gate') },
-      { id: 'sponsor', position: { x: 370, y: 235 }, data: { label: t('6. الراعي والعارض (/exhibitor)', '6. Sponsor Booth (/exhibitor)') }, style: mkStyle('sponsor') },
-      { id: 'attendee', position: { x: 240, y: 345 }, data: { label: t('7. الحاضر والشهادة (/verify)', '7. Attendee & Cert (/verify)') }, style: mkStyle('attendee') },
+      { id: 'director', position: { x: 240, y: 18 }, data: { label: t('1. المدير وغرفة العمليات', '1. Director Ops') }, style: mkStyle('director') },
+      { id: 'pr', position: { x: 20, y: 120 }, data: { label: t('2. المتحدثون والـ PR', '2. PR & Speakers') }, style: mkStyle('pr') },
+      { id: 'finance', position: { x: 240, y: 120 }, data: { label: t('3. التذاكر والمالية', '3. Commerce') }, style: mkStyle('finance') },
+      { id: 'crew', position: { x: 460, y: 120 }, data: { label: t('4. المتطوع والورديات', '4. Crew Shifts') }, style: mkStyle('crew') },
+      { id: 'gate', position: { x: 110, y: 235 }, data: { label: t('5. البوابات الأوفلاين', '5. Door Scanner') }, style: mkStyle('gate') },
+      { id: 'sponsor', position: { x: 370, y: 235 }, data: { label: t('6. الراعي والعارض', '6. Sponsor Booth') }, style: mkStyle('sponsor') },
+      { id: 'attendee', position: { x: 240, y: 345 }, data: { label: t('7. الحاضر والشهادة', '7. Attendee & Cert') }, style: mkStyle('attendee') },
     ];
   }, [activeNodes, t]);
 
@@ -270,7 +270,7 @@ export function EcosystemControlPlane() {
         {/* Interactive Multi-Role Action Triggers */}
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'shift', icon: Users, label: t('1. متطوع يثبت وردية (/staff)', '1. Volunteer Clocks In'), route: '/staff' },
+            { id: 'shift', icon: Users, label: t('1. متطوع يثبت ورديته', '1. Volunteer Clocks In'), route: '/staff' },
             { id: 'slides', icon: Mic, label: t('2. متحدث يرفع Slides', '2. Speaker Uploads Slides'), route: '/projector' },
             { id: 'payment', icon: CreditCard, label: t('3. اعتماد إيصال InstaPay', '3. Approve InstaPay'), route: '/register' },
             { id: 'gate', icon: QrCode, label: t('4. دخول +24 من البوابة', '4. +24 Gate Scans'), route: '/gate' },
@@ -299,14 +299,14 @@ export function EcosystemControlPlane() {
             <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-xs font-semibold">
               <span className="flex items-center gap-1.5">
                 <Activity className="w-4 h-4 text-[#0071E3]" />
-                {t('خريطة تدفق البيانات بين الحسابات السبع (@xyflow/react)', 'Live 7-Account Data Topology (@xyflow/react)')}
+                {t('خريطة تدفق البيانات بين الحسابات السبع', 'Live 7-Account Data Topology')}
               </span>
               <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400" dir="ltr">
                 Realtime Sync
               </span>
             </div>
 
-            <div className="h-[410px] w-full bg-[#FAFAFC]" dir="ltr">
+            <div className="h-[410px] w-full bg-[#F8FAFC]" dir="ltr">
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -314,8 +314,9 @@ export function EcosystemControlPlane() {
                 nodesDraggable={false}
                 nodesConnectable={false}
                 zoomOnScroll={false}
+                style={{ backgroundColor: '#F8FAFC' }}
               >
-                <Background gap={18} size={1} color="#E5E5EA" />
+                <Background gap={18} size={1} color="#CBD5E1" />
                 <Controls showInteractive={false} />
               </ReactFlow>
             </div>
